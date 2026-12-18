@@ -1,0 +1,222 @@
+% !TeX program = pdflatex
+% ---------------------------------------------------------------------------
+% Lines starting with %! are read by the website (LaTeX ignores them).
+%! key: vd
+%! title: Variation diminishing systems
+%! summary: Which systems smooth their inputs, only removing sign changes from the signal, its derivative (ripples), its second derivative and so on? And which leave invariant the signals with at most $k$ sign changes, a simple measure of oscillation?
+%! order: 1
+%! thumbnail: signchange
+%! collaborators: Rodolphe Sepulchre; Tobias Damm; Thiago B. Burghi; Somayeh Sojoudi; Michelle S. Chong; Ron Ofir; Chaim Roth; Kang Tong; Zijian Liu; Tom Ashani; Debojyoti Dey
+% ---------------------------------------------------------------------------
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\input{../macros}
+\newtheorem{definition}{Definition}
+
+\title{Variation diminishing systems}
+\author{CAOSLab, Technion -- Israel Institute of Technology}
+\date{}
+
+\begin{document}
+\maketitle
+
+\lead{Variation diminishing transformations are linear maps that cannot
+increase the number of sign changes of a signal, a simple measure of how much it
+oscillates. They are a classical tool in statistics, approximation,
+interpolation and filtering
+\cite{schoenberg1930variationsvermindernde,karlin1968total}. For a time-invariant
+system, the derivative of the output is the response to the derivative of the
+input (in discrete time, the same holds for differences). A variation
+diminishing system therefore adds no sign changes to the derivative either, that
+is, no ripples, nor to the second derivative and so on: it smooths its inputs.
+This project takes
+a system-theoretic approach to these tools: we use them to study monotone
+dynamical systems and to connect positive systems theory, model order
+reduction, optimization algorithms and learning theory.}
+
+\begin{figure}[ht]
+  \centering
+  \visual{signchange}
+  \caption{Counting sign changes: $\vari(u)$ is the number of sign changes of
+  $u$, marked by dots. Draw an input $u$ in the upper panel; the lower panel shows
+  the output $y$ of a convolution with the selected kernel. For the totally
+  positive kernels, $\vari(y) \le \vari(u)$ holds for every input. The bimodal kernel is positive but not log-concave and can create sign
+  changes; the oscillating kernel is not even positive.}
+  \label{fig:signchange}
+\end{figure}
+
+\section{Counting sign changes}\label{sec:counting}
+
+For a finite or infinite sequence $u = (u_0, u_1, \dots)$ let $\vari(u)$ denote
+its number of sign changes, where zero entries are ignored.
+
+\begin{definition}\label{def:vd}
+A linear operator $T$ is \emph{variation diminishing} if
+\begin{equation}\label{eq:vd}
+  \vari(T u) \le \vari(u) \qquad \text{for all inputs } u .
+\end{equation}
+\end{definition}
+
+For matrices, this property is tied to total positivity: a matrix whose minors
+are all nonnegative is variation diminishing \cite{karlin1968total}. Requiring
+\eqref{eq:vd} only for inputs with at most $k-1$ sign changes leads to the
+minors of order up to $k$ or, equivalently, to the first $k$ multiplicative
+compound matrices, which collect all minors of a given order. For $k=1$ this is
+simply positivity: nonnegative inputs are mapped to nonnegative outputs.
+
+\section{From matrices to systems}\label{sec:systems}
+
+For a discrete-time linear time-invariant (LTI) system, these questions concern
+its Toeplitz (convolution) and Hankel operators. Figure~\ref{fig:signchange}
+shows the Toeplitz case: convolving with a Gaussian or with the impulse
+response of a cascade of first-order lags never adds sign changes.
+
+In \cite{grussler2020hankel,grussler2022variation} we characterize the variation
+diminishing property of $k$-positive LTI systems, which map inputs with at most
+$k-1$ sign changes to outputs with at most the same variation. The key step is to
+express $k$-positivity of an LTI system as the external positivity of $k$
+compound LTI systems. As a consequence, such operators have a dominant
+approximation by series or parallel interconnections of $k$ first-order
+positive systems. The characterization contains the classical cases of
+externally positive systems ($k = 1$) and of totally positive, or relaxation,
+systems ($k = \infty$).
+
+Internally Hankel $k$-positive systems \cite{grussler2022internally} extend
+internal positivity to $k > 1$: their controllability and observability
+operators are $k$-positive, which can be verified through the internal
+positivity of the first $k$ compound systems. The same structure is preserved
+by model reduction: balanced truncation of a discrete-time Hankel $k$-positive
+system to an order $r \le k$ returns a relaxation system, a sum of first-order lags
+with positive residues, provided that the $r$-th and $(r+1)$-th Hankel singular
+values differ \cite{grussler2022balanced}. Recovering a matrix from its compound is the
+subject of \cite{dey2026inversion}; when the compound has rank larger than one,
+the matrix is unique up to its sign.
+
+\section{Variation bounding}\label{sec:bounding}
+
+Variation bounding operators map inputs with at most $k-1$ sign changes to
+outputs with at most $k-1$ sign changes, that is, they leave this set of signals
+invariant, without requiring the variation to decrease input by input. For observability and controllability operators this
+property is tractable through $k$-sign consistency
+\cite{roth2024variation,grussler2026system}, i.e.\ all minors of order $k$ share
+one sign. For the discrete-time Hankel operator, variation bounding is equivalent
+to the external positivity of finitely many explicitly realized linear systems
+\cite{liu2026characterizing}.
+
+\textbf{Bounding without diminishing.} Positivity is fragile: model order
+reduction, feedback or simply an output that compares two states often destroys
+it (see the page on
+\href{positive-systems.html\#external-and-internal-positivity}{positive systems}).
+Variation bounding is a relaxed notion that can remain, because it limits the
+number of sign changes instead of excluding them. Figure~\ref{fig:vbound} shows
+such a case, a system whose Hankel operator, the map from past inputs to future
+outputs, is variation bounding but not variation diminishing
+\cite{liu2026characterizing}: three thermal masses in a chain, heated at the
+first one. Every temperature responds positively to the heat input, but the
+output $y = T_3 - 0.2\,T_1$ compares two of them (temperatures relative to
+ambient). After a heat pulse the
+first mass warms up at once and the third one only later, so the impulse
+response is negative for three time steps and positive afterwards. An input
+without sign change can thus produce an output with one sign change: the
+operator does not diminish the variation, and the system is not externally
+positive. All minors of order $2$ of its Hankel matrix are negative, however,
+so the operator is strictly $1$-variation bounding: every past input with at
+most one sign change produces a future output with at most one sign change. In
+\cite{liu2026characterizing} this is certified by the strict external
+positivity of two compound systems.
+
+\begin{figure}[ht]
+  \centering
+  \visual{vbound}
+  \caption{Variation bounding without variation diminishing: the three-node
+  thermal chain of \cite{liu2026characterizing}, with thermal capacitances $1$,
+  $1.5$ and $2$, resistances $1$ and $1.5$ between the nodes and $5$ from each
+  node to ambient, heat input at the first node, and a zero-order hold with
+  sampling interval $0.5$. Left: a past input $u(t)$, $t < 0$. Right: the future
+  output $y(t) = \sum_{\tau \ge 1} g(t+\tau)\,u(-\tau)$, $t \ge 0$, of the Hankel
+  operator. A heat pulse at $t = -1$ has no sign change, but its output has
+  one. No input with at most one sign change produces more than one, and no
+  input at all more than two. Draw an input to try.}
+  \label{fig:vbound}
+\end{figure}
+
+\textbf{A new link to representation theory.} Checking all minors of order $k$ is
+of combinatorial complexity in general. For Hankel and Toeplitz matrices,
+representation theory cuts this down \cite{grussler2027efficient}. With Schur
+polynomials, the characters of the irreducible polynomial representations of the
+general linear group, every minor of order $k$ of a Hankel matrix becomes a
+nonnegative integer combination of minors with consecutive row indices. Sums of
+the signed coefficients in this expansion equal Littlewood--Richardson
+coefficients, which count multiplicities in tensor products of these
+representations and are therefore nonnegative, so the negative terms cancel. As
+a result, $k$-sign consistency can be certified from the minors of a reshaped
+matrix with only $k$ rows, and for the Hankel operator this condition is also
+necessary.
+
+\textbf{Certified by external positivity.} Variation diminishing and variation
+bounding both come down to the external positivity of explicitly given linear
+systems: of compound systems for $k$-positivity and variation diminishing
+\cite{grussler2020hankel,grussler2022variation}, and of finitely many explicitly
+realized systems for variation bounding of the discrete-time Hankel operator
+\cite{liu2026characterizing}. This is where our certificates for external
+positivity apply again, such as the cone-invariance certificates on the page on
+\href{positive-systems.html\#second-order-cone-certificates}{positive systems}
+\cite{grussler2021second}.
+
+These results bound the number of sign changes of an impulse response, and with
+it the number of over- and undershoots of a step response or the number of
+switches in bang-bang optimal control \cite{grussler2026system}. Related sign
+structure decides when basis pursuit fails in sparse optimization
+\cite{marmary2026tractable}; see the page on
+\href{sparse-low-rank-optimization.html}{sparse and low-rank optimization}.
+
+\section{Unimodality, periodicity and self-oscillations}\label{sec:periodic}
+
+Unimodal signals have a single peak. Systems that map unimodal inputs to
+unimodal outputs are studied in \cite{grussler2019unimodal}, which relates this
+property to positivity, monotonicity and total positivity; see also
+\cite{grussler2023monotonicity} on the monotonicity of frequency response gains.
+For periodic signals, two nested classes of discrete-time systems admit
+tractable characterizations: those that preserve period-wise unimodality
+(periodic monotonicity), and
+those that leave invariant signals with at most two sign changes per period
+\cite{grussler2025characterization,grussler2026periodic}. Central to these
+characterizations are sequentially convex contours, described by consecutive
+minors. For a periodic convolution with kernel $g$, preserving periodic
+monotonicity is equivalent to the closed polygon through the points
+$(\Delta g(t), g(t))$ being convex and positively oriented
+(Figure~\ref{fig:contour}).
+
+\begin{figure}[ht]
+  \centering
+  \visual{contour}
+  \caption{Periodic monotonicity preservation as a convex contour
+  \cite{grussler2026periodic}. The periodic convolution $y = S_g u$ maps every
+  input with one peak per period to an output with one peak per period if and only
+  if the closed polygon through $\gamma(t) = (\Delta g_T(t), g_T(t))$,
+  $t = 0, \dots, T-1$, is convex and runs counter-clockwise; equivalently,
+  $\Delta g_T$ has one peak per period and
+  $\Delta g_T(t)^2 \ge \Delta g_T(t+1)\,\Delta g_T(t-1)$ for all $t$. Here $g_T$ is
+  the periodic summation of the impulse response and
+  $\Delta g_T(t) = g_T(t+1) - g_T(t)$. The systems
+  $G_2(z) = 1/((z-0.7)(z-0.8))$ and $G_3(z) = 1/((z-0.6)(z-0.7)(z-0.8))$ of
+  \cite{grussler2026periodic} preserve periodic monotonicity for every period $T$.
+  The oscillator $1/(z^2 - 2r\cos(\pi/4)\,z + r^2)$ with $r = 0.85$, whose impulse
+  response swings with period 8, does so only for $T \le 7$; for larger $T$ the
+  figure shows an input with one peak per period whose output has more, and rings
+  the points where the inequality fails.}
+  \label{fig:contour}
+\end{figure}
+
+Because these signal sets are invariant under common static nonlinearities such
+as relays, saturations and quantizers, they apply to Lur'e feedback systems and
+to the prediction of self-sustained oscillations, which have their own page:
+\href{self-oscillations.html}{self-oscillations in feedback systems}.
+
+\publications
+
+\bibliographystyle{plain}
+\bibliography{../publications,../references}
+\end{document}

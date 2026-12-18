@@ -1,0 +1,227 @@
+% !TeX program = pdflatex
+%! key: ps
+%! title: Positive systems: model reduction, system identification and scalability
+%! summary: Model reduction, system identification and feedback often destroy positivity. We certify it, preserve it in reduced and identified models, and use it to make cyber-security metrics scale to large networks.
+%! order: 5
+%! thumbnail: positivity-bt
+%! collaborators: Anders Rantzer; Tobias Damm; Jack Umenberger; Ian R. Manchester; Sribalaji C. Anand; André M. H. Teixeira
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\input{../macros}
+
+\title{Positive systems: model reduction, system identification and scalability}
+\author{CAOSLab, Technion -- Israel Institute of Technology}
+\date{}
+
+\begin{document}
+\maketitle
+
+\lead{Positive systems map nonnegative inputs to nonnegative outputs.
+Transportation networks, biological systems and classical heat transfer are
+examples. Positivity is fragile, however: it is often destroyed by model order
+reduction, system identification, feedback and other standard operations, so
+that a reduced, identified or closed-loop model may produce negative outputs
+from nonnegative inputs. This project develops certificates of positivity and
+modifies balanced truncation and system identification so that external
+positivity, i.e.\ positive input--output behaviour, is preserved. Positivity
+also makes cyber-security analysis scale: for stealthy data injection attacks
+on positive networked control systems, the worst-case performance loss an
+attack can cause is the value of a linear program.}
+
+\begin{figure}[ht]
+  \centering
+  \visual{positivity-bt}
+  \caption{Positivity is often destroyed by model order reduction. Balanced
+  truncation \cite{moore1981principal} of a series interconnection of ten
+  first-order lags without its dead time, $G(z) = 0.4^9 z^9/(z-0.6)^{10}$, in
+  discrete time: the impulse response of the full model is drawn as dots, that
+  of the balanced truncation of order $r$ as a line, and its negative parts are
+  shaded. The full model is externally positive. Its truncations to the orders
+  $1$ and $5$ stay positive, but the orders $2$, $3$ and $4$ have a negative
+  part: $-31\,\%$ of the peak at order $2$, $-2.8\,\%$ at order $3$ and still
+  $-0.37\,\%$ at order $4$, where the error
+  $\|G - \hat G\|_\infty / \|G\|_\infty$ is only $0.32\,\%$. The bars show the
+  Hankel singular values.}
+  \label{fig:bt}
+\end{figure}
+
+\section{External and internal positivity}\label{sec:positivity}
+
+A linear time-invariant system is \emph{externally positive} if its impulse
+response is nonnegative, and \emph{internally positive} if its state remains
+nonnegative for nonnegative initial states and inputs. Internal positivity is a
+cheap certificate for external positivity, but it depends on the state-space
+realization and is in general lost under controller design, system
+identification and model reduction \cite{grussler2021second}.
+
+External positivity is fragile as well. In Figure~\ref{fig:bt}, balanced
+truncation destroys it at the reduced orders $2$, $3$ and $4$, although at
+order $4$ the error $\|G - \hat G\|_\infty$ is only $0.32\,\%$ of
+$\|G\|_\infty$. Negative
+feedback often does the same: closing the loop around the externally positive
+system $1/(s+1)^2$ with a gain $\kappa > 0$ gives $1/((s+1)^2 + \kappa)$, whose
+impulse response $e^{-t}\sin(\sqrt{\kappa}\,t)/\sqrt{\kappa}$ changes sign.
+Where positivity is lost, a weaker property may remain:
+variation bounding limits the number of sign changes of the output instead of
+excluding them; see the
+\href{variation-diminishing.html\#variation-bounding}{thermal chain} whose
+output compares two temperatures.
+
+\section{Second-order cone certificates}\label{sec:soc}
+
+External positivity can be certified by a convex cone that the dynamics leave
+invariant, that contains the input vector and on which the output map is
+nonnegative: the state of the impulse response then never leaves the cone, and
+the output stays nonnegative. Internal positivity is the special case of the
+nonnegative orthant. Polyhedral cones, however, may need many extreme rays, which
+lifts the dimension of the realization considerably, and not every externally
+positive system has an internally positive realization \cite{grussler2021second}.
+
+Second-order cones, the ``ice-cream'' cones
+$\{x : x^\top K x \le 0,\ c^\top x \ge 0\}$ given by a symmetric matrix $K$ with
+exactly one negative eigenvalue, lead to a tractable sufficient certificate
+\cite{grussler2021second}. The cone is invariant under $e^{At}$ if
+\[
+  A^\top K + KA + 2\gamma K \preceq 0
+\]
+for some $\gamma$, which is a semidefinite program for each fixed $\gamma$, and
+simple conditions place $B$ in the cone and $C$ in its dual. In discrete time,
+the corresponding condition is $A^\top K A - \gamma K \preceq 0$
+\cite{grussler2017identification}. The certificate does
+not require a special realization: if it succeeds with a possibly non-minimal
+realization, then it succeeds with any minimal one. For some systems it is also
+necessary, because every invariant cone is a second-order cone
+(Figure~\ref{fig:soc}); for others, second-order and polyhedral cones as well as
+other certificates fail. Certificates of external positivity also decide variation
+diminishing and variation bounding, which come down to the external positivity of
+compound and other explicitly realized systems; see the page on
+\href{variation-diminishing.html}{variation diminishing systems}.
+
+\begin{figure}[ht]
+  \centering
+  \visual{soc}
+  \caption{The system $\dot x = Ax + Bu$, $y = Cx$ with
+  $A = \left[\begin{smallmatrix} \alpha+\varepsilon & 0 & 0\\ 0 & \alpha & \beta\\ 0 & -\beta & \alpha \end{smallmatrix}\right]$,
+  $C = B^\top$ and $b_1^2 > b_2^2 + b_3^2$ \cite{grussler2021second}, here with
+  $\alpha = -0.1$ and $\beta = 2$. The state $x(t) = e^{At}B$ of the impulse
+  response is drawn dark while it stays in the Lorentz cone and ochre once it
+  leaves it. For $\varepsilon \ge 0$ the cone is invariant and certifies
+  $y(t) > 0$; for $\varepsilon = 0$ every invariant cone is a second-order cone,
+  so internal positivity cannot certify the system; for $\varepsilon < 0$ the
+  output changes sign. Drag to rotate.}
+  \label{fig:soc}
+\end{figure}
+
+\section{Positivity-preserving model reduction}\label{sec:reduction}
+
+Balanced truncation \cite{moore1981principal} removes the states that are
+hardest to reach and to observe. In general it does not preserve external
+positivity (Figure~\ref{fig:bt}). We modify it such that external positivity is
+preserved \cite{grussler2012symmetry,grussler2014ellipsoidal}; in
+\cite{grussler2014ellipsoidal}, invariance of an ellipsoidal cone serves as the
+certificate. Where the second-order cone certificate applies, it leads to
+positivity-preserving variants of generalized balanced truncation, to
+state-feedback designs with an externally positive closed loop (avoiding over-
+and undershoot of the step response), and to externally positive approximations
+of nearly positive systems \cite{grussler2021second}. In positive
+cone-balanced truncation, the state coordinates are chosen such that the matrix
+$K$ of the certifying cone and the controllability Gramian are both diagonal.
+Dropping any states other than the one along the axis of the cone leaves a
+second-order cone of the remaining states invariant, so every reduced model
+keeps a dominant real pole and the positivity certificate.
+
+The certificate needs this dominant pole: a second-order cone can only be
+invariant if one real pole is larger in magnitude than the others. The series
+interconnection of Figure~\ref{fig:bt}, whose ten poles coincide, therefore has
+no second-order cone certificate. Figure~\ref{fig:cone} shows the same chain
+with nine faster lags and one slow lag. Balanced truncation of order $2$ is
+accurate there but starts at $-11\,\%$ of the peak, whereas positive
+cone-balanced truncation, here in discrete time, stays positive at every order
+and pays for it with a larger error from order $2$ on.
+
+\begin{figure}[ht]
+  \centering
+  \visual{cone-bt}
+  \caption{Positive cone-balanced truncation \cite{grussler2021second} next to
+  balanced truncation. The system is the chain of Figure~\ref{fig:bt} with nine
+  faster lags and one slow lag,
+  $G(z) = 0.65^9 z^9/\big((z-0.35)^9 (z-0.97)\big)$, so that it has a dominant
+  pole. Balanced truncation of order $2$ (line) has the error
+  $\|G - \hat G\|_\infty / \|G\|_\infty = 1.4\,\%$ but starts at $-11\,\%$ of
+  the peak. Cone-balanced truncation (dashed) stays positive at every order; its
+  errors are $11.3\,\%$, $3.6\,\%$, $0.24\,\%$ and $0.02\,\%$ for the orders
+  $1$ to $4$, against $11.5\,\%$, $1.4\,\%$, $0.12\,\%$ and $0.006\,\%$ for
+  balanced truncation. For each order, the parameter $\gamma$ of the cone is
+  the value with the smallest error.}
+  \label{fig:cone}
+\end{figure}
+
+\textbf{When balanced truncation itself preserves positivity.} For some systems
+no modification is needed. A system is \emph{Hankel $k$-positive} if all minors
+of order up to $k$ of its Hankel matrix are nonnegative; for $k = 1$ this is
+external positivity \cite{grussler2022variation}. Such a system is dominated by
+a relaxation system of order $k$: if its poles are distinct, the $k$ poles of
+largest magnitude are real and nonnegative and have positive residues,
+\[
+  G(z) = \sum_{i=1}^{k} \frac{r_i}{z - p_i} + G_{\mathrm{rest}}(z),
+  \qquad r_i > 0,\quad p_i \ge 0,
+\]
+where $G_{\mathrm{rest}}$ only has poles of smaller magnitude
+\cite{grussler2022variation,grussler2022balanced}. Hankel $k$-positivity thus
+bridges externally positive systems, which have one dominant first-order lag,
+and relaxation systems, which are sums of first-order lags with positive
+residues. These dominant dynamics are what balanced truncation retains: the
+truncation of a discrete-time Hankel $k$-positive system to an order $r \le k$ is again a
+relaxation system, provided that the $r$-th and $(r+1)$-th Hankel singular
+values differ \cite{grussler2022balanced} (Figure~\ref{fig:kpos}). A relaxation
+system $\sum_i r_i/(z - p_i)$ has the realization $A = \mathrm{diag}(p_i)$,
+$b = c^\top = (\sqrt{r_i})$ without negative entries. The reduced model is
+therefore not only externally but even internally positive, although the full
+model need not be given by an internally positive realization. In particular,
+the first-order truncation of an externally positive system is internally
+positive.
+
+\begin{figure}[ht]
+  \centering
+  \visual{hankel-kpos}
+  \caption{Balanced truncation of a Hankel $k$-positive system. The system
+  $G(z) = \frac{1}{z-0.9} + \frac{1}{z-0.6} + \frac{1}{z-0.5}
+  - \frac{\rho}{z-0.4} + \frac{1}{z-0.3}$ is Hankel $k$-positive but not
+  $(k+1)$-positive for $\rho = 4$, $2.3$, $1.1$ and $k = 1, 2, 3$; its $k$
+  dominant first-order lags form a relaxation system. Truncation to an order
+  $r \le k$ gives a relaxation system again, and with it an internally positive
+  model \cite{grussler2022balanced}. Here this fails already at $r = k + 1$,
+  through complex poles or a negative residue, so the bound is sharp. For
+  $k = 2, 3$ the impulse response still stays positive; for $k = 1$ it starts
+  slightly below zero, which is too small to see and therefore ringed.}
+  \label{fig:kpos}
+\end{figure}
+
+\section{Identification and standard forms}\label{sec:identification}
+
+Externally positive models can also be identified directly from data
+\cite{grussler2017identification}, and replacing a nearly positive model by an
+externally positive approximation can reduce identification errors
+\cite{grussler2021second}. A related question is
+which standard forms positive systems admit: every Metzler matrix of dimension at
+most four is similar to a Metzler Hessenberg matrix, which yields the first
+standard form for controllable third-order continuous-time positive systems,
+whereas some nonnegative matrices of dimension three or more are not similar to
+a nonnegative Hessenberg form \cite{grussler2022similarity}. My MSc thesis
+\cite{grussler2012model} is where this line of work began.
+
+\section{Security of large-scale systems}\label{sec:security}
+
+The impact of data injection attacks on the actuators of a networked control
+system can be quantified by the worst-case performance loss that a stealthy
+attack causes. For positive networked control systems, this impact metric has an
+equivalent linear-program representation, which scales to large systems.
+The scalable metrics extend to uncertain systems, with first insights into cone
+positive systems \cite{anand2024scalable}.
+
+\publications
+
+\bibliographystyle{plain}
+\bibliography{../publications,../references}
+\end{document}

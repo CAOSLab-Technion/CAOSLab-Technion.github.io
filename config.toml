@@ -1,0 +1,123 @@
+# ---------------------------------------------------------------------------
+# Site configuration.  Edit, then run `python3 build.py` (or just push:
+# GitHub Actions rebuilds and deploys the site).
+# ---------------------------------------------------------------------------
+
+[site]
+short_name  = "CAOSLab"
+title       = "Control, Approximation and Optimization Systems Lab"
+description = "CAOSLab at the Technion develops total positivity theory into a unifying framework for control, optimization and machine learning."
+# Public address of the deployed site (used for sitemap and social previews).
+url         = "https://caoslab-technion.github.io"
+# Repository with the sources, used for "LaTeX source" links. Leave "" to hide.
+repository  = "https://github.com/CAOSLab-Technion/CAOSLab-Technion.github.io"
+branch      = "main"
+# MathJax 3 renders the LaTeX math in the browser.
+mathjax     = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"
+# Optional custom domain, e.g. "caoslab.technion.ac.il" (writes a CNAME file).
+cname       = ""
+
+# The menu, in order.  `href` is relative to the site root.
+[[nav]]
+label = "Research"
+href  = "research.html"
+
+[[nav]]
+label = "Publications"
+href  = "publications.html"
+
+[[nav]]
+label = "Software"
+href  = "software.html"
+
+[[nav]]
+label = "People"
+href  = "people.html"
+
+[[nav]]
+label = "Teaching"
+href  = "teaching.html"
+
+[[nav]]
+label = "Join us"
+href  = "join.html"
+
+[affiliation]
+institution = "Technion – Israel Institute of Technology"
+institution_url = "https://www.technion.ac.il/en/"
+# Institution logo shown in the header of every page (empty: no logo)
+logo        = "static/img/technion-logo.png"
+faculty     = "Stephen B. Klein Faculty of Aerospace Engineering"
+faculty_url = "https://aerospace.technion.ac.il/"
+office      = "Lady Davis Building, Room 741"
+city        = "Haifa, Israel"
+
+[pi]
+name     = "Christian Grussler"
+position = "Assistant Professor"
+email    = "cgrussler[AT]technion.ac.il"
+# Portrait photo (shown on the home and People pages); empty shows initials.
+photo    = "static/img/people/christian-grussler.jpg"
+links = [
+  { label = "Google Scholar", href = "https://scholar.google.com/citations?user=KbYb4g8AAAAJ&hl=en" },
+  { label = "GitHub",         href = "https://github.com/ChristianGrussler" },
+  { label = "LinkedIn",       href = "https://www.linkedin.com/in/christiangrussler" },
+]
+bio = """
+Christian Grussler is an Assistant Professor at the
+\\href{https://aerospace.technion.ac.il/}{Stephen B. Klein Faculty of Aerospace Engineering}
+at the Technion. His research spans control theory,
+mathematical optimization and machine learning, with a focus on developing total
+positivity theory as a unifying framework. Before joining the Technion, he was a
+Postdoctoral Scholar at UC Berkeley, a Research Associate in the Control Group at
+the University of Cambridge, and a postdoc and PhD student at Lund University,
+Sweden. He holds an MSc in Engineering Mathematics from Lund University (2012)
+and a Dipl.-Math. techn. from the University of Kaiserslautern (2011), with a minor in
+Electrical Engineering.
+"""
+interests = [
+  "Monotone and positive systems",
+  "Multi-scale analysis in systems and control",
+  "Harmonic analysis",
+  "Data-driven control",
+  "Sparse and low-rank optimization",
+  "Model order reduction",
+  "Convex optimization",
+  "Differential and algebraic geometry",
+  "Neural networks and machine learning",
+  "System identification",
+]
+career = [
+  { what = "Assistant Professor, Stephen B. Klein Faculty of Aerospace Engineering (since August 2025)", where = "Technion – IIT" },
+  { what = "Assistant Professor, Faculty of Mechanical Engineering (March 2022 – July 2025)", where = "Technion – IIT" },
+  { what = "Postdoctoral Scholar (until January 2021)", where = "UC Berkeley" },
+  { what = "Research Associate, Control Group (2018–2019)", where = "University of Cambridge" },
+  { what = "Postdoc, Department of Automatic Control (2017)", where = "Lund University" },
+  { what = "Doctor of Philosophy in Engineering, Department of Automatic Control (2017)", where = "Lund University" },
+  { what = "MSc, Engineering Mathematics (2012)", where = "Lund University" },
+  { what = "Dipl.-Math. techn. (2011)", where = "University of Kaiserslautern (now RPTU University Kaiserslautern-Landau)" },
+]
+
+# Grants shown on the Research page.
+[[funding]]
+name  = "Young Faculty Chair: Jane and Larry Sherman Fellowship"
+years = "2022–2024"
+
+[[funding]]
+name  = "Israel Science Foundation, Personal Research Grant 2406/22"
+years = "2022"
+
+[[funding]]
+name  = "EuroTech Alliance research projects"
+years = "2024/25, 2025/26, 2026/27"
+
+[[funding]]
+name  = "The Bernard M. Gordon Center for Systems Engineering at the Technion"
+years = "2026/27"
+
+# Topics outside the main projects: the "Other topics" section of the Research
+# page.
+[[other_topics]]
+title = "Geometry of positive definite matrices"
+keys  = ["mostajeran2020geometric", "mostajeran2019affine"]
+

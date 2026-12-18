@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time-varying systems and adaptive control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f8,#171b23);--line:light-dark(#d9dde5,#2c3342);
+--ink:light-dark(#1b1e25,#e7e9ef);--mute:light-dark(#5a6170,#9ca4b3);--grid:light-dark(#e8ebf0,#222836);
+--blue:light-dark(#1e4696,#8aabf2);--purple:light-dark(#80288c,#d39ad9);--green:light-dark(#147846,#66cf97);
+--accent:light-dark(#c4471b,#ff8f55);--red:light-dark(#c42121,#ff6d6d);--soft:light-dark(#eef2fa,#1a2232);
+--steel:light-dark(#c9ccd2,#4a505c);--steel2:light-dark(#e2e4e8,#353a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding:18px max(3vw,14px) 14px;border-bottom:1px solid var(--line)}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;margin:0;text-wrap:balance}
+h1 small{display:block;font:400 16px/1.4 "Source Sans 3",system-ui,sans-serif;color:var(--mute);margin-top:6px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+button,select,input{font:inherit;color:var(--ink)}
+button{font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+main{display:grid;gap:18px;padding:16px max(3vw,14px) 32px;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:0 auto}
+.stage{order:1}.ctrl{order:2}.traces{order:3}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage{order:1}.traces{order:2}.ctrl{order:3;grid-column:1/-1;columns:2 300px;column-gap:18px}}
+@media(min-width:1180px){main{grid-template-columns:292px minmax(0,1fr) minmax(0,1.08fr)}.ctrl{order:0;grid-column:auto;columns:auto}.stage{order:1}.traces{order:2}}
+.ctrl fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 12px 10px;break-inside:avoid;background:var(--panel)}
+.ctrl legend{font-weight:700;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;align-items:center;gap:8px;padding:3px 0}
+.row label{font-size:15px;line-height:1.25}
+.row input,.ctrl select{width:100%;min-height:44px;font-size:16px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-variant-numeric:tabular-nums}
+.ctrl select{margin:4px 0}
+.row input.bad{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 35%,transparent)}
+.row input:disabled{opacity:.45}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px}
+.ctrl button{width:100%;margin:6px 0 2px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.hint.intro{margin:2px 0 8px;color:var(--ink)}
+.fig{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.status{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);font-size:15px;font-variant-numeric:tabular-nums;line-height:1.45}
+.status p{margin:0}
+.status .msg{color:var(--accent);font-weight:600}
+.status .ok{color:var(--green);font-weight:600}
+.traces{display:grid;gap:12px;align-content:start}
+.k{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+details.about{max-width:1600px;margin:0 auto 28px;padding:12px max(3vw,14px) 0}
+details.about summary{border-top:1px solid var(--line)}
+details.about summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.about div{max-width:78ch;font-size:16px}
+details.about code{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* shared extras of the second set of demos: segmented controls, tabs, text inputs, legends, button rows */
+.seg,.tabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.tabs{display:flex;margin:6px 0 8px}
+.seg label,.tabs label{position:relative;display:flex;flex:1}
+.seg input,.tabs input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span,.tabs span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs span{padding:0 8px;font-size:15px}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.tabs input:checked+span{background:var(--blue);color:var(--bg)}
+.seg input:focus-visible+span,.tabs input:focus-visible+span{outline:3px solid var(--purple);outline-offset:-3px}
+.tl{display:block;font-size:14px;color:var(--mute);margin:6px 0 2px}
+.tx{width:100%;min-height:44px;font:15px/1.35 "Source Sans 3",system-ui,sans-serif;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.tx.bad{border-color:var(--red)}
+.leg{list-style:none;padding:0;margin:8px 2px 0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}
+.leg i{display:inline-block;width:20px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.leg i.dash{border-top-style:dashed}
+.leg i.dot{width:10px;height:10px;border:0;border-radius:50%}
+.btns{display:flex;gap:8px}.btns button{flex:1;width:auto;margin:6px 0 2px}
+.mode[hidden]{display:none}
+.status .verdict{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}
+.status .yes{color:var(--green);font-weight:600}.status .no{color:var(--red);font-weight:600}.status .na{color:var(--mute)}
+.ctrl .row[hidden],.ctrl [hidden]{display:none}
+
+/* VOICE: a lab demonstration from the course, calm and exact.
+   IDEA: three experiments of Chapter 6 on one bench: a vector field that turns with time, a controller that learns, a microphone that learns to hear silence.
+   PICTURE: the phase plane with the frozen vector field and the level set of V(t); the tracking error vanishing; the noise level at the microphone falling as the canceller adapts.
+   COLOUR and TYPE: white paper; states and noise in the notes' blue, estimates and anti-noise purple, remainders orange, references green; Source Serif 4 titles, Source Sans 3 text.
+   LAYOUT: settings rail with three tabs, main plot, traces; on phones main plot, settings, traces. */
+.anim{height:clamp(300px,50vh,540px)}
+.trace{height:clamp(160px,21vh,220px)}
+.tabs span{font-size:14px;padding:0 6px}
+#pick[hidden]{display:none}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Time-varying systems and adaptive control<small>Frozen-time eigenvalues can mislead, a time-varying Lyapunov function can succeed where constant ones fail, and adaptation laws derived from Lyapunov functions drive the error to zero. Examples 6.1, 6.2, 6.8 and 6.9 of the lecture notes <i>Nonlinear Control</i>.</small></h1>
+  <div class="actions"><button id="run" class="primary">Start</button><button id="reset">Reset</button><button id="export">Export CSV</button></div>
+</header>
+<main>
+  <section class="ctrl" aria-label="Settings">
+    <div class="tabs" role="radiogroup" aria-label="Demonstration">
+      <label><input type="radio" name="mode" value="ltv" checked><span>LTV systems</span></label>
+      <label><input type="radio" name="mode" value="mrac"><span>MRAC</span></label>
+      <label><input type="radio" name="mode" value="anc"><span>Noise canceller</span></label>
+    </div>
+    <fieldset><legend>Example</legend>
+      <select id="preset" aria-label="Example">
+        <option value="">Choose an example …</option>
+        <option value="ex61">Ex. 6.1: eigenvalues −1, yet unstable</option>
+        <option value="ex62">Ex. 6.2: no common P, but P(t) works</option>
+        <option value="my">Bounded A(t), constant stable eigenvalues, unstable</option>
+        <option value="switch">Switching between two stable systems</option>
+        <option value="mrac">Ex. 6.9: MRAC with a square-wave reference</option>
+        <option value="mracZero">MRAC without excitation (r = 0)</option>
+        <option value="mracOff">Ex. 6.9 without adaptation (γ = 0)</option>
+        <option value="ancEngine">Ex. 6.8: cancel engine noise</option>
+        <option value="ancSensor">Noise canceller with a noisy sensor</option>
+      </select>
+      <p class="hint" id="presetHint">Examples set the parameters and restart.</p>
+    </fieldset>
+    <div class="mode" data-mode="ltv">
+      <fieldset><legend>Linear time-varying (LTV) systems</legend>
+        <p class="hint intro">ẋ = A(t)x: the eigenvalues of the frozen matrices A(t) do not decide stability (Example 6.1), and a time-varying Lyapunov function V(t) can show stability where constant ones fail (Example 6.2).</p>
+        <label class="tl" for="a11">a₁₁(t)</label><input class="tx" id="a11" value="-1">
+        <label class="tl" for="a12">a₁₂(t)</label><input class="tx" id="a12" value="exp(2*t)">
+        <label class="tl" for="a21">a₂₁(t)</label><input class="tx" id="a21" value="0">
+        <label class="tl" for="a22">a₂₂(t)</label><input class="tx" id="a22" value="-1">
+        <label class="tl" for="pp2">V(t) = x₁² + p₂(t) x₂² with p₂(t) =</label><input class="tx" id="pp2" value="1">
+        <p class="hint">Expressions in t: + − * / ^, exp, sin, cos, sign, abs, mod, … V(t) is compared with xᵀx.</p>
+        <div class="row"><label for="lx1"><span class="k">x</span>₁(0)</label><input id="lx1" value="1"></div>
+        <div class="row"><label for="lx2"><span class="k">x</span>₂(0)</label><input id="lx2" value="1"></div>
+      </fieldset>
+    </div>
+    <div class="mode" data-mode="mrac" hidden>
+      <fieldset><legend>Model reference adaptive control (MRAC)</legend>
+        <p class="hint intro">The plant ẋ = θx + u has an unknown parameter θ. The controller u = −θ&#770;x − aₘx + aₘr uses an estimate θ&#770; that is adapted while the loop runs, so that x follows the reference model ẋₘ = −aₘxₘ + aₘr: the tracking error e = x − xₘ tends to zero (Example 6.9).</p>
+        <div class="row"><label for="th">Unknown <span class="k">θ</span></label><input id="th" value="2"></div>
+        <div class="row"><label for="am"><span class="k">a</span>ₘ &gt; 0</label><input id="am" value="1"></div>
+        <div class="row"><label for="gam">Adaptation gain <span class="k">γ</span></label><input id="gam" value="1"></div>
+        <select id="rtype" aria-label="Reference signal">
+          <option value="square">r(t): square wave</option>
+          <option value="sine">r(t): sine</option>
+          <option value="const">r(t): constant</option>
+          <option value="step0">r(t): constant, then 0 after one period</option>
+          <option value="zero">r(t) = 0</option>
+        </select>
+        <div class="row"><label for="R">Amplitude <span class="k">R</span></label><input id="R" value="1"></div>
+        <div class="row"><label for="Tr">Period [s]</label><input id="Tr" value="10"></div>
+        <div class="row"><label for="mx0"><span class="k">x</span>(0)</label><input id="mx0" value="0.5"></div>
+        <div class="row"><label for="mxm0"><span class="k">x</span>ₘ(0)</label><input id="mxm0" value="0"></div>
+        <div class="row"><label for="mth0"><span class="k">θ̂</span>(0)</label><input id="mth0" value="0"></div>
+        <p class="hint">u = −θ̂x − aₘx + aₘr, θ̂' = γ e x with e = x − xₘ, V = ½(e² + θ̃²/γ), V̇ = −aₘe².</p>
+      </fieldset>
+    </div>
+    <div class="mode" data-mode="anc" hidden>
+      <fieldset><legend>Adaptive noise cancellation</legend>
+        <p class="hint intro">The noise w reaches the microphone as x through an unknown path b/(s + a). An adjustable model b&#770;/(s + â) produces the anti-noise x&#770;, and its parameters adapt so that the remainder x − x&#770; fades (Example 6.8).</p>
+        <label class="tl" for="src">Noise source w(t)</label>
+        <select id="src" aria-label="Noise source">
+          <option value="engine">Engine drone (synthesized)</option>
+          <option value="cabin">Propeller aircraft cabin (synthesized)</option>
+          <option value="fan">Fan / air conditioner (synthesized)</option>
+          <option value="traffic">Traffic rumble (synthesized)</option>
+          <option value="pink">Pink noise</option>
+          <option value="white">White noise</option>
+          <option value="file">Your own audio file …</option>
+        </select>
+        <input type="file" id="file" accept="audio/*" hidden>
+        <button id="pick">Choose an audio file</button>
+        <p class="hint" id="srcHint">The first 20 s of a file are used (mono, 22.05 kHz).</p>
+      </fieldset>
+      <fieldset><legend>Unknown path ẋ + a x = b w and canceller</legend>
+        <div class="row"><label for="pa"><span class="k">a</span> [1/s]</label><input id="pa" value="600"></div>
+        <div class="row"><label for="pb"><span class="k">b</span> [1/s]</label><input id="pb" value="480"></div>
+        <div class="row"><label for="ah0"><span class="k">â</span>(0)</label><input id="ah0" value="150"></div>
+        <div class="row"><label for="bh0"><span class="k">b̂</span>(0)</label><input id="bh0" value="0"></div>
+        <div class="row"><label for="ga"><span class="k">γ</span><sub>a</sub></label><input id="ga" value="2e-4"></div>
+        <div class="row"><label for="gb"><span class="k">γ</span><sub>b</sub></label><input id="gb" value="2e-4"></div>
+        <div class="row"><label for="sn">Sensor noise on x (std / RMS of x)</label><input id="sn" value="0"></div>
+        <p class="hint">x̂' = −âx̂ + b̂w, â' = −x̂x̃/γ<sub>a</sub>, b̂' = wx̃/γ<sub>b</sub>, with the measured error x̃ = x + n − x̂.</p>
+      </fieldset>
+      <fieldset><legend>Listen</legend>
+        <div class="tabs" role="radiogroup" aria-label="Signal to play">
+          <label><input type="radio" name="sig" value="x" checked><span>Noise x</span></label>
+          <label><input type="radio" name="sig" value="xh"><span>Anti-noise x̂</span></label>
+          <label><input type="radio" name="sig" value="res"><span>x − x̂</span></label>
+          <label><input type="radio" name="sig" value="meas"><span>Sensor</span></label>
+        </div>
+        <div class="btns"><button id="play" class="primary">▶ Play</button><button id="loop" aria-pressed="false">Loop: off</button></div>
+        <div class="row"><label for="vol">Volume</label><input id="vol" value="0.6"></div>
+        <p class="hint">All signals are played with the same gain, so the remainder x − x̂ gets quieter as the canceller adapts. Switching the signal keeps the position.</p>
+      </fieldset>
+    </div>
+    <fieldset class="simset"><legend>Simulation and graphs</legend>
+      <div class="row"><label for="speed">Speed [sim. s per s]</label><input id="speed" value="1"></div>
+      <div class="row"><label for="tStop">Stop time [s] (0 = none)</label><input id="tStop" value="8"></div>
+      <div class="row"><label for="win">Plot window [s] (0 = all)</label><input id="win" value="0"></div>
+    </fieldset>
+  </section>
+  <section class="stage" aria-label="Main plot">
+    <div class="fig anim"><canvas id="pp" aria-label="Phase plane, tracking or noise levels"></canvas></div>
+    <ul class="leg" id="leg"></ul>
+    <div class="status" id="status" aria-live="off"></div>
+  </section>
+  <section class="traces" aria-label="Graphs">
+    <div class="fig trace"><canvas id="p1" aria-label="First graph"></canvas></div>
+    <div class="fig trace"><canvas id="p2" aria-label="Second graph"></canvas></div>
+    <div class="fig trace"><canvas id="p3" aria-label="Third graph"></canvas></div>
+  </section>
+</main>
+<details class="about"><summary>About the examples and the app</summary><div>
+  <p><b>Linear time-varying (LTV) systems.</b> The eigenvalues of the frozen matrices A(t) say little about ẋ = A(t)x: in Example 6.1 they are −1 for every t, but x₁ grows like e<sup>t</sup>; in the bounded, periodic example (Markus and Yamabe) they are −0.25 ± 0.66i for every t, but ‖x(t)‖ = e<sup>t/2</sup>; switching between two stable systems at the right moments pumps up the amplitude. In Example 6.2, no constant P gives a quadratic Lyapunov function, but V(t) = x₁² + (1 + 100/(1 + t))x₂² decreases along every solution (Example 6.2 continued). The phase plane shows the frozen vector field A(t)x at the current time and the level set of V(t) through the state. The simulation uses the Dormand–Prince method.</p>
+  <p><b>Model reference adaptive control (MRAC)</b> (Example 6.9, there with aₘ = 1). V = ½(e² + θ̃²/γ) gives V̇ = −aₘe² ≤ 0, and Barbalat's lemma gives e → 0. The estimate θ̂ converges to θ only if the reference keeps exciting the loop: with r = 0 after the transient, θ̂ stops wherever it is. Without adaptation (γ = 0), the controller stays the fixed one for the initial guess θ̂(0), and the closed loop ẋ = (θ − θ̂(0) − aₘ)x + aₘr is unstable if θ̂(0) < θ − aₘ. Fixed-step RK4, h = 1 ms.</p>
+  <p><b>Adaptive noise cancellation</b> (Example 6.8). The noise w passes the unknown path b/(s + a) and arrives as x at the microphone; the adjustable model b̂/(s + â) produces the anti-noise x̂, and what remains is x − x̂. The adaptation laws use the measured error x̃ = x + n − x̂, where n is sensor noise. With these laws V = ½(x̃² + γₐã² + γ_b b̃²) satisfies V̇ = −a x̃² without sensor noise. The whole clip is computed at 22.05 kHz when a parameter changes (exact discretization of the linear dynamics, Euler steps of the adaptation laws); the built-in noises are synthesized in the page and normalized to the same loudness, and your own file is decoded in the browser and never leaves it.</p>
+</div></details>
+
+<script>
+{
+// ---------------------------------------------------------------- kit
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const COL={};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const COLNAMES=['bg','panel','line','ink','mute','grid','blue','purple','green','accent','red','soft','steel','steel2'];
+function readColors(){for(const k of COLNAMES){probe.style.color=`var(--${k})`;COL[k]=getComputedStyle(probe).color}}
+function addColors(...names){COLNAMES.push(...names);readColors()}
+readColors();
+const redrawHooks=[];
+function themeChanged(){readColors();for(const f of redrawHooks)f()}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged)}catch(e){}
+const themeObs=new MutationObserver(themeChanged);
+themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const FONT='"Source Sans 3",system-ui,sans-serif';
+function fit(cv){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return {c,W:r.width,H:r.height};
+}
+function ticks(lo,hi,n){
+  const span=hi-lo;if(!(span>0)||!isFinite(span))return [lo];
+  const raw=span/Math.max(1,n),p=10**Math.floor(Math.log10(raw)),m=raw/p;
+  const st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];
+  for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9&&out.length<60;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);
+  return out;
+}
+function fmtTick(v){const a=Math.abs(v);if(a&&(a>=1e5||a<1e-3))return v.toExponential(1).replace('e+','e');return String(+v.toPrecision(6))}
+function fmt(v,d=4){if(!isFinite(v))return v>0?'Inf':v<0?'-Inf':'NaN';const a=Math.abs(v);if(a&&(a>=1e5||a<1e-4))return v.toExponential(d-1).replace('e+','e');return String(+v.toPrecision(d))}
+// axis limits for values with a margin and a minimal range of 20 % of their magnitude
+function limits(lo,hi){
+  if(!isFinite(lo)||!isFinite(hi))return [-1,1];
+  const span=Math.max(hi-lo,Math.max(0.2*Math.max(Math.abs(lo),Math.abs(hi)),0.02)),c=(lo+hi)/2;
+  return [c-0.55*span,c+0.55*span];
+}
+function rangeOf(arrs,i0,n,acc=[Infinity,-Infinity]){
+  for(const a of arrs)for(let i=i0;i<n;i++){const v=a[i];if(v<acc[0])acc[0]=v;if(v>acc[1])acc[1]=v}
+  return acc;
+}
+// a 2-D plot on a canvas; returns the coordinate maps for overlays
+function plot(cv,o){
+  const {c,W,H}=fit(cv);c.clearRect(0,0,W,H);
+  const narrow=W<420,L=o.ylabel?(narrow?46:56):(narrow?40:50),R=12,T=o.title?26:10,B=o.xlabel?38:24;
+  const pw=W-L-R,ph=H-T-B;if(pw<30||ph<30)return null;
+  let [x0,x1]=o.xlim,[y0,y1]=o.ylim;const LOG=!!o.ylog;
+  if(LOG){y0=Math.log10(Math.max(y0,1e-300));y1=Math.log10(Math.max(y1,1e-300));if(!(y1>y0))y1=y0+1}
+  if(!(x1>x0)){x1=x0+1}if(!(y1>y0)){y0-=1;y1+=1}
+  if(o.equal){const sx=(x1-x0)/pw,sy=(y1-y0)/ph;
+    if(sx>sy){const m=(y0+y1)/2,h=sx*ph/2;y0=m-h;y1=m+h}else{const m=(x0+x1)/2,w=sy*pw/2;x0=m-w;x1=m+w}}
+  const X=x=>L+(x-x0)/(x1-x0)*pw,YE=e=>T+(1-(e-y0)/(y1-y0))*ph,Y=LOG?(y=>YE(Math.log10(Math.max(y,1e-300)))):YE;
+  const xt=ticks(x0,x1,Math.max(2,Math.floor(pw/(narrow?64:84))));
+  let yt=ticks(y0,y1,Math.max(2,Math.floor(ph/42)));
+  if(LOG){const st=Math.max(1,Math.ceil((Math.floor(y1)-Math.ceil(y0)+1)/Math.max(2,Math.floor(ph/34))));yt=[];for(let e=Math.ceil(y0);e<=y1+1e-9;e+=st)yt.push(e)}
+  c.lineWidth=1;c.strokeStyle=COL.grid;c.beginPath();
+  for(const v of xt){const p=Math.round(X(v))+.5;c.moveTo(p,T);c.lineTo(p,T+ph)}
+  for(const v of yt){const p=Math.round(YE(v))+.5;c.moveTo(L,p);c.lineTo(L+pw,p)}
+  c.stroke();
+  c.font=`13px ${FONT}`;c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='top';
+  for(const v of xt)c.fillText(fmtTick(v),X(v),T+ph+4);
+  c.textAlign='right';c.textBaseline='middle';for(const v of yt)c.fillText(LOG?fmtPow10(v):fmtTick(v),L-6,YE(v));
+  if(o.zero){c.strokeStyle=COL.mute;c.lineWidth=0.8;c.beginPath();
+    if(!LOG&&y0<0&&y1>0){c.moveTo(L,Y(0));c.lineTo(L+pw,Y(0))}if(x0<0&&x1>0){c.moveTo(X(0),T);c.lineTo(X(0),T+ph)}c.stroke()}
+  c.strokeStyle=COL.line;c.lineWidth=1;c.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  let titleEnd=L;if(o.title){c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='alphabetic';c.font=`600 14px ${FONT}`;c.fillText(o.title,L,T-9);titleEnd=L+c.measureText(o.title).width}
+  if(o.xlabel){c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='bottom';c.font=`13px ${FONT}`;c.fillText(o.xlabel,L+pw/2,H-3)}
+  if(o.ylabel){c.save();c.translate(13,T+ph/2);c.rotate(-Math.PI/2);c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='middle';c.font=`13px ${FONT}`;c.fillText(o.ylabel,0,0);c.restore()}
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  for(const s of o.series||[])drawSeries(c,s,X,Y,x0,x1);
+  c.restore();
+  return {c,X,Y,L,T,pw,ph,x0,x1,y0,y1,W,H,ylog:LOG,titleEnd};
+}
+// tick labels of a logarithmic axis: 10 to the power e
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function fmtPow10(e){e=Math.round(e);if(e===0)return '1';if(e===1)return '10';return '10'+String(e).split('').map(ch=>SUP[ch]||ch).join('')}
+// limits of a logarithmic axis: whole decades around the positive values, at least two decades
+function logLimits(lo,hi,minDec=2){if(!(hi>0))return [1e-3,1];if(!(lo>0)||lo>hi)lo=hi*1e-3;
+  let a=Math.floor(Math.log10(lo)),b=Math.ceil(Math.log10(hi));if(b-a<minDec)a=b-minDec;return [10**a,10**b]}
+function drawSeries(c,s,X,Y,x0,x1){
+  const x=s.x,y=s.y,n=s.n??x.length;let i=s.i0||0;
+  c.strokeStyle=s.color;c.lineWidth=s.width||1.6;c.setLineDash(s.dash||[]);c.lineJoin='round';c.beginPath();
+  if(s.sorted&&n-i>1500){
+    let cur=null,mn=0,mx=0,ly=0,first=true;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(xi<x0||!isFinite(yi))continue;const px=Math.floor(X(xi));
+      if(px!==cur){if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}cur=px;mn=mx=yi;if(first){c.moveTo(px,Y(yi));first=false}}
+      else{if(yi<mn)mn=yi;if(yi>mx)mx=yi}ly=yi;if(xi>x1)break}
+    if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}
+  }else{let pen=false;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(!isFinite(xi)||!isFinite(yi)){pen=false;continue}
+      const px=X(xi),py=Y(yi);if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=true}}}
+  c.stroke();c.setLineDash([]);
+}
+function mark(g,x,y,o={}){
+  if(!g||!isFinite(x)||!isFinite(y))return;const c=g.c,px=g.X(x),py=g.Y(y),r=o.r||5;
+  c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.lineWidth=o.width||1.5;
+  if(o.shape==='x'||o.shape==='+'){c.strokeStyle=o.stroke||COL.ink;c.beginPath();
+    if(o.shape==='x'){c.moveTo(px-r,py-r);c.lineTo(px+r,py+r);c.moveTo(px-r,py+r);c.lineTo(px+r,py-r)}
+    else{c.moveTo(px-r,py);c.lineTo(px+r,py);c.moveTo(px,py-r);c.lineTo(px,py+r)}c.stroke()}
+  else{c.beginPath();c.arc(px,py,r,0,2*Math.PI);c.fillStyle=o.fill||COL.blue;c.fill();c.strokeStyle=o.stroke||COL.ink;c.stroke()}
+  c.restore();
+}
+function legend(g,items,o={}){
+  if(!g)return;const c=g.c;c.font=`13px ${FONT}`;let w=0;for(const it of items)w=Math.max(w,c.measureText(it.label).width);
+  if(o.row){ // in one row right of the title, if there is room
+    const ws=items.map(it=>c.measureText(it.label).width+30),tot=ws.reduce((a,b)=>a+b,0)+10*(items.length-1);
+    if(g.titleEnd+16+tot<=g.L+g.pw){let x=g.L+g.pw-tot;const yy=g.T-13;
+      items.forEach((it,k)=>{c.strokeStyle=it.color;c.fillStyle=it.color;c.lineWidth=it.width||2;c.setLineDash(it.dash||[]);
+        if(it.dot){c.beginPath();c.arc(x+10,yy,4,0,7);c.fill()}else{c.beginPath();c.moveTo(x,yy);c.lineTo(x+22,yy);c.stroke()}
+        c.setLineDash([]);c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='middle';c.fillText(it.label,x+28,yy);x+=ws[k]+10});return}}
+  const bw=w+40,bh=items.length*18+8,x=g.L+g.pw-bw-6,y=o.at==='br'?g.T+g.ph-bh-6:g.T+6;
+  c.fillStyle=COL.bg;c.globalAlpha=0.88;c.fillRect(x,y,bw,bh);c.globalAlpha=1;c.strokeStyle=COL.line;c.strokeRect(x+.5,y+.5,bw-1,bh-1);
+  items.forEach((it,k)=>{const yy=y+13+k*18;c.strokeStyle=it.color;c.fillStyle=it.color;c.lineWidth=it.width||2;c.setLineDash(it.dash||[]);
+    if(it.dot){c.beginPath();c.arc(x+18,yy,4,0,7);c.fill()}else{c.beginPath();c.moveTo(x+8,yy);c.lineTo(x+28,yy);c.stroke()}
+    c.setLineDash([]);c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='middle';c.fillText(it.label,x+34,yy)});
+}
+// numeric fields: text inputs that accept numbers, Inf, and keep the last valid value
+const FIELDS={};
+function parseNum(s){s=String(s).trim().replace(/,/g,'.').replace(/−/g,'-');if(/^\+?(inf|infinity|∞)$/i.test(s))return Infinity;if(/^-(inf|infinity|∞)$/i.test(s))return -Infinity;if(!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s))return NaN;return parseFloat(s)}
+function fmtVal(v){return isFinite(v)?String(+v.toPrecision(6)):(v>0?'Inf':'-Inf')}
+function field(id,o={}){
+  const el=document.getElementById(id);const f={el,min:o.min??-Infinity,max:o.max??Infinity,minOpen:!!o.minOpen,inf:!!o.inf,v:parseNum(el.value),on:o.on};
+  FIELDS[id]=f;el.setAttribute('inputmode','decimal');el.autocomplete='off';el.spellcheck=false;
+  el.addEventListener('change',()=>{const v=parseNum(el.value);
+    const ok=(isFinite(v)||(f.inf&&v===Infinity))&&v<=f.max&&(f.minOpen?v>f.min:v>=f.min);
+    if(!ok){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),1400);el.value=fmtVal(f.v);
+      say(`Invalid value for "${el.closest('.row')?.querySelector('label')?.textContent||id}": kept ${fmtVal(f.v)}.`);return}
+    f.v=v;el.value=fmtVal(v);saveState();if(f.on)f.on(v)});
+  return f;
+}
+const num=id=>FIELDS[id].v;
+function setNum(id,v){const f=FIELDS[id];f.v=v;f.el.value=fmtVal(v)}
+// remembered inputs (one viewer, one browser)
+let STORE_KEY='nc-demo';
+function saveState(){try{const s={};for(const id in FIELDS)s[id]=FIELDS[id].v;
+  document.querySelectorAll('select[id],input[type=checkbox][id]').forEach(e=>{s[e.id]=e.type==='checkbox'?e.checked:e.value});
+  localStorage.setItem(STORE_KEY,JSON.stringify(s,(k,v)=>v===Infinity?'Inf':v))}catch(e){}}
+function loadState(){try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(!s)return false;
+  for(const id in s){const v=s[id]==='Inf'?Infinity:s[id];if(FIELDS[id]&&typeof v==='number')setNum(id,v);else{const e=document.getElementById(id);
+    if(e&&e.tagName==='SELECT'&&[...e.options].some(o=>o.value===v))e.value=v;else if(e&&e.type==='checkbox')e.checked=!!v}}return true}catch(e){return false}}
+// messages
+let sayText='',sayTimer=0,sayHook=()=>{};
+function say(t){sayText=t;clearTimeout(sayTimer);if(t)sayTimer=setTimeout(()=>{sayText='';sayHook()},9000);sayHook()}
+// export: a download where the viewer allows it, otherwise the clipboard
+let DL=null;try{const p=window.claude&&window.claude.use&&window.claude.use('downloads');if(p&&p.then)p.then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function exportText(name,text,rows){
+  if(DL){try{await DL.save({filename:name,data:text});say(`Saved ${name} (${rows} rows).`);return}
+    catch(e){if(e&&e.code==='declined'){say('Export cancelled.');return}}}
+  // website copy: off claude.ai there is no download service, so save the file in the browser
+  try{const u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say(`Downloaded ${name} (${rows} rows).`);return}catch(e){}
+  try{await navigator.clipboard.writeText(text);say(`Copied ${rows} rows as CSV to the clipboard (paste into a spreadsheet or a .csv file).`)}
+  catch(e){say('Export is not available in this view.')}
+}
+// Dormand-Prince 5(4): one step; f(t,y,dy) writes the derivative into dy
+function dopriMake(n){
+  const k=[...Array(7)].map(()=>new Float64Array(n)),yt=new Float64Array(n),y5=new Float64Array(n),err=new Float64Array(n);
+  const a=[[],[1/5],[3/40,9/40],[44/45,-56/15,32/9],[19372/6561,-25360/2187,64448/6561,-212/729],[9017/3168,-355/33,46732/5247,49/176,-5103/18656],[35/384,0,500/1113,125/192,-2187/6784,11/84]];
+  const cc=[0,1/5,3/10,4/5,8/9,1,1],e=[71/57600,0,-71/16695,71/1920,-17253/339200,22/525,-1/40];
+  // returns the error norm; the 5th-order result in y5
+  function step(f,t,y,h,rtol,atol){
+    f(t,y,k[0]);
+    for(let s=1;s<7;s++){for(let i=0;i<n;i++){let v=y[i];for(let j=0;j<s;j++)v+=h*a[s][j]*k[j][i];yt[i]=v}f(t+cc[s]*h,yt,k[s])}
+    let en=0;for(let i=0;i<n;i++){y5[i]=yt[i];let ee=0;for(let j=0;j<7;j++)ee+=e[j]*k[j][i];ee*=h;const sc=atol+rtol*Math.max(Math.abs(y[i]),Math.abs(y5[i]));en+=(ee/sc)**2}
+    return Math.sqrt(en/n);
+  }
+  return {step,y5};
+}
+function newH(h,en){return h*clamp(0.9*Math.pow(Math.max(en,1e-10),-0.2),0.2,5)}
+// eigenvalues of a small real matrix (Durand-Kerner on the characteristic polynomial)
+function charPoly(A){const n=A.length;if(n===1)return [1,-A[0][0]];if(n===2)return [1,-(A[0][0]+A[1][1]),A[0][0]*A[1][1]-A[0][1]*A[1][0]];
+  // Faddeev-LeVerrier
+  let M=A.map(r=>r.map(()=>0)),c=[1];const I=A.map((r,i)=>r.map((_,j)=>i===j?1:0));
+  for(let k=1;k<=n;k++){const AM=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)M[i][j]=AM[i][j]+c[k-1]*I[i][j];
+    const AM2=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    let tr=0;for(let i=0;i<n;i++)tr+=AM2[i][i];c.push(-tr/k)}
+  return c}
+function polyRoots(c){
+  const n=c.length-1;if(n<1)return [];const a=c.map(v=>v/c[0]);
+  if(n===1)return [[-a[1],0]];
+  if(n===2){const p=a[1]/2,q=a[2],d=p*p-q;return d>=0?[[-p+Math.sqrt(d),0],[-p-Math.sqrt(d),0]]:[[-p,Math.sqrt(-d)],[-p,-Math.sqrt(-d)]]}
+  let z=[];const R=1+Math.max(...a.slice(1).map(Math.abs));for(let i=0;i<n;i++){const ang=2*Math.PI*i/n+0.4;z.push([R*Math.cos(ang),R*Math.sin(ang)])}
+  const mul=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],div=(p,q)=>{const d=q[0]*q[0]+q[1]*q[1];return [(p[0]*q[0]+p[1]*q[1])/d,(p[1]*q[0]-p[0]*q[1])/d]};
+  for(let it=0;it<500;it++){let mv=0;for(let i=0;i<n;i++){let p=[1,0];for(let k=1;k<=n;k++)p=[p[0]*z[i][0]-p[1]*z[i][1]+a[k],p[0]*z[i][1]+p[1]*z[i][0]];
+      let q=[1,0];for(let j=0;j<n;j++)if(j!==i)q=mul(q,[z[i][0]-z[j][0],z[i][1]-z[j][1]]);const d=div(p,q);z[i]=[z[i][0]-d[0],z[i][1]-d[1]];mv=Math.max(mv,Math.hypot(d[0],d[1]))}
+    if(mv<1e-14)break}
+  return z.map(r=>[r[0],Math.abs(r[1])<1e-12*Math.max(1,Math.abs(r[0]))?0:r[1]]);
+}
+const eigs=A=>polyRoots(charPoly(A));
+// classical Runge-Kutta step for f(t,y,dy); work arrays are reused
+function rk4Make(n){const k1=new Float64Array(n),k2=new Float64Array(n),k3=new Float64Array(n),k4=new Float64Array(n),yt=new Float64Array(n);
+  return function(f,t,y,h){f(t,y,k1);for(let i=0;i<n;i++)yt[i]=y[i]+h/2*k1[i];f(t+h/2,yt,k2);for(let i=0;i<n;i++)yt[i]=y[i]+h/2*k2[i];f(t+h/2,yt,k3);
+    for(let i=0;i<n;i++)yt[i]=y[i]+h*k3[i];f(t+h,yt,k4);for(let i=0;i<n;i++)y[i]+=h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i])}}
+// seeded uniform random numbers in [0,1) (mulberry32) and normal random numbers
+function rngMake(seed){let a=seed>>>0;const u=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  let spare=null;const n=()=>{if(spare!==null){const v=spare;spare=null;return v}let p,q,r;do{p=2*u()-1;q=2*u()-1;r=p*p+q*q}while(r>=1||r===0);const m=Math.sqrt(-2*Math.log(r)/r);spare=q*m;return p*m};
+  return {u,n}}
+
+// ---------------------------------------------------------------- expressions and transfer functions
+// numbers, vectors/matrices in MATLAB notation, conv, elementary functions and the variable t
+function tokenize(s){
+  const T=[];let i=0;
+  while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue}
+    const sp=i>0&&/\s/.test(s[i-1]),rest=s.slice(i);let m;
+    if((m=/^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(rest))){T.push({t:'n',v:parseFloat(m[0]),sp});i+=m[0].length;continue}
+    if((m=/^[A-Za-z_]\w*/.exec(rest))){T.push({t:'id',v:m[0],sp});i+=m[0].length;continue}
+    if(c==='.'&&'*/^'.includes(s[i+1])){T.push({t:s[i+1],sp});i+=2;continue}
+    if('+-*/^(),;[]<>'.includes(c)){T.push({t:c,sp});i++;continue}
+    if(c==='−'){T.push({t:'-',sp});i++;continue}
+    throw new Error(`unexpected character "${c}"`)}
+  for(let k=0;k<T.length;k++)T[k].spa=k+1<T.length&&T[k+1].sp;
+  return T;
+}
+const isM=v=>Array.isArray(v);
+function ew(a,b,f){if(!isM(a)&&!isM(b))return f(a,b);
+  if(isM(a)&&isM(b)){if(a.length!==b.length||a[0].length!==b[0].length)throw new Error('matrix dimensions do not agree');return a.map((r,i)=>r.map((v,j)=>f(v,b[i][j])))}
+  return isM(a)?a.map(r=>r.map(v=>f(v,b))):b.map(r=>r.map(v=>f(a,v)))}
+function mmul(a,b){if(!isM(a)||!isM(b))return ew(a,b,(x,y)=>x*y);if(a[0].length!==b.length)throw new Error('inner matrix dimensions do not agree');
+  return a.map(r=>b[0].map((_,j)=>r.reduce((s,v,k)=>s+v*b[k][j],0)))}
+const FN1={sin:Math.sin,cos:Math.cos,tan:Math.tan,exp:Math.exp,log:Math.log,sqrt:Math.sqrt,abs:Math.abs,atan:Math.atan,tanh:Math.tanh,sinh:Math.sinh,cosh:Math.cosh,sign:Math.sign,floor:Math.floor,ceil:Math.ceil,asin:Math.asin,acos:Math.acos,round:Math.round};
+const FN2={max:Math.max,min:Math.min,atan2:Math.atan2,mod:(a,b)=>a-b*Math.floor(a/b),rem:(a,b)=>a-b*Math.trunc(a/b)};
+function compile(src){
+  const T=tokenize(src);let p=0,depth=0;
+  const peek=()=>T[p],next=()=>T[p++],expect=t=>{const k=next();if(!k||k.t!==t)throw new Error(`expected "${t}"`)};
+  function cmp(){let a=expr();while(peek()&&(peek().t==='<'||peek().t==='>')){const op=next().t,b=expr(),aa=a;a=op==='<'?e=>ew(aa(e),b(e),(x,y)=>+(x<y)):e=>ew(aa(e),b(e),(x,y)=>+(x>y))}return a}
+  function expr(){let a=term();
+    while(peek()&&(peek().t==='+'||peek().t==='-')){const k=peek();if(depth>0&&k.sp&&!k.spa)break;next();const b=term(),aa=a;
+      a=k.t==='+'?e=>ew(aa(e),b(e),(x,y)=>x+y):e=>ew(aa(e),b(e),(x,y)=>x-y)}
+    return a}
+  function term(){let a=unary();while(peek()&&(peek().t==='*'||peek().t==='/')){const op=next().t,b=unary(),aa=a;a=op==='*'?e=>mmul(aa(e),b(e)):e=>ew(aa(e),b(e),(x,y)=>x/y)}return a}
+  function unary(){const k=peek();if(k&&(k.t==='-'||k.t==='+')){next();const a=unary();return k.t==='-'?e=>ew(a(e),-1,(x,y)=>x*y):a}return power()}
+  function power(){const a=primary();if(peek()&&peek().t==='^'){next();const b=unary();return e=>ew(a(e),b(e),(x,y)=>x**y)}return a}
+  function primary(){const k=next();if(!k)throw new Error('incomplete expression');
+    if(k.t==='n'){const v=k.v;return ()=>v}
+    if(k.t==='('){const d=depth;depth=0;const a=cmp();depth=d;expect(')');return a}
+    if(k.t==='['){depth++;const rows=[];let row=[];
+      if(peek()&&peek().t===']'){next();depth--;return ()=>[]}
+      for(;;){row.push(expr());const q=peek();if(!q)throw new Error('missing "]"');
+        if(q.t===']'){next();break}if(q.t===';'){next();rows.push(row);row=[];continue}if(q.t===','){next();continue}
+        if(q.sp)continue;throw new Error(`unexpected "${q.t}"`)}
+      rows.push(row);depth--;
+      return e=>{const R=rows.map(r=>{const out=[];for(const f of r){const v=f(e);if(isM(v)){if(v.length!==1&&r.length>1)throw new Error('cannot concatenate');if(v.length===1)out.push(...v[0]);else return v}else out.push(v)}return [out]});
+        const flat=[];for(const r of R)for(const rr of r)flat.push(rr);const w=flat[0]?.length;if(flat.some(r=>r.length!==w))throw new Error('rows of different length');return flat}}
+    if(k.t==='id'){const name=k.v;
+      if(peek()&&peek().t==='('){next();const args=[],d=depth;depth=0;if(peek()&&peek().t!==')'){args.push(cmp());while(peek()&&peek().t===','){next();args.push(cmp())}}depth=d;expect(')');
+        if(name==='conv'){if(args.length!==2)throw new Error('conv needs two vectors');return e=>{const f=v=>isM(v)?v.flat():[v],a=f(args[0](e)),b=f(args[1](e)),c=new Array(a.length+b.length-1).fill(0);
+          a.forEach((x,i)=>b.forEach((y,j)=>{c[i+j]+=x*y}));return [c]}}
+        if(FN1[name]){if(args.length!==1)throw new Error(`${name} needs one argument`);const g=FN1[name],a=args[0];return e=>ew(a(e),0,x=>g(x))}
+        if(FN2[name]){if(args.length!==2)throw new Error(`${name} needs two arguments`);const g=FN2[name],a=args[0],b=args[1];return e=>ew(a(e),b(e),g)}
+        throw new Error(`unknown function "${name}"`)}
+      if(name==='pi')return ()=>Math.PI;if(name==='Inf'||name==='inf')return ()=>Infinity;if(name==='t')return e=>e.t;
+      throw new Error(`unknown name "${name}"`)}
+    throw new Error(`unexpected "${k.t}"`)}
+  if(!T.length)throw new Error('empty expression');
+  const f=cmp();if(p<T.length)throw new Error(`unexpected "${T[p].t}"`);return f;
+}
+// a real coefficient vector (row) from an expression
+function evalVec(str,name){str=String(str).trim();if(!str)throw new Error(`${name} is empty.`);let v;
+  try{v=compile(str)({t:0})}catch(err){throw new Error(`Cannot evaluate ${name}: ${err.message}.`)}
+  const a=isM(v)?v.flat():[v];if(!a.length||a.some(x=>!isFinite(x)))throw new Error(`${name} must be a finite vector.`);return a}
+// a scalar function of t from an expression (checked at a few times)
+function evalFn(str,name){str=String(str).trim();if(!str)throw new Error(`${name} is empty.`);let f;
+  try{f=compile(str)}catch(err){throw new Error(`Cannot read ${name}: ${err.message}.`)}
+  for(const t of [0,0.37,1,2.5]){let v;try{v=f({t})}catch(err){throw new Error(`Cannot evaluate ${name}: ${err.message}.`)}
+    if(isM(v))throw new Error(`${name} must be a scalar expression in t.`)}
+  return t=>f({t})}
+// complex numbers as [re, im]
+const cadd=(a,b)=>[a[0]+b[0],a[1]+b[1]],csub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},cabs=a=>Math.hypot(a[0],a[1]);
+// polynomial (descending powers) at the complex point s (Horner)
+function polyvalC(p,s){let r=[0,0];for(const c of p)r=[r[0]*s[0]-r[1]*s[1]+c,r[0]*s[1]+r[1]*s[0]];return r}
+function trimLead(p){let i=0;while(i<p.length-1&&Math.abs(p[i])===0)i++;return p.slice(i)}
+function polyAdd(a,b){const n=Math.max(a.length,b.length),A=[...new Array(n-a.length).fill(0),...a],B=[...new Array(n-b.length).fill(0),...b];return A.map((v,i)=>v+B[i])}
+// a transfer function num/den: normalized (monic denominator), proper; poles and frequency response
+function makeTF(num,den){num=trimLead(num);den=trimLead(den);
+  if(den.every(v=>v===0))throw new Error('The denominator must not be zero.');if(num.every(v=>v===0))throw new Error('The numerator must not be zero.');
+  if(den.length<2)throw new Error('The denominator must have degree 1 or higher.');
+  if(num.length>den.length)throw new Error('G(s) must be proper (degree of num ≤ degree of den).');
+  const d0=den[0];num=num.map(v=>v/d0);den=den.map(v=>v/d0);
+  return {num,den,n:den.length-1,rel:den.length-num.length,poles:polyRoots(den)}}
+const tfAt=(G,w)=>cdiv(polyvalC(G.num,[0,w]),polyvalC(G.den,[0,w]));
+// realization in controllable canonical form (strictly proper or proper)
+function tfRealization(G){const n=G.n,b=[...new Array(n+1-G.num.length).fill(0),...G.num],a=G.den.slice(1);
+  const A=[...Array(n)].map((_,i)=>[...Array(n)].map((_,j)=>i<n-1?(j===i+1?1:0):-a[n-1-j]));
+  const B=[...Array(n)].map((_,i)=>i===n-1?1:0),Cv=[...Array(n)].map((_,j)=>b[n-j]-a[n-1-j]*b[0]);
+  return {A,B,C:Cv,D:b[0]}}
+// is the polynomial p (descending powers) Hurwitz?  (all roots in the open left half-plane)
+function hurwitz(p,tol=1e-9){p=trimLead(p);if(p.length<2)return true;return polyRoots(p).every(r=>r[0]<-tol*Math.max(1,Math.hypot(r[0],r[1])))}
+
+// ---------------------------------------------------------------- time-varying systems and adaptive control
+STORE_KEY='nc-timevarying-v1';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MAXH=300000,FS=22050;
+for(const id of ['lx1','lx2','mx0','mxm0','mth0'])field(id,{on:icChanged});
+field('th',{on:paramChanged});field('am',{min:0,minOpen:true,on:paramChanged});field('gam',{min:0,on:paramChanged});
+field('R',{on:paramChanged});field('Tr',{min:0,minOpen:true,on:paramChanged});
+for(const id of ['pa','ga','gb'])field(id,{min:0,minOpen:true,on:ancChanged});
+for(const id of ['pb','ah0','bh0'])field(id,{on:ancChanged});field('sn',{min:0,max:10,on:ancChanged});
+field('vol',{min:0,max:1,on:v=>{if(AU.gain)AU.gain.gain.value=v}});
+field('speed',{min:0,max:100});field('tStop',{min:0,on:()=>status()});field('win',{min:0,on:drawAll});
+loadState();
+const TXT=['a11','a12','a21','a22','pp2'];
+try{const s=JSON.parse(localStorage.getItem(STORE_KEY+'-txt')||'null');if(s)for(const id of TXT)if(typeof s[id]==='string')$('#'+id).value=s[id]}catch(e){}
+function saveTxt(){try{const s={};for(const id of TXT)s[id]=$('#'+id).value;localStorage.setItem(STORE_KEY+'-txt',JSON.stringify(s))}catch(e){}}
+let mode='ltv';try{const m=localStorage.getItem(STORE_KEY+'-mode');if(['ltv','mrac','anc'].includes(m))mode=m}catch(e){}
+document.querySelector(`input[name=mode][value=${mode}]`).checked=true;
+
+// ---------- history
+function Hist(nch){this.n=0;this.nch=nch;this.T=new Float64Array(4096);this.C=[...Array(nch)].map(()=>new Float64Array(4096))}
+Hist.prototype.push=function(t,v){
+  if(this.n>=MAXH){const k=MAXH>>1;this.T.copyWithin(0,this.n-k,this.n);for(const a of this.C)a.copyWithin(0,this.n-k,this.n);this.n=k}
+  if(this.n>=this.T.length){const g=a=>{const b=new Float64Array(a.length*2);b.set(a);return b};this.T=g(this.T);this.C=this.C.map(g)}
+  this.T[this.n]=t;for(let i=0;i<this.nch;i++)this.C[i][this.n]=v[i];this.n++};
+const sim={t:0,carry:0,running:false,ach:NaN,msg:'',x:null,H:null,h:1e-3};
+
+// ---------- LTV systems
+let LT=null,ltvMsg='';
+function readLTV(){try{const f={};for(const id of TXT)f[id==='pp2'?'p2':id]=evalFn($('#'+id).value,id==='pp2'?'p₂(t)':`a${id.slice(1)}(t)`);for(const id of TXT)$('#'+id).classList.remove('bad');ltvMsg='';return f}
+  catch(e){ltvMsg=e.message;for(const id of TXT)$('#'+id).classList.add('bad');return null}}
+const DP2=dopriMake(2);
+function Aof(t){return [[LT.a11(t),LT.a12(t)],[LT.a21(t),LT.a22(t)]]}
+function frozenRe(A){const tr=A[0][0]+A[1][1],det=A[0][0]*A[1][1]-A[0][1]*A[1][0],d=tr*tr/4-det;return d>=0?[tr/2+Math.sqrt(d),tr/2-Math.sqrt(d)]:[tr/2,tr/2]}
+function recordLTV(){const t=sim.t,x=sim.x,A=Aof(t),re=frozenRe(A),p2=LT.p2(t);sim.H.push(t,[x[0],x[1],Math.hypot(x[0],x[1]),x[0]*x[0]+x[1]*x[1],x[0]*x[0]+p2*x[1]*x[1],re[0],re[1],p2])}
+const ltvF=(t,x,dx)=>{const A=Aof(t);dx[0]=A[0][0]*x[0]+A[0][1]*x[1];dx[1]=A[1][0]*x[0]+A[1][1]*x[1]};
+function advanceLTV(dt){const tEnd=sim.t+dt;let h=sim.h,steps=0;
+  while(sim.t<tEnd-1e-12){const xn=Math.max(Math.abs(sim.x[0]),Math.abs(sim.x[1]),1e-300),ht=Math.min(h,0.02,tEnd-sim.t),en=DP2.step(ltvF,sim.t,sim.x,ht,1e-9,1e-12*xn);
+    if(!isFinite(en)){sim.msg='The solution is not finite (check the expressions).';return false}const hn=newH(ht,en);
+    if(en<=1){sim.t+=ht;sim.x.set(DP2.y5);recordLTV();h=ht<h?Math.max(h,hn):hn}else h=hn;
+    if(h<1e-14*Math.max(1,sim.t)){sim.msg='The step size became too small (discontinuous A(t)?).';return false}
+    if(Math.hypot(sim.x[0],sim.x[1])>1e12){sim.msg='‖x‖ exceeds 10¹²: stopped.';return false}if(++steps>200000)break}
+  sim.h=h;return true}
+
+// ---------- MRAC
+function rOf(t){const R=num('R'),Tr=num('Tr');switch($('#rtype').value){case 'square':return R*(Math.sin(2*Math.PI*t/Tr)>=0?1:-1);case 'sine':return R*Math.sin(2*Math.PI*t/Tr);
+  case 'const':return R;case 'step0':return t<Tr?R:0;default:return 0}}
+const RK3=rk4Make(3);let MP=null;
+const mracF=(t,y,dy)=>{const p=MP,r=rOf(t),x=y[0],xm=y[1],th=y[2],e=x-xm,u=-th*x-p.am*x+p.am*r;dy[0]=p.th*x+u;dy[1]=-p.am*xm+p.am*r;dy[2]=p.gam*e*x};
+function recordMRAC(){const y=sim.x,p=MP,e=y[0]-y[1],tt=y[2]-p.th;sim.H.push(sim.t,[y[0],y[1],e,y[2],0.5*(e*e+(p.gam>0?tt*tt/p.gam:0)),rOf(sim.t)])}
+function advanceMRAC(dt){MP={th:num('th'),am:num('am'),gam:num('gam')};const h=1e-3;let total=sim.carry+dt,n=Math.floor(total/h+1e-9);if(n>50000)n=50000;sim.carry=Math.max(0,total-n*h);
+  for(let k=0;k<n;k++){RK3(mracF,sim.t,sim.x,h);sim.t+=h;recordMRAC();if(Math.abs(sim.x[0])>1e9){sim.msg='|x| exceeds 10⁹: stopped.';return false}}return true}
+
+// ---------- reset, stepping
+function reset(){
+  sim.t=0;sim.carry=0;sim.ach=NaN;sim.msg='';sim.h=1e-3;
+  if(mode==='ltv'){LT=readLTV();sim.x=new Float64Array([num('lx1'),num('lx2')]);sim.H=new Hist(8);if(LT)recordLTV()}
+  else if(mode==='mrac'){MP={th:num('th'),am:num('am'),gam:num('gam')};sim.x=new Float64Array([num('mx0'),num('mxm0'),num('mth0')]);sim.H=new Hist(6);recordMRAC()}
+  drawAll()}
+function advance(dt){if(mode==='ltv')return LT?advanceLTV(dt):false;if(mode==='mrac')return advanceMRAC(dt);return true}
+
+// ---------- noise canceller: sources, simulation, audio
+const AU={ctx:null,gain:null,src:null,playing:false,t0:0,off:0,loop:false,raf:0};
+let ANC=null,FILE=null,ancMsg='';
+function makeNoise(kind,sec=12){
+  const n=Math.round(sec*FS),w=new Float32Array(n),r=rngMake(kind.length*7919+13),T=1/FS;
+  if(kind==='white'){for(let i=0;i<n;i++)w[i]=r.n()}
+  else if(kind==='pink'){let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<n;i++){const x=r.n();b0=0.99886*b0+x*0.0555179;b1=0.99332*b1+x*0.0750759;b2=0.969*b2+x*0.153852;b3=0.8665*b3+x*0.3104856;b4=0.55*b4+x*0.5329522;b5=-0.7616*b5-x*0.016898;w[i]=b0+b1+b2+b3+b4+b5+b6+x*0.5362;b6=x*0.115926}}
+  else{ // brownish rumble, tonal components with slow wander, passing loudness
+    let br=0,lp=0,ph=[0,0,0,0,0,0,0,0],slow=0,slow2=0;const harm={engine:[[30,0.6],[60,1],[90,0.45],[120,0.6],[180,0.3],[240,0.15]],cabin:[[87,1],[174,0.7],[261,0.4],[348,0.2],[88.3,0.8],[176.6,0.5]],fan:[[118,0.6],[236,0.3],[354,0.12],[50,0.25]],traffic:[]}[kind]||[];
+    const brownAmp={engine:0.35,cabin:0.6,fan:0.45,traffic:1}[kind]??0.5,hiss={engine:0.05,cabin:0.08,fan:0.35,traffic:0.05}[kind]??0.1;
+    for(let i=0;i<n;i++){const t=i*T;slow+=(r.n()*0.002-slow*0.0005);slow2+=(r.n()*0.003-slow2*0.001);br=0.995*br+0.1*r.n();lp+=0.15*(r.n()-lp);
+      let s=brownAmp*br+hiss*lp;for(let k=0;k<harm.length;k++){const [f,a]=harm[k];ph[k]+=2*Math.PI*f*(1+0.01*slow)*T;s+=a*Math.sin(ph[k]+0.3*k)}
+      if(kind==='traffic')s*=0.5+0.9*Math.exp(-(((t%5.5)-2.8)**2)/0.9)+0.4*Math.exp(-(((t%3.7)-1.5)**2)/0.5);
+      if(kind==='fan')s*=1+0.15*Math.sin(2*Math.PI*0.4*t+slow2);w[i]=s}}
+  let s2=0;for(let i=0;i<n;i++)s2+=w[i]*w[i];const k=1/Math.sqrt(s2/n||1);for(let i=0;i<n;i++)w[i]*=k;return w}
+const SRC_CACHE={};
+function source(){const k=$('#src').value;if(k==='file')return FILE?FILE.w:null;return SRC_CACHE[k]||(SRC_CACHE[k]=makeNoise(k))}
+function runANC(){
+  const w=source();if(!w){ANC=null;ancMsg='Choose an audio file first.';return}
+  ancMsg='';const n=w.length,T=1/FS,a=num('pa'),b=num('pb'),ga=num('ga'),gb=num('gb'),snr=num('sn');
+  const x=new Float32Array(n),xh=new Float32Array(n),res=new Float32Array(n),meas=new Float32Array(n);
+  const ea=Math.exp(-a*T),ka=b/a*(1-ea);let xv=0,s2=0;for(let i=0;i<n;i++){x[i]=xv;s2+=xv*xv;xv=ea*xv+ka*w[i]}
+  const rmsx=Math.sqrt(s2/n)||1,sd=snr*rmsx,rng=rngMake(4242),dec=Math.max(1,Math.round(FS/400)),nd=Math.ceil(n/dec);
+  const TA=new Float64Array(nd),AH=new Float64Array(nd),BH=new Float64Array(nd),VV=new Float64Array(nd);
+  // sample k: the model is advanced with w[k] (held during the sample); the adaptation laws use the error
+  // after the step, which already contains the response to w[k] (a posteriori error)
+  let ah=num('ah0'),bh=num('bh0'),xhv=0,bad=false,nz=0;meas[0]=x[0];
+  for(let i=0;i<n;i++){xh[i]=xhv;res[i]=x[i]-xhv;
+    if(i%dec===0){const j=i/dec;TA[j]=i*T;AH[j]=ah;BH[j]=bh;VV[j]=0.5*(res[i]**2+ga*(a-ah)**2+gb*(b-bh)**2)}
+    if(i+1===n)break;
+    const eh=Math.abs(ah)>1e-9?Math.exp(-ah*T):1,kh=Math.abs(ah)>1e-9?bh/ah*(1-eh):bh*T,xn=eh*xhv+kh*w[i];
+    nz=sd>0?sd*rng.n():0;meas[i+1]=x[i+1]+nz;const em=x[i+1]+nz-xn;
+    ah-=T*xn*em/ga;bh+=T*w[i]*em/gb;xhv=xn;if(!isFinite(xhv)||Math.abs(xhv)>1e6){bad=true;break}}
+  if(bad)ancMsg='The canceller diverged: reduce the adaptation gains 1/γ (increase γ) or change â(0).';
+  // loudness in 46 ms windows (dB relative to the RMS of x)
+  const L=1024,nl=Math.floor(n/L),LT_=new Float64Array(nl),LX=new Float64Array(nl),LR=new Float64Array(nl);
+  for(let j=0;j<nl;j++){let sx=0,sr=0;for(let i=j*L;i<(j+1)*L;i++){sx+=x[i]*x[i];sr+=res[i]*res[i]}LT_[j]=(j+0.5)*L*T;LX[j]=10*Math.log10(sx/L/(rmsx*rmsx)+1e-30);LR[j]=10*Math.log10(sr/L/(rmsx*rmsx)+1e-30)}
+  let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(x[i]),Math.abs(xh[i]),Math.abs(meas[i]));
+  ANC={n,dur:n*T,w,x,xh,res,meas,TA,AH,BH,VV,nd,LT:LT_,LX,LR,nl,rmsx,peak:mx||1,a,b,ga,gb,bad,buffers:{}};
+}
+function nrLast(sec=2){if(!ANC)return NaN;const i0=Math.max(0,ANC.n-Math.round(sec*FS));let sx=0,sr=0;for(let i=i0;i<ANC.n;i++){sx+=ANC.x[i]**2;sr+=ANC.res[i]**2}return 10*Math.log10(sr/sx)}
+function ensureCtx(){if(!AU.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error('Web Audio is not available in this browser.');AU.ctx=new C();AU.gain=AU.ctx.createGain();AU.gain.gain.value=num('vol');AU.gain.connect(AU.ctx.destination)}return AU.ctx}
+function sigName(){return document.querySelector('input[name=sig]:checked').value}
+function bufferFor(key){const ctx=ensureCtx();if(ANC.buffers[key])return ANC.buffers[key];const src={x:ANC.x,xh:ANC.xh,res:ANC.res,meas:ANC.meas}[key],g=0.9/ANC.peak,buf=ctx.createBuffer(1,ANC.n,FS),d=new Float32Array(ANC.n);
+  for(let i=0;i<ANC.n;i++)d[i]=src[i]*g;buf.copyToChannel(d,0);return ANC.buffers[key]=buf}
+function position(){if(!AU.playing)return AU.off;let p=AU.off+(AU.ctx.currentTime-AU.t0);if(AU.loop)p%=ANC.dur;return Math.min(p,ANC.dur)}
+function startAudio(at){if(!ANC)return;const ctx=ensureCtx();if(ctx.state==='suspended')ctx.resume();stopSource();
+  const s=ctx.createBufferSource();s.buffer=bufferFor(sigName());s.loop=AU.loop;s.connect(AU.gain);const off=clamp(at,0,Math.max(0,ANC.dur-0.01));s.start(0,off);
+  AU.src=s;AU.t0=ctx.currentTime;AU.off=off;AU.playing=true;s.onended=()=>{if(AU.src===s){AU.playing=false;AU.off=0;$('#play').textContent='▶ Play';drawAll()}};
+  $('#play').textContent='■ Stop';cancelAnimationFrame(AU.raf);const tick=()=>{if(!AU.playing)return;drawANC();status();AU.raf=requestAnimationFrame(tick)};AU.raf=requestAnimationFrame(tick)}
+function stopSource(){if(AU.src){const s=AU.src;AU.src=null;try{s.stop()}catch(e){}}}
+function stopAudio(){if(!AU.playing)return;AU.off=position();AU.playing=false;stopSource();$('#play').textContent='▶ Play';drawAll()}
+$('#play').addEventListener('click',()=>{try{if(AU.playing)stopAudio();else{if(!ANC)runANC();if(!ANC){say(ancMsg);return}startAudio(AU.off>=ANC.dur-0.02?0:AU.off)}}catch(e){say(e.message)}});
+$('#loop').addEventListener('click',()=>{AU.loop=!AU.loop;$('#loop').textContent=`Loop: ${AU.loop?'on':'off'}`;$('#loop').setAttribute('aria-pressed',String(AU.loop));if(AU.src)AU.src.loop=AU.loop});
+document.querySelectorAll('input[name=sig]').forEach(r=>r.addEventListener('change',()=>{if(AU.playing)startAudio(position());drawAll()}));
+$('#pick').addEventListener('click',()=>{try{ensureCtx()}catch(e){}$('#file').click()});
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{say(`Decoding ${f.name} …`);const ctx=ensureCtx(),buf=await ctx.decodeAudioData(await f.arrayBuffer()),dur=Math.min(buf.duration,20);
+    const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(dur*FS)),FS),s=off.createBufferSource();s.buffer=buf;s.connect(off.destination);s.start(0,0,dur);
+    const out=await off.startRendering(),w=new Float32Array(out.getChannelData(0));let s2=0;for(let i=0;i<w.length;i++)s2+=w[i]*w[i];const k=1/Math.sqrt(s2/w.length||1);
+    if(!(s2>0))throw new Error('the file is silent');for(let i=0;i<w.length;i++)w[i]*=k;FILE={name:f.name,w};$('#src').value='file';updVis();say(`Loaded ${f.name}: ${fmt(w.length/FS,3)} s.`);ancChanged()}
+  catch(err){say(`Cannot read this file: ${err.message||err}.`)}});
+$('#src').addEventListener('change',()=>{updVis();if($('#src').value==='file'&&!FILE){$('#pick').click();return}ancChanged()});
+let ancTimer=0;
+function ancChanged(){clearTimeout(ancTimer);ancTimer=setTimeout(()=>{const pos=AU.playing?position():AU.off;runANC();if(ANC&&AU.playing)startAudio(Math.min(pos,ANC.dur));else{if(ANC)AU.off=Math.min(AU.off,ANC.dur);drawAll()}},60)}
+$('#pp').addEventListener('pointerdown',ev=>{if(mode!=='anc'||!ANC||!G0)return;const r=ev.currentTarget.getBoundingClientRect(),x=ev.clientX-r.left;
+  if(x<G0.L||x>G0.L+G0.pw)return;const t=G0.x0+(x-G0.L)/G0.pw*(G0.x1-G0.x0);if(AU.playing)startAudio(t);else{AU.off=clamp(t,0,ANC.dur);drawAll()}});
+
+// ---------- drawing
+function winIdx(H){const W=num('win'),tNow=H.n?H.T[H.n-1]:0;if(!(W>0))return [0,[0,Math.max(tNow,num('tStop')>0?num('tStop'):1e-3)]];
+  let lo=0,hi=H.n-1;while(lo<hi){const m=(lo+hi)>>1;if(H.T[m]<tNow-W)lo=m+1;else hi=m}return [lo,[Math.max(0,tNow-W),Math.max(W,tNow)]]}
+function legendHTML(items){$('#leg').innerHTML=items.map(([c,l,d])=>`<li><i${d?' class="dash"':''} style="color:${c}"></i>${l}</li>`).join('')}
+function drawLTV(){
+  const H=sim.H,[i0,xl]=winIdx(H),C=H.C;if(!LT||!H.n){plot($('#pp'),{title:'Phase plane',xlim:[-1,1],ylim:[-1,1]});return}
+  const r1=rangeOf([C[0]],0,H.n),r2=rangeOf([C[1]],0,H.n),xl1=limits(Math.min(r1[0],0),Math.max(r1[1],0)),yl1=limits(Math.min(r2[0],0),Math.max(r2[1],0));
+  const g=plot($('#pp'),{title:`Phase plane with the frozen field A(t)x at t = ${sim.t.toFixed(2)} s`,xlabel:'x₁',ylabel:'x₂',xlim:xl1,ylim:yl1,zero:true,series:[{x:C[0],y:C[1],i0:0,n:H.n,color:COL.blue,width:1.5}]});
+  if(g){const c=g.c,A=Aof(sim.t),sx=g.pw/(g.x1-g.x0),sy=g.ph/(g.y1-g.y0);c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.strokeStyle=COL.mute;c.globalAlpha=0.55;c.lineWidth=1;
+    for(let i=0;i<=12;i++)for(let j=0;j<=10;j++){const x=g.x0+(i+0.5)/13*(g.x1-g.x0),y=g.y0+(j+0.5)/11*(g.y1-g.y0),dx=(A[0][0]*x+A[0][1]*y)*sx,dy=-(A[1][0]*x+A[1][1]*y)*sy,L=Math.hypot(dx,dy);if(!(L>0))continue;
+      const ux=dx/L*11,uy=dy/L*11,px=g.X(x),py=g.Y(y);c.beginPath();c.moveTo(px-ux/2,py-uy/2);c.lineTo(px+ux/2,py+uy/2);c.lineTo(px+ux/2-0.35*ux-0.25*uy,py+uy/2-0.35*uy+0.25*ux);c.stroke()}
+    c.globalAlpha=1;const p2=LT.p2(sim.t),V=sim.x[0]**2+p2*sim.x[1]**2;
+    if(p2>0&&V>0){c.strokeStyle=COL.purple;c.lineWidth=1.6;c.setLineDash([6,4]);c.beginPath();for(let k=0;k<=200;k++){const a=2*Math.PI*k/200,px=g.X(Math.sqrt(V)*Math.cos(a)),py=g.Y(Math.sqrt(V/p2)*Math.sin(a));k?c.lineTo(px,py):c.moveTo(px,py)}c.stroke();c.setLineDash([])}
+    c.restore();mark(g,sim.x[0],sim.x[1],{r:5,fill:COL.blue})}
+  legendHTML([[COL.blue,'trajectory'],[COL.mute,'frozen field A(t)x'],[COL.purple,'level set of V(t)',1]]);
+  let r=rangeOf([C[2]],i0,H.n);plot($('#p1'),{title:'‖x(t)‖ (log scale)',xlabel:'t [s]',xlim:xl,ylim:logLimits(Math.max(r[0],1e-12),Math.max(r[1],1e-11)),ylog:true,series:[{x:H.T,y:C[2],i0,n:H.n,color:COL.blue,width:1.5}]});
+  r=rangeOf([C[3],C[4]],i0,H.n);const g2=plot($('#p2'),{title:'V(t) = x₁² + p₂(t)x₂² and xᵀx (log scale)',xlabel:'t [s]',xlim:xl,ylim:logLimits(Math.max(r[0],1e-12),Math.max(r[1],1e-11)),ylog:true,
+    series:[{x:H.T,y:C[3],i0,n:H.n,color:COL.steel,width:1.4},{x:H.T,y:C[4],i0,n:H.n,color:COL.purple,width:1.6}]});legend(g2,[{label:'V(t)',color:COL.purple},{label:'xᵀx',color:COL.steel}],{row:true});
+  r=rangeOf([C[5],C[6]],i0,H.n);const g3=plot($('#p3'),{title:'Real parts of the frozen eigenvalues of A(t)',xlabel:'t [s]',xlim:xl,ylim:limits(Math.min(r[0],0),Math.max(r[1],0)),zero:true,
+    series:[{x:H.T,y:C[6],i0,n:H.n,color:COL.green,width:1.4},{x:H.T,y:C[5],i0,n:H.n,color:COL.accent,width:1.6}]});legend(g3,[{label:'max Re λ',color:COL.accent},{label:'min Re λ',color:COL.green}],{row:true});
+}
+function drawMRAC(){
+  const H=sim.H,[i0,xl]=winIdx(H),C=H.C;let r=rangeOf([C[0],C[1],C[5]],i0,H.n);
+  plot($('#pp'),{title:'Plant x(t), reference model xₘ(t) and reference r(t)',xlabel:'t [s]',xlim:xl,ylim:limits(r[0],r[1]),zero:true,
+    series:[{x:H.T,y:C[5],i0,n:H.n,sorted:true,color:COL.steel,width:1.2},{x:H.T,y:C[1],i0,n:H.n,sorted:true,color:COL.green,width:1.6,dash:[6,4]},{x:H.T,y:C[0],i0,n:H.n,sorted:true,color:COL.blue,width:1.6}]});
+  legendHTML([[COL.blue,'plant x'],[COL.green,'model xₘ',1],[COL.steel,'reference r']]);
+  r=rangeOf([C[2]],i0,H.n);plot($('#p1'),{title:'Tracking error e = x − xₘ',xlabel:'t [s]',xlim:xl,ylim:limits(r[0],r[1]),zero:true,series:[{x:H.T,y:C[2],i0,n:H.n,sorted:true,color:COL.accent,width:1.5}]});
+  const th=num('th');r=rangeOf([C[3]],i0,H.n);plot($('#p2'),{title:'Estimate θ̂(t) and the true θ',xlabel:'t [s]',xlim:xl,ylim:limits(Math.min(r[0],th),Math.max(r[1],th)),
+    series:[{x:[xl[0],xl[1]],y:[th,th],color:COL.green,dash:[6,4],width:1.4},{x:H.T,y:C[3],i0,n:H.n,sorted:true,color:COL.purple,width:1.6}]});
+  r=rangeOf([C[4]],i0,H.n);plot($('#p3'),{title:'V = ½(e² + θ̃²/γ) (log scale)',xlabel:'t [s]',xlim:xl,ylim:logLimits(Math.max(r[0],1e-12),Math.max(r[1],1e-11)),ylog:true,series:[{x:H.T,y:C[4],i0,n:H.n,sorted:true,color:COL.blue,width:1.5}]});
+}
+let G0=null;
+function drawANC(){
+  if(!ANC){G0=plot($('#pp'),{title:'Noise level at the microphone',xlim:[0,1],ylim:[-40,5]});for(const id of ['p1','p2','p3'])plot($('#'+id),{title:'',xlim:[0,1],ylim:[0,1]});legendHTML([]);return}
+  const A=ANC,pos=position();let lo=Math.min(...A.LR.filter(isFinite),-10);lo=Math.max(lo,-80);
+  G0=plot($('#pp'),{title:'Level at the microphone in 46 ms windows (click to seek)',xlabel:'t [s]',ylabel:'dB',xlim:[0,A.dur],ylim:[Math.floor(lo/10)*10-5,8],
+    series:[{x:A.LT,y:A.LX,n:A.nl,color:COL.blue,width:1.5},{x:A.LT,y:A.LR,n:A.nl,color:COL.accent,width:1.6}]});
+  if(G0){const c=G0.c;c.strokeStyle=COL.purple;c.lineWidth=2;c.beginPath();c.moveTo(G0.X(pos),G0.T);c.lineTo(G0.X(pos),G0.T+G0.ph);c.stroke()}
+  legendHTML([[COL.blue,'noise x (without canceller)'],[COL.accent,'remaining x − x̂'],[COL.purple,AU.playing?`playing: ${({x:'noise x',xh:'anti-noise x̂',res:'x − x̂',meas:'sensor x + n'})[sigName()]}`:'play position']]);
+  // waveforms in a 30 ms window at the play position
+  const i0=Math.max(0,Math.min(A.n-662,Math.round(pos*FS)-331)),m=662,tt=new Float64Array(m),wx=new Float64Array(m),wh=new Float64Array(m),wr=new Float64Array(m);
+  for(let k=0;k<m;k++){tt[k]=(i0+k)/FS*1000;wx[k]=A.x[i0+k];wh[k]=A.xh[i0+k];wr[k]=A.res[i0+k]}
+  const r=rangeOf([wx,wh,wr],0,m),g1=plot($('#p1'),{title:'x, x̂ and x − x̂ around the play position',xlabel:'t [ms]',xlim:[tt[0],tt[m-1]],ylim:limits(r[0],r[1]),zero:true,
+    series:[{x:tt,y:wx,color:COL.blue,width:1.6},{x:tt,y:wh,color:COL.purple,width:1.3,dash:[5,3]},{x:tt,y:wr,color:COL.accent,width:1.6}]});
+  legend(g1,[{label:'x',color:COL.blue},{label:'x̂',color:COL.purple,dash:[5,3]},{label:'x − x̂',color:COL.accent}],{row:true});
+  const ra=new Float64Array(A.nd),rb=new Float64Array(A.nd);for(let j=0;j<A.nd;j++){ra[j]=A.AH[j]/A.a;rb[j]=A.BH[j]/A.b}
+  const r2=rangeOf([ra,rb],0,A.nd),g2=plot($('#p2'),{title:'Parameter estimates â/a and b̂/b',xlabel:'t [s]',xlim:[0,A.dur],ylim:limits(Math.min(r2[0],0),Math.max(r2[1],1.1)),
+    series:[{x:[0,A.dur],y:[1,1],color:COL.green,dash:[6,4],width:1.3},{x:A.TA,y:ra,n:A.nd,color:COL.purple,width:1.5},{x:A.TA,y:rb,n:A.nd,color:COL.blue,width:1.5}]});
+  legend(g2,[{label:'â/a',color:COL.purple},{label:'b̂/b',color:COL.blue}],{row:true,at:'br'});
+  const r3=rangeOf([A.VV],0,A.nd);plot($('#p3'),{title:'V = ½(x̃² + γₐã² + γ_b b̃²) (log scale)',xlabel:'t [s]',xlim:[0,A.dur],ylim:logLimits(Math.max(r3[0],1e-12),Math.max(r3[1],1e-11)),ylog:true,
+    series:[{x:A.TA,y:A.VV,n:A.nd,color:COL.blue,width:1.5}]});
+}
+function status(){
+  const st=$('#status');st.innerHTML='';const add=(t,c)=>{if(!t)return;const e=document.createElement('p');e.textContent=t;if(c)e.className=c;st.appendChild(e)};
+  if(mode==='anc'){
+    if(!ANC){add(ancMsg||'Choose a noise source.','msg')}else{const A=ANC,nr=nrLast(),i=A.nd-1,tauB=A.gb*A.b*A.b/(A.b*A.b)*A.a,tauA=A.ga*A.a*A.a/(A.b*A.b)*A.a;
+      add(`${$('#src').value==='file'&&FILE?FILE.name:$('#src').selectedOptions[0].textContent}: ${fmt(A.dur,3)} s · ${AU.playing?`playing at ${position().toFixed(2)} s`:`position ${AU.off.toFixed(2)} s`}`);
+      add(`Remaining noise over the last 2 s: ${isFinite(nr)?fmt(nr,3):'—'} dB relative to x · â = ${fmt(A.AH[i],4)} (a = ${fmt(A.a,4)}) · b̂ = ${fmt(A.BH[i],4)} (b = ${fmt(A.b,4)})`,isFinite(nr)&&nr<-20?'ok':'');
+      add(`Rough adaptation times for unit-RMS low-frequency noise: b̂ ≈ aγ_b = ${fmt(A.a*A.gb,3)} s, â ≈ a³γₐ/b² = ${fmt(A.a**3*A.ga/(A.b*A.b),3)} s.`);
+      if(num('sn')>0)add(`Sensor noise: the adaptation sees x̃ + n, so â and b̂ keep jittering and the remainder cannot fall below the noise floor.`);
+      add(ancMsg,'msg')}}
+  else{add(`t = ${sim.t.toFixed(3)} s · ${sim.running?'running':'stopped'}${sim.running&&isFinite(sim.ach)?` (speed ${fmt(sim.ach,3)})`:''}`);
+    const H=sim.H,n=H.n-1;
+    if(mode==='ltv'){if(!LT){add(ltvMsg,'msg')}else if(n>=0){const C=H.C;let maxRe=-Infinity,vInc=false,qInc=false;for(let i=0;i<=n;i++){maxRe=Math.max(maxRe,C[5][i]);if(i&&C[4][i]>C[4][i-1]*(1+1e-9))vInc=true;if(i&&C[3][i]>C[3][i-1]*(1+1e-9))qInc=true}
+      add(`‖x‖ = ${fmt(C[2][n],4)} · frozen eigenvalues: max Re λ(A(t)) = ${fmt(C[5][n],4)} now, ${fmt(maxRe,4)} at most so far`);
+      add(maxRe<0?`All frozen matrices so far are Hurwitz${C[2][n]>2*C[2][0]?', yet ‖x‖ grows: frozen-time eigenvalues do not determine stability.':'.'}`:'Some frozen matrices so far are not Hurwitz.',maxRe<0&&C[2][n]>2*C[2][0]?'msg':'');
+      add(`V(t) = x₁² + p₂(t)x₂² has ${vInc?'increased at times':'never increased'} so far; xᵀx has ${qInc?'increased at times':'never increased'}.`,vInc?'':'ok')}}
+    else if(n>=0){const C=H.C,th=num('th');add(`e = ${fmt(C[2][n],4)} · θ̂ = ${fmt(C[3][n],5)} (θ = ${fmt(th,4)}) · V = ${fmt(C[4][n],4)}`);
+      add(num('gam')>0?`V̇ = −aₘe² ≤ 0: V never increases, e → 0 by Barbalat's lemma; θ̂ → θ only with an exciting reference.`:`γ = 0: no adaptation; with θ̂ = ${fmt(num('mth0'),3)} the loop pole is θ − θ̂ − aₘ = ${fmt(th-num('mth0')-num('am'),3)}.`,num('gam')>0?'ok':'')}
+    add(sim.msg,'msg')}
+  add(sayText,'msg');
+}
+sayHook=status;
+function drawAll(){if(mode==='anc')drawANC();else if(sim.H)(mode==='ltv'?drawLTV:drawMRAC)();status()}
+redrawHooks.push(drawAll);
+const ro=new ResizeObserver(()=>drawAll());for(const id of ['pp','p1','p2','p3'])ro.observe($('#'+id));
+
+// ---------- modes, loop and controls
+function updVis(){document.querySelectorAll('.ctrl .mode').forEach(m=>{m.hidden=m.dataset.mode!==mode});$('.simset').hidden=mode==='anc';
+  $('#run').disabled=$('#reset').disabled=mode==='anc';$('#pick').hidden=$('#src').value!=='file';
+  $('#srcHint').textContent=$('#src').value==='file'?(FILE?`Loaded: ${FILE.name} (first 20 s, mono, 22.05 kHz).`:'The first 20 s of a file are used (mono, 22.05 kHz); it never leaves your browser.'):'Synthesized in the page; all sources are normalized to the same loudness.';
+  saveState();try{localStorage.setItem(STORE_KEY+'-mode',mode)}catch(e){}}
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{mode=r.value;stop();stopAudio();fillPresets();updVis();if(mode==='anc'){if(!ANC)runANC();drawAll()}else{reset();if(!reduced)start()}}));
+for(const id of TXT)$('#'+id).addEventListener('change',()=>{saveTxt();if(!sim.running)reset();else{sim.msg='The new A(t) is used after Reset.';status()}});
+$('#rtype').addEventListener('change',()=>{saveState();paramChanged()});
+let last=0,spT=0,spSim=0;
+function frame(ts){if(!sim.running)return;const dtR=Math.min(0.1,last?(ts-last)/1000:1/60);last=ts;
+  const tStop=num('tStop')>0?num('tStop'):Infinity,dt=Math.min(num('speed')*dtR,tStop-sim.t);
+  if(dt>1e-9&&!advance(dt))stop();spT+=dtR;spSim+=dt>0?dt:0;if(spT>0.5){sim.ach=spSim/spT;spT=0;spSim=0}
+  if(sim.t>=tStop-1e-12){stop();sim.msg='Stop time reached.'}drawAll();if(sim.running)requestAnimationFrame(frame)}
+function start(){if(mode==='anc'||sim.running)return;if(mode==='ltv'&&!LT){status();return}const tStop=num('tStop');if(tStop>0&&sim.t>=tStop-1e-12){sim.msg='Stop time reached: increase it or press Reset.';status();return}
+  sim.running=true;sim.msg='';last=0;spT=spSim=0;$('#run').textContent='Stop';requestAnimationFrame(frame)}
+function stop(){sim.running=false;$('#run').textContent='Start';status()}
+$('#run').addEventListener('click',()=>sim.running?stop():start());
+$('#reset').addEventListener('click',()=>{stop();reset()});
+$('#export').addEventListener('click',()=>{let head,rows=[];
+  if(mode==='anc'){if(!ANC){say('Nothing to export.');return}head='t,w,x,xhat,x_minus_xhat,sensor,ahat,bhat';const A=ANC,dec=10;
+    for(let i=0;i<A.n;i+=dec){const j=Math.min(A.nd-1,Math.floor(i/Math.max(1,Math.round(FS/400))));rows.push([i/FS,A.w[i],A.x[i],A.xh[i],A.res[i],A.meas[i],A.AH[j],A.BH[j]].map(v=>+(+v).toPrecision(8)).join(','))}}
+  else{const H=sim.H;head=mode==='ltv'?'t,x1,x2,norm_x,xTx,V,maxRe_lambda,minRe_lambda,p2':'t,x,xm,e,thetahat,V,r';for(let i=0;i<H.n;i++)rows.push([H.T[i],...H.C.map(c=>c[i])].map(v=>+v.toPrecision(10)).join(','))}
+  exportText(mode==='anc'?'noise_canceller.csv':mode==='ltv'?'ltv_system.csv':'mrac.csv',head+'\n'+rows.join('\n')+'\n',rows.length)});
+function paramChanged(){if(!sim.running)drawAll()}
+function icChanged(){if(!sim.running&&sim.t===0)reset();else{sim.msg='The new initial values are used after Reset.';status()}}
+const PRESETS={
+  ex61:{m:'ltv',txt:{a11:'-1',a12:'exp(2*t)',a21:'0',a22:'-1',pp2:'1'},v:{lx1:1,lx2:1,tStop:6,speed:1,win:0},hint:'Example 6.1: both frozen eigenvalues are −1 for every t, but x₁ = e^(−t)x₁(0) + x₂(0)(e^t − e^(−t))/2 grows.'},
+  ex62:{m:'ltv',txt:{a11:'-1',a12:'-100/(1+t)',a21:'1',a22:'-1',pp2:'1+100/(1+t)'},v:{lx1:1,lx2:0,tStop:10,speed:1,win:0},hint:'Example 6.2 with k = 100: xᵀx increases at times, V(t) = x₁² + (1 + g(t))x₂² never does. The system is exponentially stable.'},
+  my:{m:'ltv',txt:{a11:'-1+1.5*cos(t)^2',a12:'1-1.5*sin(t)*cos(t)',a21:'-1-1.5*sin(t)*cos(t)',a22:'-1+1.5*sin(t)^2',pp2:'1'},v:{lx1:1,lx2:0,tStop:12,speed:2,win:0},hint:'Markus and Yamabe (1960): A(t) is bounded and periodic with the eigenvalues −0.25 ± 0.66i for every t, but x(t) = e^(t/2)(cos t, −sin t).'},
+  switch:{m:'ltv',txt:{a11:'-0.3',a12:'4-3*(1+sign(sin(4*t)))/2',a21:'-1-3*(1+sign(sin(4*t)))/2',a22:'-0.3',pp2:'1'},v:{lx1:1,lx2:0,tStop:12,speed:2,win:0},hint:'A(t) switches every π/4 s between two stable foci (eigenvalues −0.3 ± 2i), each time the state is on the long axis of the next one: the amplitude grows by 2.5 every half turn.'},
+  mrac:{m:'mrac',r:'square',v:{th:2,am:1,gam:1,R:1,Tr:10,mx0:0.5,mxm0:0,mth0:0,tStop:60,speed:5,win:0},hint:'Example 6.9 with θ = 2 (unstable plant): e → 0, and the square wave keeps exciting the loop, so θ̂ → θ.'},
+  mracZero:{m:'mrac',r:'zero',v:{th:2,am:1,gam:1,R:1,Tr:10,mx0:0.5,mxm0:0,mth0:0,tStop:30,speed:5,win:0},hint:'With r = 0, e → 0 as well, but θ̂ stops at a wrong value: the reference must be exciting for the estimate to converge.'},
+  mracOff:{m:'mrac',r:'square',v:{th:2,am:1,gam:0,R:1,Tr:10,mx0:0.5,mxm0:0,mth0:0,tStop:10,speed:2,win:0},hint:'Same plant (θ = 2), reference model and square wave as Ex. 6.9, but without adaptation (γ = 0): θ̂ stays at θ̂(0) = 0, so the controller is the fixed u = −aₘx + aₘr, designed as if θ were 0. The closed loop ẋ = (θ − aₘ)x + aₘr = x + r has the pole θ − aₘ = 1 > 0: x and e = x − xₘ grow like e^t. In Ex. 6.9, the adaptation raises θ̂ from the same wrong guess until the loop is stable, e → 0 and θ̂ → θ. Without adaptation, the loop is stable only if θ̂(0) > θ − aₘ = 1; with θ̂(0) = 2 = θ, the plant behaves like the reference model (e → 0).'},
+  ancEngine:{m:'anc',src:'engine',v:{pa:600,pb:480,ah0:150,bh0:0,ga:2e-4,gb:2e-4,sn:0},hint:'Example 6.8 with engine noise: listen to the noise x, then to the remainder x − x̂, which fades within about two seconds as â and b̂ converge. Try white noise: most of its power lies at high frequencies, which the path b/(s + a) attenuates, so x is small and â adapts slowly.'},
+  ancSensor:{m:'anc',src:'engine',v:{pa:600,pb:480,ah0:150,bh0:0,ga:3e-5,gb:3e-5,sn:1},hint:'Sensor noise as loud as x with fast adaptation (γ = 3·10⁻⁵): the estimates jitter and the remainder stays at about −28 dB. With γ = 2·10⁻⁴ the adaptation is slower but the remainder falls to about −37 dB. Listen to the sensor signal x + n to hear what the canceller measures.'}};
+// the example list shows only the examples of the selected demonstration
+const PRESET_OPTS=[...$('#preset').options].filter(o=>o.value).map(o=>({v:o.value,t:o.textContent}));
+const PRESET_HINT={ltv:'Examples set A(t), V(t) and the initial state, and restart.',mrac:'Examples set the plant, the reference and the adaptation gain, and restart.',anc:'Examples set the noise source and the canceller.'};
+function fillPresets(){const sel=$('#preset');while(sel.options.length>1)sel.remove(1);
+  for(const o of PRESET_OPTS)if(PRESETS[o.v]&&PRESETS[o.v].m===mode)sel.add(new Option(o.t,o.v));
+  sel.value='';$('#presetHint').textContent=PRESET_HINT[mode]}
+$('#preset').addEventListener('change',e=>{const P=PRESETS[e.target.value];if(!P)return;stop();stopAudio();mode=P.m;document.querySelector(`input[name=mode][value=${mode}]`).checked=true;
+  if(P.txt){for(const id in P.txt)$('#'+id).value=P.txt[id];saveTxt()}if(P.r)$('#rtype').value=P.r;if(P.src)$('#src').value=P.src;for(const k in P.v)setNum(k,P.v[k]);
+  updVis();$('#presetHint').textContent=P.hint;saveState();if(mode==='anc'){runANC();AU.off=0;drawAll()}else{reset();if(!reduced)start()}});
+document.addEventListener('keydown',e=>{if(e.key===' '&&!['INPUT','SELECT','BUTTON','SUMMARY','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();if(mode==='anc')$('#play').click();else sim.running?stop():start()}});
+if($('#src').value==='file')$('#src').value='engine';
+fillPresets();updVis();reset();if(mode==='anc'){runANC();drawAll()}
+else if(!reduced)start();else{sim.msg='Press Start to run the simulation.';status()}
+
+// ---------- self-test (for checking the numerics; not used by the page)
+window.ncSelfTest=()=>{
+  const out=[],saveLT=LT,saveX=sim.x,saveH=sim.H,saveT=sim.t;
+  // Example 6.1: x1(t) = e^-t x1(0) + x2(0)(e^t - e^-t)/2
+  LT={a11:()=>-1,a12:t=>Math.exp(2*t),a21:()=>0,a22:()=>-1,p2:()=>1};sim.x=new Float64Array([1,1]);sim.t=0;sim.h=1e-3;sim.H=new Hist(8);advanceLTV(3);
+  const x1=Math.exp(-3)+(Math.exp(3)-Math.exp(-3))/2,e1=Math.abs(sim.x[0]-x1)/x1;out.push(['Ex. 6.1: x1(3) and exact',sim.x[0],x1]);
+  // Markus-Yamabe: |x(t)| = e^{t/2}
+  LT={a11:t=>-1+1.5*Math.cos(t)**2,a12:t=>1-1.5*Math.sin(t)*Math.cos(t),a21:t=>-1-1.5*Math.sin(t)*Math.cos(t),a22:t=>-1+1.5*Math.sin(t)**2,p2:()=>1};
+  sim.x=new Float64Array([1,0]);sim.t=0;sim.h=1e-3;sim.H=new Hist(8);advanceLTV(6);const e2=Math.abs(Math.hypot(sim.x[0],sim.x[1])-Math.exp(3))/Math.exp(3);
+  out.push(['Markus-Yamabe: |x(6)| and e^3',Math.hypot(sim.x[0],sim.x[1]),Math.exp(3)]);
+  // Example 6.2: V(t) with P(t) never increases
+  LT={a11:()=>-1,a12:t=>-100/(1+t),a21:()=>1,a22:()=>-1,p2:t=>1+100/(1+t)};sim.x=new Float64Array([1,0]);sim.t=0;sim.h=1e-3;sim.H=new Hist(8);advanceLTV(10);
+  let inc=0,incQ=0;for(let i=1;i<sim.H.n;i++){if(sim.H.C[4][i]>sim.H.C[4][i-1]*(1+1e-9))inc++;if(sim.H.C[3][i]>sim.H.C[3][i-1]*(1+1e-9))incQ++}out.push(['Ex. 6.2: increases of V and of xTx',inc,incQ]);
+  // MRAC: V never increases
+  MP={th:2,am:1,gam:1};const y=new Float64Array([0.5,0,0]);let t=0,Vp=Infinity,Vinc=0;const rk=rk4Make(3),save=$('#rtype').value;$('#rtype').value='square';
+  for(let i=0;i<20000;i++){rk(mracF,t,y,1e-3);t+=1e-3;const e=y[0]-y[1],V=0.5*(e*e+(y[2]-2)**2);if(V>Vp*(1+1e-9))Vinc++;Vp=V}$('#rtype').value=save;out.push(['MRAC: increases of V, theta-hat(20)',Vinc,y[2]]);
+  // noise canceller without sensor noise: remainder below -30 dB at the end
+  const saveSrc=$('#src').value,saveSn=num('sn');$('#src').value='engine';setNum('sn',0);const saveANC=ANC;runANC();const nr=nrLast();out.push(['ANC engine: remainder over the last 2 s [dB]',nr]);
+  ANC=saveANC;$('#src').value=saveSrc;setNum('sn',saveSn);
+  LT=saveLT;sim.x=saveX;sim.H=saveH;sim.t=saveT;out.push(['passed',e1<1e-6&&e2<1e-6&&inc===0&&incQ>0&&Vinc===0&&Math.abs(y[2]-2)<0.05&&nr<-30]);return out;
+};
+// debugging helper for the tests: run the noise canceller with given settings
+window.ncANC=o=>{const keep={src:$('#src').value};$('#src').value=o.src;for(const k of ['pa','pb','ga','gb','sn','ah0','bh0'])if(k in o)setNum(k,o[k]);const saveA=ANC;runANC();
+  const lv=t=>{const j=Math.min(ANC.nl-1,Math.floor(t*FS/1024));let s=0,c=0;for(let q=Math.max(0,j-10);q<=j;q++){s+=ANC.LR[q];c++}return +(s/c).toFixed(1)};
+  const r=ANC?{nr:nrLast(),l05:lv(0.5),l1:lv(1),l2:lv(2),l5:lv(5),ah:ANC.AH[ANC.nd-1]/ANC.a,bh:ANC.BH[ANC.nd-1]/ANC.b,bad:ANC.bad}:null;ANC=saveA;$('#src').value=keep.src;return r};
+
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+# ---------------------------------------------------------------------------
+# Software packages.  `papers` are BibTeX keys from publications.bib;
+# `project` is a project key.  Shown on the Software page and wherever a
+# project page says \software{key}.
+# ---------------------------------------------------------------------------
+
+[[package]]
+key         = "lripy"
+name        = "LRIPy"
+language    = "Python"
+tagline     = "Low-rank inducing norms in Python"
+description = '''
+Rank-constrained optimization with low-rank inducing norms and non-convex
+proximal splitting. LRIPy implements the proximal mappings of the low-rank
+inducing Frobenius and spectral norms, their epigraph projections and their
+non-convex counterparts, together with Douglas–Rachford solvers for exact matrix
+completion and low-rank Hankel approximation. The option \texttt{mode='vec'}
+switches from low-rank to sparsity-inducing (vector) problems.
+'''
+repository  = "https://github.com/ChristianGrussler/LRIPy"
+package     = { label = "PyPI", href = "https://pypi.org/project/lripy/" }
+install     = "pip install lripy"
+example     = """
+from lripy import drcomplete, drhankelapprox
+
+# N: matrix with known entries, Index: 1 where N is known, r: target rank
+# p = 2 (low-rank inducing Frobenius norm) or p = 'inf' (spectral norm)
+M = drcomplete(N, Index, r, p)[0]                  # convex relaxation
+M = drcomplete(N, Index, r, p, solver='NDR')[0]   # non-convex Douglas-Rachford
+
+# best rank-r Hankel approximation of H in the Frobenius norm
+M = drhankelapprox(H, r)[0]
+"""
+license     = "MIT"
+project     = "lr"
+papers      = ["grussler2018inducing", "grussler2018convex", "grussler2022efficient", "grussler2017local", "grussler2016covariance", "grussler2015nonnegative", "grussler2017rank"]
+
+[[package]]
+key         = "lrinorm"
+name        = "LRINorm"
+language    = "MATLAB"
+tagline     = "Low-rank inducing norms in MATLAB"
+description = '''
+The MATLAB counterpart of LRIPy: proximal mappings of the low-rank inducing
+Frobenius and spectral norms, their epigraph projections and non-convex
+counterparts, Douglas–Rachford and CVX implementations for exact matrix completion
+and low-rank Hankel approximation, and an example on model order reduction
+through low-rank Hankel approximation. The CVX variants need CVX; the proximal
+splitting methods need nothing else.
+'''
+repository  = "https://github.com/ChristianGrussler/LRINorm"
+install     = "Download the repository and add its folders to the MATLAB path."
+example     = """
+% p = 2 (low-rank inducing Frobenius norm) or p = inf (spectral norm)
+M = drcomplete(N, Index, r, p);                   % Douglas-Rachford
+M = cvxcomplete(N, Index, r, p);                  % CVX
+M = drcomplete(N, Index, r, p, 'solver', 'NDR');  % non-convex Douglas-Rachford
+
+M = drhankelapprox(H, r);                         % low-rank Hankel approximation
+"""
+license     = "MIT"
+project     = "lr"
+papers      = ["grussler2018inducing", "grussler2018convex", "grussler2022efficient", "grussler2017local", "grussler2016covariance", "grussler2015nonnegative", "grussler2017rank"]
+
+[[package]]
+key         = "inverse-compound"
+name        = "inverse-compound"
+language    = "MATLAB"
+tagline     = "Recovering a matrix from its multiplicative compound"
+authors     = ["Debojyoti Dey"]
+description = '''
+Given the $k$-th multiplicative compound $C_k(A)$ of an unknown real matrix $A$ of
+known size, these scripts recover $A$. Two approaches are implemented. The first
+uses the eigendecomposition $A = U\Lambda U^{-1}$ and recovers full-rank
+diagonalizable matrices with real and simple eigenvalues
+(\texttt{reconstruct\_eigendecomp.m}). The second uses the singular value
+decomposition $A = U\Sigma W^\top$ and recovers general real rectangular matrices
+under the sole condition $k < \rank(A)$ (\texttt{reconstruct\_svd.m}).
+'''
+repository  = "https://github.com/debojyoti23/inverse-compound"
+install     = "Download the repository, enter the matrix in the input section of either script and run it in MATLAB."
+example     = """
+% input section of reconstruct_svd.m
+n = 5; m = 5;
+k = 2;            % order of the compound, k < rank(A)
+A = rand(n, m);
+% running the script prints A_rec, the matrix recovered from the k-th compound of A
+"""
+license     = "MIT"
+project     = "vd"
+papers      = ["dey2026inversion"]

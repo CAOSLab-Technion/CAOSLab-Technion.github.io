@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page_title }}</title>
+<meta name="description" content="{{ description }}">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+{{ og_image }}
+<link rel="icon" href="{{ root }}static/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{ root }}static/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{{ root }}static/img/apple-touch-icon.png">
+<link rel="preload" href="{{ root }}static/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ root }}static/fonts/cmu-serif-500-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ root }}static/css/site.css">
+{{ head_extra }}
+<script defer src="{{ root }}static/js/site.js"></script>
+</head>
+<body class="{{ body_class }}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <div class="brand-group">
+    {{ institution_logo }}
+    <a class="brand" href="{{ root }}index.html" aria-label="{{ short_name }} home">
+      {{ brand_logo }}
+    </a>
+    </div>
+    <nav class="site-nav" aria-label="Main">
+      <ul>{{ nav }}</ul>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+{{ content }}
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-lab">{{ long_name }}</p>
+      <p>{{ faculty_link }}<br>{{ institution_link }}</p>
+    </div>
+    <div>
+      <p>{{ office }}<br>{{ city }}</p>
+      <p class="footer-email">{{ email }}</p>
+    </div>
+    <div class="footer-meta">
+      <p>{{ source_note }}</p>
+      <p>Last built {{ built }}.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

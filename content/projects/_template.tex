@@ -1,0 +1,69 @@
+% !TeX program = pdflatex
+% ---------------------------------------------------------------------------
+% Template for a new project page.  Copy it to content/projects/<slug>.tex
+% (files starting with "_" are ignored by the website).  The page appears at
+% projects/<slug>.html and in the research overview.
+%
+% Lines starting with %! are read by the website only:
+%   key            matches `project = {key}` in content/publications.bib
+%   title          page title (LaTeX allowed, e.g. $k$)
+%   summary        one sentence for overviews and search engines
+%   order          position in the research overview (1, 2, 3, ...)
+%   thumbnail      interactive figure shown as thumbnail (static/js/visuals/<name>.js), optional
+%   software       keys from content/software.toml, separated by ;, optional
+%   collaborators  names separated by ;
+% ---------------------------------------------------------------------------
+%! key: newkey
+%! title: Title of the project
+%! summary: One sentence that says what the project is about.
+%! order: 4
+%! collaborators: First Collaborator; Second Collaborator
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\input{../macros}
+\newtheorem{theorem}{Theorem}
+
+\title{Title of the project}
+\author{CAOSLab, Technion -- Israel Institute of Technology}
+\date{}
+
+\begin{document}
+\maketitle
+
+\lead{An opening paragraph, shown slightly larger. Cite papers from
+publications.bib or references.bib as usual \cite{grussler2022variation}.}
+
+\section{A section}\label{sec:first}
+
+Inline math $\vari(Tu) \le \vari(u)$ and numbered equations work as in LaTeX:
+\begin{equation}\label{eq:example}
+  \norm{M - X}_F^2 = \sum_{i,j} (M_{ij} - X_{ij})^2 .
+\end{equation}
+Refer to them with \eqref{eq:example} and to sections with
+Section~\ref{sec:first}.
+
+\begin{theorem}[Optional name]\label{thm:example}
+Theorems, lemmas, definitions, examples, remarks and proofs are supported.
+\end{theorem}
+
+\begin{figure}[ht]
+  \centering
+  % Put figure.svg (or .png/.jpg) next to this file; for pdflatex also add figure.pdf.
+  % \includegraphics[width=0.7\linewidth]{figures/figure}
+  % Or embed an interactive figure from static/js/visuals/:
+  % \visual{signchange}
+  \caption{A caption.}\label{fig:example}
+\end{figure}
+
+\begin{itemize}
+  \item Lists, \emph{emphasis}, \textbf{bold}, \texttt{code} and \href{https://example.org}{links}.
+\end{itemize}
+
+% The list of all papers tagged with this project's key goes here:
+\publications
+
+\bibliographystyle{plain}
+\bibliography{../publications,../references}
+\end{document}

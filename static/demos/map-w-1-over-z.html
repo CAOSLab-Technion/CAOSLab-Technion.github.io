@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The map w = 1/z</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab demonstration from the course, calm and exact.
+   IDEA: the two complex planes of the lecture notes side by side, with the map working live between them.
+   PICTURE: z-plane and w-plane: the disc over [-k2, -k1] that 1/G must avoid and its image, the critical region for G; z1, z2, w1, w2, the center handle, the unit circle in both.
+   COLOUR: white paper; circle and image blue, z1/w1 orange, z2/w2 purple, center and image of the center grey (notes palette).
+   TYPE: Source Serif 4 titles and italic variables, Source Sans 3 text.
+   LAYOUT: settings rail, z-plane, w-plane, status below; 620-1180px planes side by side; phones stack planes, status, settings. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f8,#171b23);--line:light-dark(#d9dde5,#2c3342);
+--ink:light-dark(#1b1e25,#e7e9ef);--mute:light-dark(#5a6170,#9ca4b3);--grid:light-dark(#eceef3,#1d2330);--axis:light-dark(#9097a3,#5d6678);
+--blue:light-dark(#1e4696,#8aabf2);--purple:light-dark(#80288c,#d39ad9);--green:light-dark(#147846,#66cf97);
+--accent:light-dark(#c4471b,#ff8f55);--red:light-dark(#c42121,#ff6d6d);--handle:light-dark(#8a909b,#8e96a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding:18px max(3vw,16px) 14px;border-bottom:1px solid var(--line)}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;margin:0;text-wrap:balance}
+h1 small{display:block;font:400 16px/1.4 "Source Sans 3",system-ui,sans-serif;color:var(--mute);margin-top:6px;max-width:80ch}
+.k,var{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+.bar{text-decoration:overline}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+button,select,input{font:inherit;color:var(--ink)}
+button{font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+main{display:grid;gap:14px 18px;padding:16px max(3vw,16px) 28px;grid-template-columns:minmax(0,1fr);grid-template-areas:"pz" "pw" "info" "ctrl";max-width:1600px;margin:0 auto}
+.pz{grid-area:pz}.pw{grid-area:pw}.info{grid-area:info}.ctrl{grid-area:ctrl}
+@media(min-width:620px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"pz pw" "info info" "ctrl ctrl"}.ctrl{columns:2 270px;column-gap:18px}}
+@media(min-width:1180px){main{grid-template-columns:292px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"ctrl pz pw" "ctrl info info";grid-template-rows:auto 1fr;align-items:start}.ctrl{columns:auto}}
+.plane{width:min(100%,max(290px,calc(100svh - 236px)));margin:0 auto}
+.cap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.cap h2{font:600 20px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.zoom{display:flex;gap:6px}
+.zoom button{min-width:44px;padding:0;font-size:20px;line-height:1}
+.fig{position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.ctrl fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 12px 10px;break-inside:avoid;background:var(--panel)}
+.ctrl legend{font-weight:700;padding:0 6px;font-size:15px}
+.ctrl select{width:100%;min-height:44px;font-size:16px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);margin:4px 0}
+.row,.row2{display:grid;align-items:center;gap:8px;padding:3px 0}
+.row{grid-template-columns:minmax(0,1fr) 7.2em}
+.row2{grid-template-columns:minmax(0,1fr) 5.6em 5.6em}
+.row2.hd{padding:0;font-size:13px;color:var(--mute);text-align:center}
+.row label,.row2 label{font-size:15px;line-height:1.25}
+.row input,.row2 input{width:100%;min-height:44px;font-size:16px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-variant-numeric:tabular-nums}
+input.bad{border-color:var(--red)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 35%,transparent)}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px;flex:none}
+.ctrl button{width:100%;margin:2px 0 6px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 2px}
+.leg{list-style:none;padding:0;margin:0 2px 10px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute)}
+.leg li{display:flex;align-items:center;gap:7px}
+.leg i{display:inline-block;flex:none}
+.leg i.ln{width:22px;height:0;border-top:3px solid var(--blue)}
+.leg i.ud{border-top:2px dashed var(--axis)}
+.leg i.dot{width:11px;height:11px;border-radius:50%}
+.leg i.o{background:var(--accent)}.leg i.p{background:var(--purple)}.leg i.h{background:var(--handle)}
+.leg i.area{width:18px;height:12px;border-radius:2px;background:color-mix(in srgb,var(--blue) 22%,transparent)}
+.status{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+.status p{margin:0 0 2px}
+.status .case{font-size:17px;font-weight:600;margin-bottom:4px}
+.status .c1{color:var(--accent)}.status .c2{color:var(--purple)}
+.status .dim{color:var(--mute)}
+details.about{max-width:1600px;margin:0 auto 28px;padding:0 max(3vw,16px)}
+details.about summary{border-top:1px solid var(--line);cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.about div{max-width:78ch}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>The map <span class="k">w</span> = 1/<span class="k">z</span><small>Circle criterion for the sector [<i>k</i><sub>1</sub>, <i>k</i><sub>2</sub>]: 1/<i>G</i>(<i>jω</i>) must avoid the disc over [−<i>k</i><sub>2</sub>, −<i>k</i><sub>1</sub>] (<i>z</i>-plane), and <i>w</i> = 1/<i>z</i> maps this disc onto the critical region for <i>G</i>(<i>jω</i>), the disc <i>D</i>(<i>k</i><sub>1</sub>, <i>k</i><sub>2</sub>) (Section 9.5 of the lecture notes <i>Nonlinear Control</i>). A circle that touches 0 maps to a line. Type <i>k</i><sub>1</sub> and <i>k</i><sub>2</sub>, drag the center anywhere, or drag <i>z</i><sub>1</sub>, <i>z</i><sub>2</sub>, <i>w</i><sub>1</sub>, <i>w</i><sub>2</sub>.</small></h1>
+  <div class="actions">
+    <button id="anim" class="primary">Move <span class="k">z</span><sub>1</sub></button><button id="reset">Reset</button>
+  </div>
+</header>
+<main>
+  <section class="ctrl" aria-label="Settings">
+    <fieldset><legend>Example</legend>
+      <select id="preset" aria-label="Example"></select>
+      <p class="hint">Typed or dragged bounds keep the circle criterion, and the menu then shows them; a center off the real axis gives a circle of no sector.</p>
+    </fieldset>
+    <fieldset><legend>Sector and circle</legend>
+      <div class="row2 hd"><span></span><span><span class="k">k</span><sub>1</sub></span><span><span class="k">k</span><sub>2</sub></span></div>
+      <div class="row2"><label for="k1">Sector bounds</label><input id="k1" inputmode="decimal" aria-label="k1"><input id="k2" inputmode="decimal" aria-label="k2"></div>
+      <div class="row2 hd"><span></span><span>Re</span><span>Im</span></div>
+      <div class="row2"><label for="cx">Center <span class="k">c</span></label><input id="cx" inputmode="decimal" aria-label="Re c"><input id="cy" inputmode="decimal" aria-label="Im c"></div>
+      <div class="row"><label for="rr">Radius <span class="k">r</span></label><input id="rr" inputmode="decimal"></div>
+      <p class="hint">The circle has the diameter from <span class="k">z</span><sub>1</sub> = −<span class="k">k</span><sub>1</sub> to <span class="k">z</span><sub>2</sub> = −<span class="k">k</span><sub>2</sub>; <span class="k">w</span><sub>1</sub> = −1/<span class="k">k</span><sub>1</sub> and <span class="k">w</span><sub>2</sub> = −1/<span class="k">k</span><sub>2</sub> are their images. Drag the grey center anywhere, or <span class="k">z</span><sub>1</sub>, <span class="k">z</span><sub>2</sub>, <span class="k">w</span><sub>1</sub>, <span class="k">w</span><sub>2</sub>; <i>k</i> = 0 puts the point at 0, <i>k</i> = inf at ∞.</p>
+    </fieldset>
+    <fieldset><legend>Display</legend>
+      <label class="check"><input type="checkbox" id="shade"><span>Shade one side and its image</span></label>
+      <button id="flip">Other side</button>
+      <label class="check"><input type="checkbox" id="unit"><span>Unit circle</span></label>
+      <label class="check"><input type="checkbox" id="snap"><span>Snap dragged points to multiples of <span id="snapStep">0.1</span></span></label>
+      <div class="row"><label for="Rz">Both planes show ±</label><input id="Rz" inputmode="decimal"></div>
+      <p class="hint">Same scale in both planes: zooming either plane zooms both.</p>
+    </fieldset>
+  </section>
+  <section class="pz" aria-label="z-plane"><div class="plane">
+    <div class="cap"><h2><span class="k">z</span>-plane</h2><div class="zoom"><button data-p="z" data-f="1.25" aria-label="Zoom out both planes">−</button><button data-p="z" data-f="0.8" aria-label="Zoom in both planes">+</button></div></div>
+    <div class="fig"><canvas id="cz" aria-label="z-plane with the circle, the disc that 1/G must avoid, the center c and the points z1, z2"></canvas></div>
+  </div></section>
+  <section class="pw" aria-label="w-plane"><div class="plane">
+    <div class="cap"><h2><span class="k">w</span>-plane, <span class="k">w</span> = 1/<span class="k">z</span></h2><div class="zoom"><button data-p="w" data-f="1.25" aria-label="Zoom out both planes">−</button><button data-p="w" data-f="0.8" aria-label="Zoom in both planes">+</button></div></div>
+    <div class="fig"><canvas id="cw" aria-label="w-plane with the image, the critical region for G and the points w1, w2"></canvas></div>
+  </div></section>
+  <section class="info" aria-label="Legend and status">
+    <ul class="leg" id="leg"></ul>
+    <div class="status" id="status" aria-live="off"></div>
+  </section>
+</main>
+<details class="about"><summary>About the map and the app</summary><div>
+  <p><b>The map.</b> <var>w</var> = 1/<var>z</var> = <var class="bar">z</var>/|<var>z</var>|², so |<var>w</var>| = 1/|<var>z</var>| and arg <var>w</var> = −arg <var>z</var>. It is the inversion 1/<var class="bar">z</var> = <var>z</var>/|<var>z</var>|² in the unit circle (same argument, reciprocal modulus) followed by the reflection in the real axis. Points outside the unit circle move inside and vice versa; the unit circle maps onto itself (e<sup><var>jθ</var></sup> ↦ e<sup>−<var>jθ</var></sup>), and only <var>z</var> = ±1 stay fixed. With 1/0 = ∞ and 1/∞ = 0 the map is a continuous bijection of the extended plane and its own inverse, <var>z</var> = 1/<var>w</var>, which is why the coloured points can be dragged in either plane.</p>
+  <p><b>Lines and circles.</b> Every line or circle is a set <var>A</var>(<var>x</var>² + <var>y</var>²) + <var>Bx</var> + <var>Cy</var> + <var>D</var> = 0 (<var>A</var> = 0: a line; <var>D</var> = 0: through the origin). Substituting <var>x</var> = <var>u</var>/(<var>u</var>² + <var>v</var>²), <var>y</var> = −<var>v</var>/(<var>u</var>² + <var>v</var>²) and multiplying by <var>u</var>² + <var>v</var>² gives <var>D</var>(<var>u</var>² + <var>v</var>²) + <var>Bu</var> − <var>Cv</var> + <var>A</var> = 0: <var>A</var> and <var>D</var> trade places. Hence a circle not through 0 maps to a circle not through 0, a circle through 0 to a line not through 0, a line not through 0 to a circle through 0, and a line through 0 to a line through 0. In general, the image of the center is not the center of the image circle.</p>
+  <p><b>Regions.</b> The two left-hand sides differ by the factor |<var>w</var>|² &gt; 0, so the side where the first is negative maps onto the side where the second is negative: a disc not containing 0 maps to a disc, a disc containing 0 to the outside of a circle, and a disc with 0 on its boundary to a half-plane. <i>Shade one side</i> shows this; <i>Other side</i> swaps the sides.</p>
+  <p><b>Circle criterion.</b> With the center <var>k</var> = (<var>k</var><sub>1</sub> + <var>k</var><sub>2</sub>)/2 and the half-width <var>R</var> = (<var>k</var><sub>2</sub> − <var>k</var><sub>1</sub>)/2 of the sector, the proof of Theorem 9.10 needs <var>G</var>(<var>jω</var>)<sup>−1</sup> ∉ {<var>z</var> − <var>k</var> : |<var>z</var>| ≤ <var>R</var>}, the disc over [−<var>k</var><sub>2</sub>, −<var>k</var><sub>1</sub>]; this holds exactly when <var>G</var>(<var>jω</var>) avoids the image of the disc under 1/<var>z</var>. The <var>z</var>-plane shows this disc, with <var>z</var><sub>1</sub> = −<var>k</var><sub>1</sub> and <var>z</var><sub>2</sub> = −<var>k</var><sub>2</sub>, and the <var>w</var>-plane its image, with <var>w</var><sub>1</sub> = −1/<var>k</var><sub>1</sub> and <var>w</var><sub>2</sub> = −1/<var>k</var><sub>2</sub>. For 0 &lt; <var>k</var><sub>1</sub> &lt; <var>k</var><sub>2</sub> (first example), the disc does not contain 0, and its image is the critical disc <var>D</var>(<var>k</var><sub>1</sub>, <var>k</var><sub>2</sub>) with the diameter [−1/<var>k</var><sub>1</sub>, −1/<var>k</var><sub>2</sub>]. For <var>k</var><sub>1</sub> = 0 (second example), the circle over [−<var>k</var><sub>2</sub>, 0] touches 0, so its image is a line, and the critical region becomes the half-plane Re <var>w</var> ≤ −1/<var>k</var><sub>2</sub>. For <var>k</var><sub>1</sub> &lt; 0 &lt; <var>k</var><sub>2</sub>, the disc contains 0, and its image is the outside of a circle: <var>G</var>(<var>jω</var>) must stay inside <var>D</var>(<var>k</var><sub>1</sub>, <var>k</var><sub>2</sub>). An infinite bound puts its point at ∞: the circle becomes a line and its image a circle through 0. Likewise, the curve −1/<var>N</var>(<var>A</var>) of the describing function method (Chapter 12) is the image of <var>N</var>(<var>A</var>) under 1/<var>z</var> followed by the half-turn <var>w</var> ↦ −<var>w</var>.</p>
+  <p><b>Using the app.</b> Type <var>k</var><sub>1</sub> and <var>k</var><sub>2</sub> (inf for ∞), or the center and the radius. Drag the grey center <var>c</var>, or the circle itself, anywhere: near the real axis the center snaps onto it, and a circle that passes close to 0 snaps through 0, so that its image becomes a line. Drag <var>z</var><sub>1</sub> and <var>z</var><sub>2</sub> along the diameter, or <var>w</var><sub>1</sub> and <var>w</var><sub>2</sub> in the <var>w</var>-plane; a point dragged close to 0 snaps to 0. While the center is off the real axis, the circle belongs to no sector, and the fields <var>k</var><sub>1</sub>, <var>k</var><sub>2</sub> show –. <i>Move z₁</i> runs <var>z</var><sub>1</sub> back and forth along the diameter, through <var>z</var><sub>2</sub> and 0. <i>Shade one side</i> fills the region that 1/<var>G</var> must avoid and its image, <i>Other side</i> the rest of the plane. Both planes always share one scale, so lengths can be compared directly and the unit circle has the same size in both; − and + beside either plane, Ctrl/⌘ with the mouse wheel, or pinching on a trackpad zoom both planes together. Settings are remembered in this browser. The MATLAB version is <code>reciprocalMapApp.m</code> in the Demos folder of the course.</p>
+</div></details>
+
+<script>
+{
+// ---------------------------------------------------------------- kit
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const COL={};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const COLNAMES=['bg','line','ink','mute','grid','axis','blue','purple','green','accent','handle'];
+function readColors(){for(const k of COLNAMES){probe.style.color=`var(--${k})`;COL[k]=getComputedStyle(probe).color}}
+readColors();
+const SANS='"Source Sans 3",system-ui,sans-serif',SERIF='"Source Serif 4",Georgia,serif',MINUS='−';
+function rgbOf(s){let v=(String(s).match(/[\d.]+/g)||['0','0','0']).slice(0,3).map(Number);if(/^color\(/.test(s))v=v.map(x=>Math.round(x*255));return v}
+const isDark=()=>{const [r,g,b]=rgbOf(COL.bg);return 0.2126*r+0.7152*g+0.0722*b<128};
+function fit(cv){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return {c,W:r.width,H:r.height};
+}
+function ticks(lo,hi,n){
+  const span=hi-lo;if(!(span>0)||!isFinite(span))return [lo];
+  const st=niceStep(span/Math.max(1,n)),out=[];
+  for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9&&out.length<60;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);
+  return out;
+}
+function niceStep(x){const p=10**Math.floor(Math.log10(x)),m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+const fmtTick=v=>String(+v.toPrecision(6)).replace('-',MINUS);
+function fnum(v,d=4){if(!isFinite(v))return '∞';const a=Math.abs(v);if(a<1e-12)return '0';const s=(a>=1e5||a<1e-4)?v.toExponential(d-1).replace('e+','e'):String(+v.toPrecision(d));return s.replace('-',MINUS)}
+function fcx(z,d=4){
+  if(!z)return '∞';
+  const [x,y]=z,m=Math.max(Math.abs(x),Math.abs(y));
+  if(m===0||Math.abs(y)<=1e-12*m)return fnum(x,d);
+  let im=fnum(Math.abs(y),d);im=(im==='1'?'':im)+'j';
+  if(Math.abs(x)<=1e-12*m)return (y<0?MINUS:'')+im;
+  return fnum(x,d)+(y<0?' '+MINUS+' ':' + ')+im;
+}
+const V=s=>`<span class="k">${s}</span>`;
+
+// ---------------------------------------------------------------- math
+// generalized circle A(x^2+y^2) + Bx + Cy + D = 0
+const gcImg=g=>({A:g.D,B:g.B,C:-g.C,D:g.A});   // image under w = 1/z
+function geom(g){
+  if(g.A===0){const L=Math.hypot(g.B,g.C);return L>0?{line:true,nx:g.B/L,ny:g.C/L,d:-g.D/L}:null}
+  const cx=-g.B/(2*g.A),cy=-g.C/(2*g.A),r2=cx*cx+cy*cy-g.D/g.A;
+  return r2>0?{line:false,cx,cy,r:Math.sqrt(r2)}:null;
+}
+const recip=z=>{const m=z[0]*z[0]+z[1]*z[1];return m>0&&isFinite(m)?[z[0]/m,-z[1]/m]:null};
+function outward(G,p){ // unit direction pointing away from the curve's inside (circle) or from 0 (line)
+  if(!G)return [0.7,0.7];
+  if(G.line){const s=G.d<0?-1:1;return [s*G.nx,s*G.ny]}
+  const dx=p[0]-G.cx,dy=p[1]-G.cy,L=Math.hypot(dx,dy)||1;return [dx/L,dy/L];
+}
+const curveDist=(G,m)=>G.line?Math.abs(G.nx*m[0]+G.ny*m[1]-G.d):Math.abs(Math.hypot(m[0]-G.cx,m[1]-G.cy)-G.r);
+
+// ---------------------------------------------------------------- circle criterion
+// The z-plane shows the disc over [-k2, -k1], {(x + k1)(x + k2) + y^2 <= 0}, which 1/G(jw) must avoid (proof of
+// Theorem 9.10); its image under w = 1/z is the critical region {k1 k2 |w|^2 + (k1 + k2) u + 1 <= 0} for G(jw).
+// z_i = -k_i and w_i = -1/k_i. The center may leave the real axis (S.cy != 0): then the circle has the horizontal
+// diameter from z1 = -k1 + j cy to z2 = -k2 + j cy and belongs to no sector.
+const kTxt=v=>Number.isFinite(v)?fnum(v):(v>0?'∞':MINUS+'∞');
+const onAxis=()=>S.cy===0;
+const zEnd=k=>Number.isFinite(k)?[k===0?0:-k,S.cy]:null;       // null: the point at infinity
+function geomZ(){                                               // center and radius of the circle; null for a line
+  if(!Number.isFinite(S.k1)||!Number.isFinite(S.k2))return null;
+  return {cx:-(S.k1+S.k2)/2,cy:S.cy,r:Math.abs(S.k1-S.k2)/2};
+}
+function zGC(){
+  const C=geomZ();
+  if(C){
+    const g={A:1,B:S.k1+S.k2,C:-2*S.cy,D:S.k1*S.k2+S.cy*S.cy};
+    if(Math.abs(Math.hypot(C.cx,C.cy)-C.r)<=1e-9*Math.max(1,S.Rz))g.D=0;   // passes through 0 (up to rounding)
+    return g;
+  }
+  const [ki,kf]=Number.isFinite(S.k1)?[S.k2,S.k1]:[S.k1,S.k2],s=Math.sign(ki);   // one bound infinite: the line Re z = -k
+  return {A:0,B:s,C:0,D:s*kf};
+}
+
+// ---------------------------------------------------------------- state
+const KEY='ncs-reciprocal-map-1';
+const DEF={k1:1,k2:2,cy:0,shade:true,sgn:1,unit:true,snap:true,Rz:2.5};
+const PRESETS=[['cc12','Circle criterion: D(1, 2)',{k1:1,k2:2}],['cc02','Circle criterion: k₁ = 0, k₂ = 2',{k1:0,k2:2}]];
+function valid(s){
+  return [s.cy,s.Rz].every(Number.isFinite)&&s.Rz>=0.1&&s.Rz<=1000&&(s.sgn===1||s.sgn===-1)&&
+    ['shade','unit','snap'].every(k=>typeof s[k]==='boolean')&&
+    [s.k1,s.k2].every(v=>typeof v==='number'&&!Number.isNaN(v))&&s.k1!==s.k2&&(Number.isFinite(s.k1)||Number.isFinite(s.k2))&&
+    (s.cy===0||(Number.isFinite(s.k1)&&Number.isFinite(s.k2)));
+}
+const enc=(k,v)=>v===Infinity?'inf':v===-Infinity?'-inf':v,dec=(k,v)=>v==='inf'?Infinity:v==='-inf'?-Infinity:v;   // JSON has no Infinity
+function load(){try{
+  const o=JSON.parse(localStorage.getItem(KEY)||'null',dec);if(!o||typeof o!=='object')return null;
+  const s=clone(DEF);
+  for(const k of ['unit','snap'])if(typeof o[k]==='boolean')s[k]=o[k];
+  if(Number.isFinite(o.Rz)&&o.Rz>=0.1&&o.Rz<=1000)s.Rz=o.Rz;
+  const old=o.cc===undefined&&PRESETS.find(q=>q[0]===o.preset);   // before Dec 10: the two examples by name
+  if(o.v===3||o.v===2||o.cc===true||old){                          // keep the sector (and center) of a saved circle criterion
+    const t=Object.assign({},s,{shade:o.shade,sgn:o.sgn,cy:o.v===3?o.cy:0},old?old[2]:{k1:o.k1,k2:o.k2});
+    if(valid(t))Object.assign(s,t);
+  }
+  return valid(s)?s:null;
+}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(Object.assign({v:3},S),enc))}catch(e){}}
+let S=load()||clone(DEF);
+const presetOf=()=>{if(!onAxis())return 'custom';const p=PRESETS.find(q=>q[2].k1===S.k1&&q[2].k2===S.k2);return p?p[0]:'custom'};
+const snapStep=()=>niceStep(S.Rz/25);
+const snapV=v=>S.snap?+(Math.round(v/snapStep())*snapStep()).toFixed(10):v;
+function normK(){for(const k of ['k1','k2'])if(Object.is(S[k],-0))S[k]=0}
+function setK(key,val){                 // a typed bound puts the center back on the real axis
+  const o=key==='k1'?S.k2:S.k1;
+  if(Number.isNaN(val)||val===o||(!Number.isFinite(val)&&!Number.isFinite(o)))return false;
+  S[key]=val;S.cy=0;normK();return true;
+}
+function setEnd(key,x){                 // z1 or z2 moves to x + j cy (along the horizontal diameter)
+  const k=x===0?0:-x,o=key==='k1'?S.k2:S.k1;
+  if(k===o)return false;
+  S[key]=k;return true;
+}
+// Center (cx, cy) or radius r typed. A circle keeps its orientation (z1 stays the left or the right end).
+// A line (one bound infinite): the finite end stays, and the end at infinity comes back on the side of the region.
+function setCR(which,v){
+  if(!Number.isFinite(v)||(which==='r'&&!(v>0)))return false;
+  const C=geomZ();
+  if(C){
+    const cx=which==='cx'?v:C.cx,cy=which==='cy'?v:C.cy,r=which==='r'?v:C.r,left=S.k1>=S.k2;
+    S.k1=-(left?cx-r:cx+r);S.k2=-(left?cx+r:cx-r);S.cy=cy===0?0:cy;normK();return true;
+  }
+  if(which==='cy')return false;          // a line stays vertical, on the real axis
+  const fin1=Number.isFinite(S.k1),e=-(fin1?S.k1:S.k2),side=-Math.sign(zGC().B)||-1,n=which==='r'?e+2*side*v:2*v-e;
+  if(n===e)return false;
+  if(fin1)S.k2=-n;else S.k1=-n;
+  normK();return true;
+}
+// The center goes anywhere (radius kept); near the real axis it snaps onto it, and a circle that passes close
+// to 0 snaps through 0
+function moveCenter(F,m){
+  const C=geomZ();if(!C)return;
+  let cx=snapV(clamp(m[0],F.xmin,F.xmax)),cy=snapV(clamp(m[1],F.ymin,F.ymax));
+  if(Math.abs(cy)*F.s<8)cy=0;
+  const d=Math.hypot(cx,cy);
+  if(d>0&&Math.abs(d-C.r)*F.s<8){if(cy===0)cx=Math.sign(cx)*C.r;else{cx=cx*C.r/d;cy=cy*C.r/d}}
+  const left=S.k1>=S.k2;
+  S.k1=-(left?cx-C.r:cx+C.r);S.k2=-(left?cx+C.r:cx-C.r);S.cy=cy===0?0:cy;normK();
+}
+function model(){
+  const g=zGC(),M={z:[zEnd(S.k1),zEnd(S.k2)],C:geomZ()};
+  M.w=M.z.map(p=>p?recip(p):[0,0]);       // 1/0 = infinity (null), 1/infinity = 0
+  M.isLine=g.A===0;M.gz=g;M.gw=gcImg(g);M.Gz=geom(g);M.Gw=geom(M.gw);M.through0=g.D===0;
+  return M;
+}
+
+// ---------------------------------------------------------------- drawing
+const cz=$('#cz'),cw=$('#cw');
+let FZ=null,FW=null,drag=null,hover=null,tscroll=null,anim=null,dirty=false;
+function frame(cv,R,sFix){
+  const {c,W,H}=fit(cv),small=W<420;
+  const ml=small?30:36,mb=small?22:24,mt=8,mr=8,pw=Math.max(10,W-ml-mr),ph=Math.max(10,H-mt-mb);
+  const s=sFix||Math.min(pw,ph)/(2*R),ox=ml+pw/2,oy=mt+ph/2;
+  return {c,W,H,ml,mt,pw,ph,s,small,X:x=>ox+x*s,Y:y=>oy-y*s,wx:px=>(px-ox)/s,wy:py=>(oy-py)/s,
+    xmin:-pw/(2*s),xmax:pw/(2*s),ymin:-ph/(2*s),ymax:ph/(2*s)};
+}
+const clip=F=>{F.c.beginPath();F.c.rect(F.ml,F.mt,F.pw,F.ph);F.c.clip()};
+function lab(F,X,Y,parts,col,ux,uy,size=16){
+  // parts: [text, 'i' italic | 'r' roman | 's' subscript]; placed beside (X,Y) in screen direction (ux,uy)
+  const c=F.c,fs=p=>p[1]==='i'?`italic 600 ${size}px ${SERIF}`:p[1]==='s'?`600 ${Math.round(size*.7)}px ${SERIF}`:`600 ${size}px ${SERIF}`;
+  let w=0;const ws=parts.map(p=>{c.font=fs(p);const m=c.measureText(p[0]).width+(p[1]==='s'?1:0);w+=m;return m});
+  const pos=(a,b)=>[X+a*(12+w/2),Y+b*(12+size/2)];
+  let [cx,cy]=pos(ux,uy);
+  if(cx-w/2<F.ml+2||cx+w/2>F.ml+F.pw-2){ux=-ux;[cx,cy]=pos(ux,uy)}
+  if(cy-size/2<F.mt+2||cy+size/2>F.mt+F.ph-2){uy=-uy;[cx,cy]=pos(ux,uy)}
+  let x=cx-w/2;const yb=cy+size*.33;
+  c.textAlign='left';c.textBaseline='alphabetic';c.lineJoin='round';c.lineWidth=4;c.strokeStyle=COL.bg;c.fillStyle=col;
+  parts.forEach((p,i)=>{c.font=fs(p);const y=p[1]==='s'?yb+size*.22:yb,xx=p[1]==='s'?x+1:x;c.strokeText(p[0],xx,y);c.fillText(p[0],xx,y);x+=ws[i]});
+}
+function mathAxis(F,parts,x,y,align,base){
+  const c=F.c,fs=p=>p[1]==='i'?`italic 400 15px ${SERIF}`:`14px ${SANS}`;
+  let w=0;const ws=parts.map(p=>{c.font=fs(p);const m=c.measureText(p[0]).width;w+=m;return m});
+  let x0=align==='right'?x-w:x;c.textAlign='left';c.textBaseline=base;c.lineJoin='round';c.lineWidth=4;c.strokeStyle=COL.bg;c.fillStyle=COL.mute;
+  parts.forEach((p,i)=>{c.font=fs(p);c.strokeText(p[0],x0,y);c.fillText(p[0],x0,y);x0+=ws[i]});
+}
+function drawAxes(F,v){
+  const c=F.c;c.fillStyle=COL.bg;c.fillRect(0,0,F.W,F.H);
+  const n=F.small?4:6,tx=ticks(F.xmin,F.xmax,n),ty=ticks(F.ymin,F.ymax,n);
+  c.save();clip(F);
+  c.strokeStyle=COL.grid;c.lineWidth=1;c.beginPath();
+  for(const t of tx){const X=Math.round(F.X(t))+.5;c.moveTo(X,F.mt);c.lineTo(X,F.mt+F.ph)}
+  for(const t of ty){const Y=Math.round(F.Y(t))+.5;c.moveTo(F.ml,Y);c.lineTo(F.ml+F.pw,Y)}
+  c.stroke();
+  const X0=Math.round(F.X(0))+.5,Y0=Math.round(F.Y(0))+.5;
+  c.strokeStyle=COL.axis;c.lineWidth=1.1;c.beginPath();c.moveTo(F.ml,Y0);c.lineTo(F.ml+F.pw,Y0);c.moveTo(X0,F.mt);c.lineTo(X0,F.mt+F.ph);c.stroke();
+  mathAxis(F,[['Re ','r'],[v,'i']],F.ml+F.pw-6,Y0-5,'right','bottom');
+  mathAxis(F,[['Im ','r'],[v,'i']],X0+7,F.mt+5,'left','top');
+  c.restore();
+  c.strokeStyle=COL.line;c.lineWidth=1;c.strokeRect(F.ml+.5,F.mt+.5,F.pw-1,F.ph-1);
+  c.fillStyle=COL.mute;c.font=`13px ${SANS}`;c.textAlign='center';c.textBaseline='top';
+  for(const t of tx){const X=F.X(t);if(X>F.ml+10&&X<F.ml+F.pw-10)c.fillText(fmtTick(t),X,F.mt+F.ph+5)}
+  c.textAlign='right';c.textBaseline='middle';
+  for(const t of ty){const Y=F.Y(t);if(Y>F.mt+8&&Y<F.mt+F.ph-8)c.fillText(fmtTick(t),F.ml-5,Y)}
+}
+function pathGC(F,g){
+  const G=geom(g);if(!G)return false;const c=F.c,diag=Math.hypot(F.xmax-F.xmin,F.ymax-F.ymin);
+  c.beginPath();
+  if(G.line){
+    if(Math.abs(G.d)>2*diag)return false;
+    const px=G.nx*G.d,py=G.ny*G.d,dx=-G.ny,dy=G.nx,L=2*diag;
+    c.moveTo(F.X(px-L*dx),F.Y(py-L*dy));c.lineTo(F.X(px+L*dx),F.Y(py+L*dy));return true;
+  }
+  const dc=Math.hypot(G.cx,G.cy);
+  if(dc-G.r>2*diag||G.r-dc>2*diag)return false;
+  if(G.r*F.s<2e4){c.arc(F.X(G.cx),F.Y(G.cy),G.r*F.s,0,2*Math.PI);return true}
+  const a0=Math.atan2(-G.cy,-G.cx),da=Math.min(Math.PI,3*diag/G.r),n=200;   // huge circle: the arc near the view
+  for(let k=0;k<=n;k++){const a=a0-da+2*da*k/n,X=F.X(G.cx+G.r*Math.cos(a)),Y=F.Y(G.cy+G.r*Math.sin(a));k?c.lineTo(X,Y):c.moveTo(X,Y)}
+  return true;
+}
+function stroke(F,g,col,lw,dash,alpha=1){
+  if(!pathGC(F,g))return;const c=F.c;
+  c.globalAlpha=alpha;c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.lineCap='round';c.stroke();c.setLineDash([]);c.globalAlpha=1;
+}
+const offs={};
+function shade(F,g,s,key){
+  const w=Math.max(1,Math.round(F.pw)),h=Math.max(1,Math.round(F.ph));
+  const o=offs[key]||(offs[key]=document.createElement('canvas'));
+  if(o.width!==w||o.height!==h){o.width=w;o.height=h}
+  const oc=o.getContext('2d'),im=oc.createImageData(w,h),d=im.data,[r,gg,b]=rgbOf(COL.blue),al=isDark()?70:46,sx=F.pw/w,sy=F.ph/h;
+  for(let j=0;j<h;j++){
+    const y=F.wy(F.mt+(j+.5)*sy),q=g.A*y*y+g.C*y+g.D;
+    for(let i=0;i<w;i++){const x=F.wx(F.ml+(i+.5)*sx);if(s*(g.A*x*x+g.B*x+q)<0){const k=(j*w+i)*4;d[k]=r;d[k+1]=gg;d[k+2]=b;d[k+3]=al}}
+  }
+  oc.putImageData(im,0,0);F.c.drawImage(o,F.ml,F.mt,F.pw,F.ph);
+}
+function unitCircle(F){const c=F.c;c.beginPath();c.arc(F.X(0),F.Y(0),F.s,0,2*Math.PI);c.setLineDash([6,5]);c.strokeStyle=COL.axis;c.lineWidth=1.3;c.stroke();c.setLineDash([])}
+function dot(F,p,col,r=7,hollow=false){
+  const c=F.c;c.beginPath();c.arc(F.X(p[0]),F.Y(p[1]),r,0,2*Math.PI);
+  if(hollow){c.fillStyle=COL.bg;c.fill();c.lineWidth=2;c.strokeStyle=col;c.stroke()}
+  else{c.fillStyle=col;c.fill();c.lineWidth=2;c.strokeStyle=COL.bg;c.stroke()}
+}
+function cross(F,p,col){const c=F.c,X=F.X(p[0]),Y=F.Y(p[1]);c.beginPath();c.moveTo(X-6,Y);c.lineTo(X+6,Y);c.moveTo(X,Y-6);c.lineTo(X,Y+6);c.strokeStyle=col;c.lineWidth=1.6;c.stroke()}
+function inBox(F,X,Y){return X>=F.ml&&X<=F.ml+F.pw&&Y>=F.mt&&Y<=F.mt+F.ph}
+function edgeMark(F,p,col,parts){
+  if(!p)return;const X=F.X(p[0]),Y=F.Y(p[1]);if(inBox(F,X,Y))return;
+  const c=F.c,ox=F.ml+F.pw/2,oy=F.mt+F.ph/2,dx=X-ox,dy=Y-oy,hx=F.pw/2-11,hy=F.ph/2-11;
+  const k=Math.min(dx?hx/Math.abs(dx):Infinity,dy?hy/Math.abs(dy):Infinity),ex=ox+dx*k,ey=oy+dy*k,a=Math.atan2(dy,dx);
+  c.save();c.translate(ex,ey);c.rotate(a);c.beginPath();c.moveTo(9,0);c.lineTo(-6,-7);c.lineTo(-6,7);c.closePath();c.fillStyle=col;c.fill();c.restore();
+  lab(F,ex,ey,parts,col,-Math.cos(a),-Math.sin(a),15);
+}
+function probeMark(F,q,parts){
+  const X=F.X(q[0]),Y=F.Y(q[1]);if(!inBox(F,X,Y))return;const c=F.c;
+  c.beginPath();c.arc(X,Y,5,0,2*Math.PI);c.strokeStyle=COL.ink;c.lineWidth=1.5;c.stroke();
+  lab(F,X,Y,parts,COL.ink,0.7,0.7,13);
+}
+const ZL=i=>[['z','i'],[String(i),'s']],WL=i=>[['w','i'],[String(i),'s']];
+const COLS=()=>[COL.accent,COL.purple];
+function drawZ(M){
+  const F=FZ,c=F.c;c.save();clip(F);
+  if(S.shade)shade(F,M.gz,S.sgn,'z');
+  if(S.unit)unitCircle(F);
+  stroke(F,M.gz,COL.blue,2.6);
+  if(M.C){const p=[M.C.cx,M.C.cy];dot(F,p,COL.handle,6);lab(F,F.X(p[0]),F.Y(p[1]),[['c','i']],COL.mute,-0.7,0.7,14)}
+  if(hover&&hover.plane==='w'){const q=recip(hover.p);if(q)probeMark(F,q,[['1/','r'],['w','i']])}
+  const cols=COLS();
+  M.z.forEach((p,i)=>{if(!p||!inBox(F,F.X(p[0]),F.Y(p[1])))return;dot(F,p,cols[i]);const u=outward(M.Gz,p);lab(F,F.X(p[0]),F.Y(p[1]),ZL(i+1),cols[i],u[0],-u[1])});
+  M.z.forEach((p,i)=>edgeMark(F,p,cols[i],ZL(i+1)));
+  c.restore();
+}
+function drawW(M){
+  const F=FW,c=F.c;c.save();clip(F);
+  if(S.shade)shade(F,M.gw,S.sgn,'w');
+  if(S.unit)unitCircle(F);
+  stroke(F,M.gw,COL.blue,2.6);
+  if(M.Gw&&!M.Gw.line)cross(F,[M.Gw.cx,M.Gw.cy],COL.blue);
+  if(M.Gz&&!M.Gz.line){const ic=recip([M.Gz.cx,M.Gz.cy]);if(ic&&inBox(F,F.X(ic[0]),F.Y(ic[1]))){dot(F,ic,COL.handle,5,true);lab(F,F.X(ic[0]),F.Y(ic[1]),[['1/','r'],['c','i']],COL.mute,-0.7,0.7,14)}}
+  if(hover&&hover.plane==='z'){const q=recip(hover.p);if(q)probeMark(F,q,[['1/','r'],['z','i']])}
+  const cols=COLS();
+  M.w.forEach((p,i)=>{if(!p||!inBox(F,F.X(p[0]),F.Y(p[1])))return;dot(F,p,cols[i]);const u=outward(M.Gw,p);lab(F,F.X(p[0]),F.Y(p[1]),WL(i+1),cols[i],u[0],-u[1])});
+  M.w.forEach((p,i)=>edgeMark(F,p,cols[i],WL(i+1)));
+  c.restore();
+}
+
+// ---------------------------------------------------------------- status and legend
+function feq(g,a,b){
+  let out='';
+  const put=(k,body,quad)=>{
+    if(Math.abs(k)<1e-12)return;
+    const neg=k<0,s=fnum(Math.abs(k)),one=s==='1'&&body!=='';
+    const t=one?(quad&&(neg||out)?`(${body})`:body):(quad?`${s}(${body})`:s+body);
+    out+=out?(neg?' '+MINUS+' ':' + ')+t:(neg?MINUS:'')+t;
+  };
+  put(g.A,`${V(a)}² + ${V(b)}²`,true);put(g.B,V(a));put(g.C,V(b));put(g.D,'');
+  return (out||'0')+' = 0';
+}
+function region(g,s){
+  const o=s*g.D<0?' (contains 0)':g.D===0?' (0 on the circle)':'';
+  if(g.A!==0)return s*g.A>0?(g.D===0?'disc with 0 on its boundary':s*g.D<0?'disc containing 0':'disc not containing 0'):'outside of the circle'+o;
+  return g.D===0?'half-plane with 0 on its boundary':s*g.D<0?'half-plane containing 0':'half-plane not containing 0';
+}
+function minusC(v,c){
+  const [a,b]=c,m=Math.max(Math.abs(a),Math.abs(b));if(m<1e-12)return V(v);
+  if(Math.abs(b)<=1e-12*m)return `${V(v)} ${a<0?'+':MINUS} ${fnum(Math.abs(a))}`;
+  if(Math.abs(a)<=1e-12*m){let t=fnum(Math.abs(b));t=(t==='1'?'':t)+'j';return `${V(v)} ${b<0?'+':MINUS} ${t}`}
+  return `${V(v)} ${MINUS} (${fcx(c)})`;
+}
+const circEq=(v,c,r)=>`|${minusC(v,c)}| = ${fnum(r)}`;
+const Gi=`${V('G')}(${V('j')}${V('ω')})`;
+function ccNote(){
+  const k=i=>`${V('k')}<sub>${i}</sub>`,iG=`1/${Gi}`;
+  const lo=Math.min(S.k1,S.k2),hi=Math.max(S.k1,S.k2),fin2=Number.isFinite(lo)&&Number.isFinite(hi);
+  const sec=`[${kTxt(lo)}, ${kTxt(hi)}]`,nsec=`[${kTxt(-hi)}, ${kTxt(-lo)}]`;
+  let t=`Circle criterion with the sector ${sec}: ${iG} must avoid the disc over ${nsec}, which has ${V('z')}<sub>1</sub> = ${MINUS}${k(1)} and ${V('z')}<sub>2</sub> = ${MINUS}${k(2)} on its boundary; ${Gi} must avoid its image, through ${V('w')}<sub>1</sub> = ${MINUS}1/${k(1)} and ${V('w')}<sub>2</sub> = ${MINUS}1/${k(2)}. `;
+  if(!fin2){const kf=Number.isFinite(S.k1)?S.k1:S.k2;t+=`An infinite bound puts its point at ∞: the disc becomes the half-plane bounded by Re ${V('z')} = ${fnum(-kf)}, and its image is a disc through 0. `}
+  else if(lo>0)t+=`The disc does not contain 0, so its image is the critical disc ${V('D')}(${k(1)}, ${k(2)}) with the diameter [${MINUS}1/${k(1)}, ${MINUS}1/${k(2)}]. `;
+  else if(lo===0||hi===0)t+=`A bound 0 puts its point at 0: the circle touches 0, so its image is a line, and the critical region for ${Gi} is the half-plane Re ${V('w')} ${hi>0?'≤ '+fnum(-1/hi):'≥ '+fnum(-1/lo)}. `;
+  else if(lo<0&&hi>0)t+=`The disc contains 0, so its image is the outside of a circle: ${Gi} must stay inside the circle over [${MINUS}1/${k(1)}, ${MINUS}1/${k(2)}]. `;
+  else t+=`Both bounds are negative: the disc lies on the positive real axis, and so does its image. `;
+  return t+`Equivalently, ${MINUS}${iG} must avoid the disc over the sector ${sec}.`;
+}
+function offNote(){
+  const k=i=>`${V('k')}<sub>${i}</sub>`;
+  return `The center is off the real axis, so this circle is not the disc of a sector [${k(1)}, ${k(2)}], and the fields ${k(1)}, ${k(2)} show –. Drag the center back to the real axis (it snaps), or type ${k(1)} and ${k(2)}.`;
+}
+function status(M){
+  const Z=i=>`<b class="c${i}">${V('z')}<sub>${i}</sub></b>`,W=i=>`<b class="c${i}">${V('w')}<sub>${i}</sub></b>`;
+  const deg=a=>fnum(a*180/Math.PI,3)+'°';
+  const argOf=v=>Math.abs(v[1])<=1e-12*Math.hypot(v[0],v[1])?(v[0]<0?Math.PI:0):Math.atan2(v[1],v[0]);   // 180°, not −180°, on the negative real axis
+  const pt=i=>{const z=M.z[i-1],w=M.w[i-1];if(!z)return `<p>${Z(i)} = ∞ ↦ ${W(i)} = 0</p>`;if(!w)return `<p>${Z(i)} = 0 ↦ ${W(i)} = ∞</p>`;return `<p>${Z(i)} = ${fcx(z)} ↦ ${W(i)} = ${fcx(w)}`+(w?`; |${V('w')}<sub>${i}</sub>| = 1/|${V('z')}<sub>${i}</sub>| = ${fnum(Math.hypot(w[0],w[1]))}, arg ${V('w')}<sub>${i}</sub> = ${MINUS}arg ${V('z')}<sub>${i}</sub> = ${deg(argOf(w))}`:` (${V('z')}<sub>${i}</sub> = 0)`)+'</p>'};
+  let h='';
+  const thr=M.through0,zc=M.isLine?'Line':'Circle';
+  const cs=M.isLine?(thr?['Line through 0','line through 0']:['Line not through 0','circle through 0']):(thr?['Circle through 0','line not through 0']:M.gz.D/M.gz.A<0?['Circle around 0','circle around 0 (inside and outside swap)']:['Circle not through 0','circle not through 0']);
+  h+=`<p class="case">${cs[0]} ↦ ${cs[1]}</p>`;
+  const Gz=M.Gz,zg=!Gz?'':Gz.line?(thr?', through 0':`, distance ${fnum(Math.abs(Gz.d))} from 0`):`, i.e. ${circEq('z',[Gz.cx,Gz.cy],Gz.r)}`;
+  const G=M.Gw,wg=!G?'':G.line?(G.d===0||Math.abs(G.d)<1e-12?', a line through 0':`, a line at distance ${fnum(Math.abs(G.d))} from 0`):`, i.e. ${circEq('w',[G.cx,G.cy],G.r)}`;
+  h+=`<p>${V('z')}-plane: ${feq(M.gz,'x','y')}${zg}</p><p>${V('w')}-plane: ${feq(M.gw,'u','v')}${wg}</p>`;
+  h+=pt(1)+pt(2);
+  if(Gz&&!Gz.line&&Math.hypot(Gz.cx,Gz.cy)<1e-12&&Math.abs(Gz.r-1)<1e-12)h+=`<p class="dim">On the unit circle 1/${V('z')} = ${V('<span class="bar">z</span>')}: it maps onto itself, reflected in the real axis; only ±1 stay fixed.</p>`;
+  else if(Gz&&!Gz.line&&!thr&&G&&!G.line){const ic=recip([Gz.cx,Gz.cy]);if(ic&&Math.hypot(ic[0]-G.cx,ic[1]-G.cy)>1e-9*Math.max(1,G.r))h+=`<p class="dim">The image of the center, 1/${V('c')} = ${fcx(ic)}, is not the center of the image circle.</p>`}
+  if(M.isLine&&thr)h+=`<p class="dim">A line through 0 maps to its mirror image in the real axis (arg ${V('w')} = ${MINUS}arg ${V('z')}).</p>`;
+  if(S.shade)h+=`<p>Shaded: ${region(M.gz,S.sgn)} ↦ ${region(M.gw,S.sgn)}</p>`;
+  h+=`<p class="dim">${onAxis()?ccNote():offNote()}</p>`;
+  if(hover){const q=recip(hover.p),a=hover.plane,b=a==='z'?'w':'z';h+=`<p class="dim">Pointer: ${V(a)} = ${fcx(hover.p,3)} ↦ ${V(b)} = 1/${V(a)} = ${fcx(q,3)}</p>`}
+  $('#status').innerHTML=h;
+}
+function legend(){
+  const li=(cls,txt)=>`<li><i class="${cls}"></i><span>${txt}</span></li>`,k=i=>`${V('k')}<sub>${i}</sub>`,ax=onAxis();
+  const Zi=i=>`${V('z')}<sub>${i}</sub>`,Wi=i=>`${V('w')}<sub>${i}</sub>`;
+  let h=li('ln',ax?`boundary of the disc over [${MINUS}${k(2)}, ${MINUS}${k(1)}] and its image`:'circle and its image');
+  h+=ax?li('dot o',`${Zi(1)} = ${MINUS}${k(1)}, ${Wi(1)} = ${MINUS}1/${k(1)}`)+li('dot p',`${Zi(2)} = ${MINUS}${k(2)}, ${Wi(2)} = ${MINUS}1/${k(2)}`)
+       :li('dot o',`${Zi(1)} and ${Wi(1)} = 1/${Zi(1)}`)+li('dot p',`${Zi(2)} and ${Wi(2)} = 1/${Zi(2)}`);
+  h+=li('dot h',`center ${V('c')}: drag anywhere`);
+  if(S.shade)h+=li('area',S.sgn<0?'other side and its image':ax?`region that 1/${Gi} must avoid, and its image: the critical region for ${Gi}`:'inside of the circle and its image');
+  if(S.unit)h+=li('ln ud','unit circle');
+  if(h!==legend.last){$('#leg').innerHTML=h;legend.last=h}
+}
+
+function draw(){
+  const a=frame(cz,S.Rz),b=frame(cw,S.Rz),s=Math.min(a.s,b.s);     // one scale [px per unit] for both planes
+  FZ=a.s===s?a:frame(cz,S.Rz,s);FW=b.s===s?b:frame(cw,S.Rz,s);
+  drawAxes(FZ,'z');drawAxes(FW,'w');
+  const M=model();drawZ(M);drawW(M);status(M);
+}
+function redraw(){if(!dirty){dirty=true;requestAnimationFrame(()=>{dirty=false;draw()})}}
+
+// ---------------------------------------------------------------- interaction
+function items(plane){
+  const M=model(),L=[];(plane==='z'?M.z:M.w).forEach((p,i)=>{if(p)L.push({k:'z'+(i+1),p,pri:1})});
+  if(plane==='z'&&M.C)L.push({k:'c',p:[M.C.cx,M.C.cy],pri:0});
+  return L;
+}
+function hit(plane,px,py,touch){
+  const F=plane==='z'?FZ:FW;if(!F||!inBox(F,px,py))return null;
+  const tol=touch?22:12;let best=null,bd=Infinity;
+  for(const it of items(plane)){const d=Math.hypot(F.X(it.p[0])-px,F.Y(it.p[1])-py)-2*it.pri;if(d<tol&&d<bd){bd=d;best=it}}
+  if(best)return best;
+  if(plane==='z'){const M=model();if(M.C&&M.Gz&&curveDist(M.Gz,[F.wx(px),F.wy(py)])*F.s<(touch?16:8))return {k:'curve'}}
+  return null;
+}
+const evPos=(cv,e)=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+function applyDrag(F,m){
+  const k=drag.k;
+  if(k==='c')moveCenter(F,m);
+  else if(k==='curve')moveCenter(F,[drag.c0[0]+m[0]-drag.m0[0],drag.c0[1]+m[1]-drag.m0[1]]);
+  else{
+    const key=k==='z1'?'k1':'k2';
+    if(drag.plane==='z'){                // z_i = -k_i along the diameter; 0 attracts it: the circle touches 0
+      let x=snapV(clamp(m[0],F.xmin,F.xmax));if(onAxis()&&Math.abs(x)*F.s<8)x=0;setEnd(key,x);
+    }else if(onAxis()){                   // w_i = -1/k_i along the real axis; 0 attracts it: z_i goes to infinity
+      let x=snapV(clamp(m[0],F.xmin,F.xmax));if(Math.abs(x)*F.s<8)x=0;
+      setK(key,x===0?(S[key]<0?-Infinity:Infinity):-1/x);
+    }else{const z=recip(m);if(z)setEnd(key,snapV(z[0]))}
+  }
+  syncInputs();redraw();
+}
+function onDown(plane,cv,e){
+  if(e.button>0)return;
+  const [px,py]=evPos(cv,e),touch=e.pointerType!=='mouse',F=plane==='z'?FZ:FW,it=hit(plane,px,py,touch);
+  if(it){
+    e.preventDefault();stopAnim();
+    const ae=document.activeElement;if(ae&&ae.tagName==='INPUT')ae.blur();   // so that the fields follow the drag
+    const C=geomZ();drag={plane,k:it.k,m0:[F.wx(px),F.wy(py)],c0:C?[C.cx,C.cy]:null};
+    try{cv.setPointerCapture(e.pointerId)}catch(err){}
+    cv.style.cursor='grabbing';hover=null;
+  }else if(touch)tscroll={y:e.clientY,id:e.pointerId};
+}
+function onMove(plane,cv,e){
+  const F=plane==='z'?FZ:FW;if(!F)return;const [px,py]=evPos(cv,e);
+  if(drag){if(drag.plane===plane)applyDrag(F,[F.wx(px),F.wy(py)]);return}
+  if(tscroll&&tscroll.id===e.pointerId){window.scrollBy(0,tscroll.y-e.clientY);tscroll.y=e.clientY;return}
+  if(e.pointerType==='mouse'){
+    hover=inBox(F,px,py)?{plane,p:[F.wx(px),F.wy(py)]}:null;
+    cv.style.cursor=hit(plane,px,py,false)?'grab':'crosshair';redraw();
+  }
+}
+function onUp(cv,e){if(drag){drag=null;cv.style.cursor='grab';save()}if(tscroll&&tscroll.id===e.pointerId)tscroll=null}
+for(const [plane,cv] of [['z',cz],['w',cw]]){
+  cv.addEventListener('pointerdown',e=>onDown(plane,cv,e));
+  cv.addEventListener('pointermove',e=>onMove(plane,cv,e));
+  cv.addEventListener('pointerup',e=>onUp(cv,e));
+  cv.addEventListener('pointercancel',e=>onUp(cv,e));
+  cv.addEventListener('pointerleave',()=>{if(!drag&&hover){hover=null;redraw()}});
+  cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();zoom(Math.exp(clamp(e.deltaY*0.01,-0.5,0.5)))},{passive:false});
+}
+function zoom(f){S.Rz=+clamp(S.Rz*f,0.1,1000).toPrecision(3);syncInputs();redraw();save()}   // zooms both planes
+for(const b of document.querySelectorAll('.zoom button'))b.addEventListener('click',()=>zoom(+b.dataset.f));
+
+// animation: z1 = -k1 runs back and forth along the diameter, through z2 and 0
+function step(){
+  if(!anim)return;const now=performance.now(),dt=Math.min(0.05,(now-anim.last)/1000);anim.last=now;
+  const e=zEnd(S.k1);let x=(e?e[0]:0.95*FZ.xmin)+anim.dir*0.25*(FZ.xmax-FZ.xmin)*dt;
+  if(x>=0.95*FZ.xmax){x=0.95*FZ.xmax;anim.dir=-1}else if(x<=0.95*FZ.xmin){x=0.95*FZ.xmin;anim.dir=1}
+  setEnd('k1',x);
+  syncInputs();redraw();requestAnimationFrame(step);
+}
+function startAnim(){anim={last:performance.now(),dir:1};$('#anim').textContent='Stop';requestAnimationFrame(step)}
+function stopAnim(){if(!anim)return;anim=null;$('#anim').innerHTML='Move <span class="k">z</span><sub>1</sub>';save()}
+$('#anim').addEventListener('click',()=>anim?stopAnim():startAnim());
+
+// ---------------------------------------------------------------- controls
+const fin=v=>typeof v==='string'?v:Number.isFinite(v)?String(+v.toPrecision(6)):(v>0?'∞':'−∞');
+function syncPreset(){                   // the menu shows the example, or the current circle
+  const sel=$('#preset'),key=presetOf();let o=sel.querySelector('option[value="custom"]');
+  if(key==='custom'){
+    if(!o){o=document.createElement('option');o.value='custom';sel.appendChild(o)}
+    const C=geomZ(),t=onAxis()?`Circle criterion: k₁ = ${kTxt(S.k1)}, k₂ = ${kTxt(S.k2)}`:`Circle: c = ${fcx([C.cx,C.cy],3)}, r = ${fnum(C.r,3)}`;
+    if(o.textContent!==t)o.textContent=t;
+  }else if(o)o.remove();
+  if(sel.value!==key)sel.value=key;
+}
+function syncInputs(){
+  const set=(id,v)=>{const el=$('#'+id);if(document.activeElement!==el){el.value=fin(v);el.classList.remove('bad')}};
+  const C=geomZ(),ax=onAxis();     // a bound infinite: the circle is a line, center and radius are infinite
+  set('k1',ax?S.k1:'–');set('k2',ax?S.k2:'–');set('cx',C?C.cx:'∞');set('cy',C?C.cy:0);set('rr',C?C.r:'∞');set('Rz',S.Rz);
+  $('#snapStep').textContent=fmtTick(snapStep());
+  syncPreset();legend();
+}
+function syncAll(){for(const id of ['shade','unit','snap'])$('#'+id).checked=!!S[id];syncInputs();legend()}
+$('#preset').innerHTML=PRESETS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+function applyPreset(key){
+  const p=PRESETS.find(q=>q[0]===key);if(!p)return;
+  stopAnim();S=Object.assign(clone(DEF),{unit:S.unit,snap:S.snap},p[2]);
+  syncAll();redraw();save();
+}
+$('#preset').addEventListener('change',e=>applyPreset(e.target.value));
+function parseNum(s){
+  s=String(s).trim().replace(/−/g,'-').replace(',','.');
+  const inf=s.match(/^([-+]?)(inf(inity)?|∞)$/i);if(inf)return inf[1]==='-'?-Infinity:Infinity;
+  const m=s.match(/^([-+]?\d*\.?\d+(?:e[-+]?\d+)?)\s*\/\s*(\d*\.?\d+(?:e[-+]?\d+)?)$/i);
+  return m?+m[1]/+m[2]:s===''?NaN:Number(s);
+}
+const FIELD={
+  k1:v=>setK('k1',v),k2:v=>setK('k2',v),cx:v=>setCR('cx',v),cy:v=>setCR('cy',v),rr:v=>setCR('r',v),
+  Rz:v=>Number.isFinite(v)&&v>=0.1&&v<=1000&&(S.Rz=v,true)
+};
+for(const id of Object.keys(FIELD)){
+  const el=$('#'+id);
+  el.addEventListener('input',()=>{const v=parseNum(el.value),ok=!Number.isNaN(v)&&FIELD[id](v);el.classList.toggle('bad',!ok);
+    if(ok){syncInputs();redraw();save()}});
+  el.addEventListener('change',()=>syncInputs());
+}
+for(const id of ['shade','unit','snap'])$('#'+id).addEventListener('change',e=>{S[id]=e.target.checked;legend();redraw();save()});
+$('#flip').addEventListener('click',()=>{S.sgn=-S.sgn;S.shade=true;$('#shade').checked=true;legend();redraw();save()});
+$('#reset').addEventListener('click',()=>{stopAnim();S=clone(DEF);syncAll();redraw();save()});
+
+// ---------------------------------------------------------------- start
+function themeChanged(){readColors();redraw()}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged)}catch(e){}
+const themeObs=new MutationObserver(themeChanged);
+themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const sizeObs=new ResizeObserver(()=>redraw());sizeObs.observe(cz);sizeObs.observe(cw);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>redraw());
+syncAll();draw();
+}
+</script>
+</body>
+</html>

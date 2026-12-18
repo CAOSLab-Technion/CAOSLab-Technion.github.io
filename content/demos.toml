@@ -1,0 +1,108 @@
+# ---------------------------------------------------------------------------
+# Interactive course demos, listed on the Teaching page under their course
+# (`course` = a course number from teaching.toml) in the order given here.
+# Each demo is one self-contained HTML file, static/demos/<slug>.html, copied
+# from Christian's claude.ai artifact (`artifact`); the site gives it its own
+# page, demos/<slug>.html. To update a demo, replace its file.
+# `ref` points to the lecture notes; `blurb` is one or two sentences.
+# ---------------------------------------------------------------------------
+
+# Nonlinear Control (00860312)
+
+[[demo]]
+slug     = "compass-gait-walker"
+title    = "Compass-gait walker"
+course   = "00860312"
+ref      = "Section 5.1"
+blurb    = "Two rigid legs walk down a slope with no motor at all: the gait is a stable limit cycle."
+artifact = "https://claude.ai/artifact/PVpMNAVRNhYnnhygJtqEu9"
+
+[[demo]]
+slug     = "jigsaw-pendulum"
+title    = "Jigsaw pendulum"
+course   = "00860312"
+ref      = "Example 5.6"
+blurb    = "An inverted pendulum stays upright when a jigsaw shakes its pivot fast enough."
+artifact = "https://claude.ai/artifact/A2ck3aF8HA2yE1gdeSDEYN"
+
+[[demo]]
+slug     = "time-varying-adaptive"
+title    = "Time-varying systems and adaptive control"
+course   = "00860312"
+ref      = "Examples 6.1, 6.2, 6.8 and 6.9"
+blurb    = "Frozen-time eigenvalues can mislead, a time-varying Lyapunov function can succeed where constant ones fail, and adaptation laws drive the error to zero."
+artifact = "https://claude.ai/artifact/8nd17NjJRquKbiefpaB3zE"
+
+[[demo]]
+slug     = "sliding-mode-pendulum"
+title    = "Sliding mode control of a pendulum"
+course   = "00860312"
+ref      = "Chapter 8"
+blurb    = "Switching and adaptive controllers drive a pendulum onto a sliding line and along it to the setpoint. Kick it and watch it come back."
+artifact = "https://claude.ai/artifact/HFSudaAxo36vCTrqFwupYi"
+
+[[demo]]
+slug     = "map-w-1-over-z"
+title    = "The map w = 1/z"
+course   = "00860312"
+ref      = "Section 9.5"
+blurb    = "How w = 1/z turns the disc of the circle criterion into the critical region for the Nyquist curve. Drag the circle and watch its image."
+artifact = "https://claude.ai/artifact/VqXu1FLYEg4B1jWZUqt92g"
+
+[[demo]]
+slug     = "absolute-stability"
+title    = "Absolute stability: circle and Popov criteria"
+course   = "00860312"
+ref      = "Chapters 9–11"
+blurb    = "Which sector nonlinearities keep a Lur’e loop stable? Compare linear gains, the small-gain theorem, the circle criterion and the Popov criterion, and simulate the loop."
+artifact = "https://claude.ai/artifact/GPk5V2ENyQoo7GwtCFV4Qa"
+
+[[demo]]
+slug     = "relay-autotuner"
+title    = "Relay autotuner"
+course   = "00860312"
+ref      = "Section 12.4"
+blurb    = "A relay makes the process oscillate; the describing function turns the limit cycle into a point of the Nyquist curve, and the Ziegler–Nichols rules turn that point into PID gains."
+artifact = "https://claude.ai/artifact/1mvNq68W4s8vyHswkdk4hu"
+
+# Mathematical Foundations — Analysis and Algebra (00860170)
+
+[[demo]]
+slug     = "cobweb-plots"
+title    = "Cobweb plots"
+course   = "00860170"
+ref      = "Lecture 2, §3.5"
+blurb    = "Fixed-point iteration drawn as a path between a graph and the diagonal, with the error bound of the contraction principle."
+artifact = "https://claude.ai/artifact/AEBbVdYmej9BCwAAZ73CB8"
+
+[[demo]]
+slug     = "picard-iteration"
+title    = "Picard iteration"
+course   = "00860170"
+ref      = "Lecture 6, §7.8"
+blurb    = "An initial value problem as a fixed-point equation in the Banach space of continuous functions, solved by Picard iteration."
+artifact = "https://claude.ai/artifact/X9V2aGc48UGE7At3vZfEN4"
+
+[[demo]]
+slug     = "gibbs-phenomenon"
+title    = "Gibbs phenomenon"
+course   = "00860170"
+ref      = "Lecture 8, §8.5"
+blurb    = "The partial sums of a Fourier series overshoot a jump by about 9 % however many terms they have, while the L² error tends to zero."
+artifact = "https://claude.ai/artifact/8k3FWfRCSRGccwmrnnYiLj"
+
+[[demo]]
+slug     = "unit-circle-to-ellipse"
+title    = "Unit circle to ellipse"
+course   = "00860170"
+ref      = "Lecture 10, §10.3 and §11.1"
+blurb    = "A 2 × 2 matrix maps the unit circle onto an ellipse whose semi-axes come from the singular value decomposition."
+artifact = "https://claude.ai/artifact/TShKZZRrwKeUSXtf58eNCe"
+
+[[demo]]
+slug     = "svd-image-compression"
+title    = "SVD image compression"
+course   = "00860170"
+ref      = "Lecture 11, §11.3"
+blurb    = "Keep only the r largest singular values of a photo, yours or the sample: no matrix of rank r is closer (Eckart–Young–Mirsky)."
+artifact = "https://claude.ai/artifact/BWUKsheCuCjuyNAwnmPskm"

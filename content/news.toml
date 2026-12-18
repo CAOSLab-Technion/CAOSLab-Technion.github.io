@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# News, newest first.  `text` may contain LaTeX (math, \emph, \href, \cite).
+# The home page shows the first six items.
+# ---------------------------------------------------------------------------
+
+[[item]]
+date = "December 2026"
+text = "\\emph{Characterizing variation bounding in discrete-time Hankel operators} by Zijian Liu, Tom Ashani and Christian Grussler was presented at the IEEE CDC 2026 (\\href{https://arxiv.org/abs/2609.15279}{arXiv:2609.15279})."
+
+[[item]]
+date = "October 2026"
+text = "Yide Wang joined the lab as an MSc student with research thesis."
+
+[[item]]
+date = "August 2026"
+text = "\\emph{Model-Free Disturbance Observer with Online Modification: Listening to MFDOOM} by Nadav Barak and Christian Grussler was presented at the IFAC World Congress 2026 in Busan (\\href{https://arxiv.org/abs/2607.07082}{arXiv:2607.07082})."
+
+[[item]]
+date = "July 2026"
+text = "Yameng Bing joined the lab as a PhD student."
+
+[[item]]
+date = "April 2026"
+text = "Qiu Qiqian joined the lab as an MSc student with research thesis, co-supervised by René van Hout."
+
+[[item]]
+date = "2026"
+text = "Nadav Barak received the 2026 \\href{https://iaac.technion.ac.il/students.html\\#:~:text=GSC\\%20Award}{IAAC Graduate Students in Systems and Control Award}."
+
+[[item]]
+date = "2026"
+text = "New grant from the Bernard M. Gordon Center for Systems Engineering at the Technion."
+
+[[item]]
+date = "2025"
+text = "Maya V. Marmary received the 2025 \\href{https://iaac.technion.ac.il/students.html\\#:~:text=GSC\\%20Award}{IAAC Graduate Students in Systems and Control Award}."

@@ -1,0 +1,194 @@
+# ---------------------------------------------------------------------------
+# Lab members.  Order here is the order on the People page.
+# Optional fields: photo (e.g. static/img/people/name.jpg), url, email (shown as
+# name[AT]domain), bio (LaTeX allowed), cosupervisor, cosupervisor_url.
+# Names are also used to highlight and link members in author lists.
+# ---------------------------------------------------------------------------
+
+[[member]]
+name  = "Debojyoti Dey"
+photo = "static/img/people/debojyoti-dey.jpg"
+role  = "Postdoctoral researcher"
+unit  = "Aerospace Engineering"
+since = "November 2025"
+topic = "Optimization, machine learning and total positivity of matrices"
+email = "debojyot[AT]campus.technion.ac.il"
+bio   = """
+Debojyoti is interested in the theory of optimization and machine learning. His
+current research analyses total positivity of matrices and their variation
+bounding properties on generalized spaces, which has implications in control
+theory and in learning problems such as regularized regression. He earned his
+PhD and Master's degree in Computer Science at the Indian Institute of Technology
+Kanpur, where he worked on efficient parameter learning in non-convex and robust
+optimization problems for generalized linear models and on distribution learning
+for graphical models.
+"""
+
+[[member]]
+name  = "Kang Tong"
+photo = "static/img/people/kang-tong.jpg"
+role  = "PhD student"
+unit  = "Aerospace Engineering"
+since = "September 2024"
+topic = "Total positivity and variation diminishing in systems, self-oscillations"
+email = "kang.tong[AT]campus.technion.ac.il"
+cosupervisor     = "Michelle S. Chong (TU Eindhoven)"
+cosupervisor_url = "https://www.michellestchong.com/"
+bio   = """
+Kang works at the intersection of systems and control theory, machine learning and
+optimization. He received a BSc in Automation Engineering from the Nanjing
+University of Aeronautics and Astronautics in 2021 and an MSc in Control Science
+and Engineering from the University of Science and Technology of China in 2024.
+"""
+
+[[member]]
+name  = "Yameng Bing"
+role  = "PhD student"
+unit  = "Aerospace Engineering"
+since = "July 2026"
+email = "byameng[AT]campus.technion.ac.il"
+bio   = "Yameng joined the lab after her MSc at the Faculty of Mechanical Engineering, Technion."
+
+[[member]]
+name  = "Zijian Liu"
+photo = "static/img/people/zijian-liu.jpg"
+role  = "MSc student"
+unit  = "Aerospace Engineering"
+since = "October 2025"
+topic = "Mathematical foundations of control systems"
+email = "zijian-liu[AT]campus.technion.ac.il"
+bio   = "Zijian received his BSc in Mechanical Engineering from Guangdong Technion – Israel Institute of Technology."
+
+[[member]]
+name  = "Tom Ashani"
+role  = "MSc student"
+unit  = "Applied Mathematics"
+since = "February 2026"
+topic = "Geometric and algebraic characterization of sign consistency in linear operators and matrices"
+email = "tom.ashani[AT]campus.technion.ac.il"
+
+[[member]]
+name  = "Qiu Qiqian"
+photo = "static/img/people/qiu-qiqian.jpg"
+role  = "MSc student"
+unit  = "Aerospace Engineering"
+since = "April 2026"
+topic = "Inverse problem techniques with application to DiffusionCam"
+email = "qiu.qiqan[AT]campus.technion.ac.il"
+cosupervisor     = "René van Hout (Mechanical Engineering)"
+cosupervisor_url = "https://meeng.technion.ac.il/en/member/rene-van-hout/"
+
+[[member]]
+name  = "Yide Wang"
+photo = "static/img/people/yide-wang.jpg"
+role  = "MSc student"
+unit  = "Aerospace Engineering"
+since = "October 2026"
+topic = "Applications of sparse and low-rank optimization in control and neuroscience"
+bio   = "Yide joined the lab after his BSc at the Faculty of Mechanical Engineering, Guangdong Technion – Israel Institute of Technology."
+
+[[member]]
+name  = "Maya V. Marmary"
+role  = "MSc student"
+unit  = "Mechanical Engineering"
+since = "October 2023"
+topic = "Failure guarantees for structured sparse optimization"
+email = "maya.marmary[AT]campus.technion.ac.il"
+bio   = "Maya holds a BSc in Economics from Tel Aviv University."
+
+[[member]]
+name  = "Dan Kurulkar"
+photo = "static/img/people/dan-kurulkar.jpg"
+role  = "MSc student"
+unit  = "Mechanical Engineering"
+topic = "System identification and data-driven control of electrical motors"
+email = "dankurulkar[AT]campus.technion.ac.il"
+bio   = "Dan holds a BSc in Mechanical Engineering from the Technion and has worked as a mechatronics engineer."
+
+[[member]]
+name  = "Nadav Barak"
+role  = "MSc student"
+unit  = "Mechanical Engineering"
+topic = "Data-driven control of robotic arms"
+email = "nadav.barak[AT]campus.technion.ac.il"
+bio   = "Nadav holds a BSc in Mechanical Engineering from the Technion."
+
+[[member]]
+name  = "Tomer Yosipovich"
+photo = "static/img/people/tomer-yosipovich.jpg"
+role  = "MSc student"
+unit  = "Mechanical Engineering"
+topic = "Real-time SLAM for autonomous vehicles in multi-story parking structures"
+email = "yosipovich[AT]campus.technion.ac.il"
+cosupervisor     = "Anna Clarke (Aerospace Engineering)"
+cosupervisor_url = "https://aerospace.technion.ac.il/person/anna-clarke/"
+
+[[member]]
+name  = "Dan Hazzan"
+photo = "static/img/people/dan-hazzan.jpg"
+role  = "MSc student"
+unit  = "Mechanical Engineering"
+topic = "Autonomous valet underground parking: navigation and perception"
+email = "danhazzan[AT]campus.technion.ac.il"
+cosupervisor     = "Anna Clarke (Aerospace Engineering), primary supervisor"
+cosupervisor_url = "https://aerospace.technion.ac.il/person/anna-clarke/"
+
+[[member]]
+name  = "Mansour Kardosh"
+photo = "static/img/people/mansour-kardosh.jpg"
+role  = "MSc student"
+unit  = "Mechanical Engineering"
+topic = "Data-driven control"
+email = "mansourk[AT]campus.technion.ac.il"
+
+# ---------------------------------------------------------------------------
+
+[[alumnus]]
+name   = "Chaim Roth"
+degree = "MSc 2025"
+thesis = "On Variation Bounding System Operators"
+now    = "Control Engineer at ACS Motion Control"
+
+[[alumnus]]
+name   = "Lior Amit"
+degree = "ME 2025"
+thesis = "RBFN-Based Autotuning for Motion Controllers"
+now    = "Control Engineer at ACS Motion Control"
+
+[[alumnus]]
+name   = "Mansour Kardosh"
+degree = "Undergraduate project 2025/26"
+thesis = "Data-Driven Control"
+
+[[alumnus]]
+name   = "Daniel Luzzatto"
+degree = "Undergraduate project 2023/24"
+thesis = "Lego Spike: Balancing Segway"
+videos = [
+  { label = "Video I", href = "https://youtube.com/shorts/Z_sXW4AehVk" },
+  { label = "Video II", href = "https://youtube.com/shorts/FHFXVz519t0" },
+]
+
+[[alumnus]]
+name   = "Sara Lea-Dahan"
+degree = "Undergraduate project 2023/24"
+thesis = "External Positivity of Discrete-Time Linear Systems"
+
+[[alumnus]]
+name   = "Netanel Gnatt"
+degree = "Undergraduate project 2022/23"
+thesis = "Data-Driven Control: Analysis of DeePC"
+
+# ---------------------------------------------------------------------------
+
+[[award]]
+year = "2026"
+who  = "Nadav Barak"
+what = "IAAC Graduate Students in Systems and Control Award"
+url  = "https://iaac.technion.ac.il/students.html#:~:text=GSC%20Award"   # the list of recipients on the IAAC website
+
+[[award]]
+year = "2025"
+who  = "Maya V. Marmary"
+what = "IAAC Graduate Students in Systems and Control Award"
+url  = "https://iaac.technion.ac.il/students.html#:~:text=GSC%20Award"   # the list of recipients on the IAAC website

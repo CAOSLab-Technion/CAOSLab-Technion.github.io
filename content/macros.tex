@@ -1,0 +1,36 @@
+% ---------------------------------------------------------------------------
+% Shared macros for all LaTeX pages of the website.
+%
+% Use \input{../macros} in the preamble of a project file.  The website
+% reads these definitions too: math macros go to MathJax, text macros are
+% expanded by the converter.  So the same file compiles with pdflatex and
+% renders on the web.
+% ---------------------------------------------------------------------------
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\vari}{S^{-}}            % number of sign changes (zeros ignored)
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\trace}{trace}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% ---------------------------------------------------------------------------
+% Website-only commands.  On the web they insert interactive content; with
+% pdflatex they fall back to harmless placeholders.
+%   \visual{name}      interactive figure (static/js/visuals/<name>.js)
+%   \publications      the project's publication list (from publications.bib)
+%   \software{key}     a software package (from content/software.toml)
+%   \lead{text}        a slightly larger opening paragraph
+%   \email{address}    an email address (written as name[AT]domain: shown as text, no link)
+% ---------------------------------------------------------------------------
+\providecommand{\visual}[2][]{\par\noindent\fbox{\parbox{.95\linewidth}{\centering
+  Interactive figure ``#2'': see the website.}}\par}
+\providecommand{\publications}{}
+\providecommand{\software}[1]{}
+\providecommand{\lead}[1]{#1}
+\providecommand{\email}[1]{\texttt{#1}}

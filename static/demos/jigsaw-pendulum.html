@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jigsaw pendulum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab demonstration from the course, calm and exact.
+   IDEA: the experiment of Example 5.6 on the lecture bench: the saw shakes, the pendulum balances.
+   PICTURE: the upside-down jigsaw with the pendulum, large, with its three traces beside it.
+   COLOUR and TYPE: white paper, the notes' blue for traces, purple for focus, steel greys for the saw; Source Serif 4 titles, Source Sans 3 text.
+   LAYOUT: settings rail, picture, traces; on phones picture, settings, traces. */
+.anim{height:clamp(320px,58vh,600px)}
+.trace{height:clamp(170px,22vh,230px)}
+
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f8,#171b23);--line:light-dark(#d9dde5,#2c3342);
+--ink:light-dark(#1b1e25,#e7e9ef);--mute:light-dark(#5a6170,#9ca4b3);--grid:light-dark(#e8ebf0,#222836);
+--blue:light-dark(#1e4696,#8aabf2);--purple:light-dark(#80288c,#d39ad9);--green:light-dark(#147846,#66cf97);
+--accent:light-dark(#c4471b,#ff8f55);--red:light-dark(#c42121,#ff6d6d);--soft:light-dark(#eef2fa,#1a2232);
+--steel:light-dark(#c9ccd2,#4a505c);--steel2:light-dark(#e2e4e8,#353a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding:18px max(3vw,14px) 14px;border-bottom:1px solid var(--line)}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;margin:0;text-wrap:balance}
+h1 small{display:block;font:400 16px/1.4 "Source Sans 3",system-ui,sans-serif;color:var(--mute);margin-top:6px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+button,select,input{font:inherit;color:var(--ink)}
+button{font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+main{display:grid;gap:18px;padding:16px max(3vw,14px) 32px;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:0 auto}
+.stage{order:1}.ctrl{order:2}.traces{order:3}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage{order:1}.traces{order:2}.ctrl{order:3;grid-column:1/-1;columns:2 300px;column-gap:18px}}
+@media(min-width:1180px){main{grid-template-columns:292px minmax(0,1fr) minmax(0,1.08fr)}.ctrl{order:0;grid-column:auto;columns:auto}.stage{order:1}.traces{order:2}}
+.ctrl fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 12px 10px;break-inside:avoid;background:var(--panel)}
+.ctrl legend{font-weight:700;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;align-items:center;gap:8px;padding:3px 0}
+.row label{font-size:15px;line-height:1.25}
+.row input,.ctrl select{width:100%;min-height:44px;font-size:16px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-variant-numeric:tabular-nums}
+.ctrl select{margin:4px 0}
+.row input.bad{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 35%,transparent)}
+.row input:disabled{opacity:.45}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px}
+.ctrl button{width:100%;margin:6px 0 2px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.fig{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.status{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);font-size:15px;font-variant-numeric:tabular-nums;line-height:1.45}
+.status p{margin:0}
+.status .msg{color:var(--accent);font-weight:600}
+.status .ok{color:var(--green);font-weight:600}
+.traces{display:grid;gap:12px;align-content:start}
+.k{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+details.about{max-width:1600px;margin:0 auto 28px;padding:12px max(3vw,14px) 0}
+details.about summary{border-top:1px solid var(--line)}
+details.about summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.about div{max-width:78ch;font-size:16px}
+details.about code{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Jigsaw pendulum<small>An inverted pendulum whose pivot is shaken up and down by a jigsaw stays upright if the vibration is fast enough. Example 5.6 of the lecture notes <i>Nonlinear Control</i>.</small></h1>
+  <div class="actions"><button id="run" class="primary">Start</button><button id="reset">Reset</button><button id="export">Export CSV</button></div>
+</header>
+<main>
+  <section class="ctrl" aria-label="Settings">
+    <fieldset><legend>Example</legend>
+      <select id="preset" aria-label="Example">
+        <option value="">Choose an example …</option>
+        <option value="ex180">ω = 180 rad/s: below the threshold</option>
+        <option value="ex200">ω = 200 rad/s: stays upright</option>
+        <option value="damped">ω = 200 rad/s with bearing friction</option>
+        <option value="euler">Explicit Euler, h = 3 ms, ω = 200 rad/s</option>
+        <option value="rk4">RK4, h = 3 ms, ω = 200 rad/s</option>
+      </select>
+      <p class="hint" id="presetHint">Examples set the parameters and restart the simulation.</p>
+    </fieldset>
+    <fieldset><legend>Parameters</legend>
+      <div class="row"><label for="l">Length <span class="k">l</span> [m]</label><input id="l" value="0.17"></div>
+      <div class="row"><label for="m">Mass <span class="k">m</span> [kg]</label><input id="m" value="0.1"></div>
+      <div class="row"><label for="a">Amplitude <span class="k">a</span> [m]</label><input id="a" value="0.01"></div>
+      <div class="row"><label for="w">Frequency <span class="k">ω</span> [rad/s]</label><input id="w" value="180"></div>
+      <div class="row"><label for="b">Bearing friction <span class="k">b</span> [N·m·s]</label><input id="b" value="0"></div>
+      <div class="row"><label for="d">Damping <span class="k">d</span> = <span class="k">b</span>/(<span class="k">m l</span>²) [1/s]</label><input id="d" value="0"></div>
+    </fieldset>
+    <fieldset><legend>Initial conditions</legend>
+      <div class="row"><label for="x10"><span class="k">x</span>₁(0) angle [rad]</label><input id="x10" value="-0.05"></div>
+      <div class="row"><label for="x20"><span class="k">x</span>₂(0) angular velocity [rad/s]</label><input id="x20" value="0"></div>
+      <div class="row"><label for="x30"><span class="k">x</span>₃(0) phase [rad]</label><input id="x30" value="0"></div>
+    </fieldset>
+    <fieldset><legend>Numerical solver</legend>
+      <select id="solver" aria-label="Solver">
+        <option value="dopri">Dormand–Prince 5(4), adaptive (like ode45)</option>
+        <option value="euler">Explicit Euler, fixed step</option>
+        <option value="heun">Heun, fixed step</option>
+        <option value="rk4">Classical Runge–Kutta (RK4), fixed step</option>
+        <option value="symp">Symplectic Euler, fixed step</option>
+      </select>
+      <div class="row"><label for="rtol">Relative tolerance</label><input id="rtol" value="1e-10"></div>
+      <div class="row"><label for="atol">Absolute tolerance</label><input id="atol" value="1e-12"></div>
+      <div class="row"><label for="maxStep">Max. step [s] (0 = auto)</label><input id="maxStep" value="0"></div>
+      <div class="row"><label for="h">Fixed step <span class="k">h</span> [s]</label><input id="h" value="1e-4"></div>
+    </fieldset>
+    <fieldset><legend>Simulation and graphs</legend>
+      <div class="row"><label for="speed">Speed [sim. s per s]</label><input id="speed" value="0.2"></div>
+      <div class="row"><label for="tStop">Stop time [s] (0 = none)</label><input id="tStop" value="0"></div>
+      <div class="row"><label for="win">Plot window [s] (0 = all)</label><input id="win" value="5"></div>
+      <div class="row"><label for="ppp">Samples per period</label><input id="ppp" value="20"></div>
+    </fieldset>
+  </section>
+  <section class="stage" aria-label="Animation">
+    <div class="fig anim"><canvas id="anim" aria-label="Animated pendulum on the jigsaw"></canvas></div>
+    <div class="status" id="status" aria-live="off"></div>
+  </section>
+  <section class="traces" aria-label="Graphs">
+    <div class="fig trace"><canvas id="p1" aria-label="Angle x1 over time"></canvas></div>
+    <div class="fig trace"><canvas id="p2" aria-label="Angular velocity x2 over time"></canvas></div>
+    <div class="fig trace"><canvas id="p3" aria-label="Pivot position over time"></canvas></div>
+  </section>
+</main>
+<details class="about"><summary>About the model and the app</summary><div>
+  <p>With the angle <code>x</code>₁ from the upright position, the angular velocity <code>x</code>₂ and the phase <code>x</code>₃ = <code>ω t</code> of the pivot motion <code>y</code><sub>p</sub> = −<code>a</code> sin <code>x</code>₃, the model is</p>
+  <p style="text-align:center"><code>ẋ</code>₁ = <code>x</code>₂, &nbsp; <code>ẋ</code>₂ = (<code>g</code> + <code>aω</code>² sin <code>x</code>₃) sin(<code>x</code>₁)/<code>l</code> − <code>d x</code>₂, &nbsp; <code>ẋ</code>₃ = <code>ω</code>,</p>
+  <p>with <code>g</code> = 9.81 m/s² and the damping <code>d</code> = <code>b</code>/(<code>m l</code>²) of a viscous friction torque −<code>b x</code>₂ in the bearing. Without friction the mass cancels: the motion does not depend on <code>m</code> (only the drawn size of the mass changes). Entering <code>b</code> computes <code>d</code> and vice versa; changing <code>m</code> or <code>l</code> keeps <code>b</code>.</p>
+  <p>The status line “Upright position” evaluates the linearization of the period map (the Jacobian Ã of Example 5.6, from the variational equation over one period <code>T</code> = 2π/<code>ω</code>): real multipliers outside the unit circle mean instability; without friction, a complex pair lies on the unit circle and the linearization is inconclusive; with friction, |λ| = e<sup>−<code>dT</code>/2</sup> &lt; 1 and the upright position is asymptotically stable. The averaging estimate of the threshold is <code>ω</code> &gt; √(2<code>gl</code>)/<code>a</code>.</p>
+  <p>The fixed-step methods show numerical effects: with <code>ω</code> = 200 rad/s and <code>h</code> = 3 ms, the explicit Euler method adds energy and the pendulum falls over, whereas RK4 keeps it upright. The model ignores the body of the jigsaw: a pendulum that falls over swings through it. Export saves <code>t</code>, <code>x</code>₁, <code>x</code>₂ of the current run (at most the last 300 000 samples).</p>
+</div></details>
+
+<script>
+{
+// ---------------------------------------------------------------- kit
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const COL={};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const COLNAMES=['bg','panel','line','ink','mute','grid','blue','purple','green','accent','red','soft','steel','steel2'];
+function readColors(){for(const k of COLNAMES){probe.style.color=`var(--${k})`;COL[k]=getComputedStyle(probe).color}}
+function addColors(...names){COLNAMES.push(...names);readColors()}
+readColors();
+const redrawHooks=[];
+function themeChanged(){readColors();for(const f of redrawHooks)f()}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged)}catch(e){}
+const themeObs=new MutationObserver(themeChanged);
+themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const FONT='"Source Sans 3",system-ui,sans-serif';
+function fit(cv){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return {c,W:r.width,H:r.height};
+}
+function ticks(lo,hi,n){
+  const span=hi-lo;if(!(span>0)||!isFinite(span))return [lo];
+  const raw=span/Math.max(1,n),p=10**Math.floor(Math.log10(raw)),m=raw/p;
+  const st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];
+  for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9&&out.length<60;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);
+  return out;
+}
+function fmtTick(v){const a=Math.abs(v);if(a&&(a>=1e5||a<1e-3))return v.toExponential(1).replace('e+','e');return String(+v.toPrecision(6))}
+function fmt(v,d=4){if(!isFinite(v))return v>0?'Inf':v<0?'-Inf':'NaN';const a=Math.abs(v);if(a&&(a>=1e5||a<1e-4))return v.toExponential(d-1).replace('e+','e');return String(+v.toPrecision(d))}
+// axis limits for values with a margin and a minimal range of 20 % of their magnitude
+function limits(lo,hi){
+  if(!isFinite(lo)||!isFinite(hi))return [-1,1];
+  const span=Math.max(hi-lo,Math.max(0.2*Math.max(Math.abs(lo),Math.abs(hi)),0.02)),c=(lo+hi)/2;
+  return [c-0.55*span,c+0.55*span];
+}
+function rangeOf(arrs,i0,n,acc=[Infinity,-Infinity]){
+  for(const a of arrs)for(let i=i0;i<n;i++){const v=a[i];if(v<acc[0])acc[0]=v;if(v>acc[1])acc[1]=v}
+  return acc;
+}
+// a 2-D plot on a canvas; returns the coordinate maps for overlays
+function plot(cv,o){
+  const {c,W,H}=fit(cv);c.clearRect(0,0,W,H);
+  const narrow=W<420,L=o.ylabel?(narrow?46:56):(narrow?40:50),R=12,T=o.title?26:10,B=o.xlabel?38:24;
+  const pw=W-L-R,ph=H-T-B;if(pw<30||ph<30)return null;
+  let [x0,x1]=o.xlim,[y0,y1]=o.ylim;
+  if(!(x1>x0)){x1=x0+1}if(!(y1>y0)){y0-=1;y1+=1}
+  if(o.equal){const sx=(x1-x0)/pw,sy=(y1-y0)/ph;
+    if(sx>sy){const m=(y0+y1)/2,h=sx*ph/2;y0=m-h;y1=m+h}else{const m=(x0+x1)/2,w=sy*pw/2;x0=m-w;x1=m+w}}
+  const X=x=>L+(x-x0)/(x1-x0)*pw,Y=y=>T+(1-(y-y0)/(y1-y0))*ph;
+  const xt=ticks(x0,x1,Math.max(2,Math.floor(pw/(narrow?64:84)))),yt=ticks(y0,y1,Math.max(2,Math.floor(ph/42)));
+  c.lineWidth=1;c.strokeStyle=COL.grid;c.beginPath();
+  for(const v of xt){const p=Math.round(X(v))+.5;c.moveTo(p,T);c.lineTo(p,T+ph)}
+  for(const v of yt){const p=Math.round(Y(v))+.5;c.moveTo(L,p);c.lineTo(L+pw,p)}
+  c.stroke();
+  c.font=`13px ${FONT}`;c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='top';
+  for(const v of xt)c.fillText(fmtTick(v),X(v),T+ph+4);
+  c.textAlign='right';c.textBaseline='middle';for(const v of yt)c.fillText(fmtTick(v),L-6,Y(v));
+  if(o.zero){c.strokeStyle=COL.mute;c.lineWidth=0.8;c.beginPath();
+    if(y0<0&&y1>0){c.moveTo(L,Y(0));c.lineTo(L+pw,Y(0))}if(x0<0&&x1>0){c.moveTo(X(0),T);c.lineTo(X(0),T+ph)}c.stroke()}
+  c.strokeStyle=COL.line;c.lineWidth=1;c.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  if(o.title){c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='alphabetic';c.font=`600 14px ${FONT}`;c.fillText(o.title,L,T-9)}
+  if(o.xlabel){c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='bottom';c.font=`13px ${FONT}`;c.fillText(o.xlabel,L+pw/2,H-3)}
+  if(o.ylabel){c.save();c.translate(13,T+ph/2);c.rotate(-Math.PI/2);c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='middle';c.font=`13px ${FONT}`;c.fillText(o.ylabel,0,0);c.restore()}
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  for(const s of o.series||[])drawSeries(c,s,X,Y,x0,x1);
+  c.restore();
+  return {c,X,Y,L,T,pw,ph,x0,x1,y0,y1,W,H};
+}
+function drawSeries(c,s,X,Y,x0,x1){
+  const x=s.x,y=s.y,n=s.n??x.length;let i=s.i0||0;
+  c.strokeStyle=s.color;c.lineWidth=s.width||1.6;c.setLineDash(s.dash||[]);c.lineJoin='round';c.beginPath();
+  if(s.sorted&&n-i>1500){
+    let cur=null,mn=0,mx=0,ly=0,first=true;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(xi<x0||!isFinite(yi))continue;const px=Math.floor(X(xi));
+      if(px!==cur){if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}cur=px;mn=mx=yi;if(first){c.moveTo(px,Y(yi));first=false}}
+      else{if(yi<mn)mn=yi;if(yi>mx)mx=yi}ly=yi;if(xi>x1)break}
+    if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}
+  }else{let pen=false;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(!isFinite(xi)||!isFinite(yi)){pen=false;continue}
+      const px=X(xi),py=Y(yi);if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=true}}}
+  c.stroke();c.setLineDash([]);
+}
+function mark(g,x,y,o={}){
+  if(!g||!isFinite(x)||!isFinite(y))return;const c=g.c,px=g.X(x),py=g.Y(y),r=o.r||5;
+  c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.lineWidth=o.width||1.5;
+  if(o.shape==='x'||o.shape==='+'){c.strokeStyle=o.stroke||COL.ink;c.beginPath();
+    if(o.shape==='x'){c.moveTo(px-r,py-r);c.lineTo(px+r,py+r);c.moveTo(px-r,py+r);c.lineTo(px+r,py-r)}
+    else{c.moveTo(px-r,py);c.lineTo(px+r,py);c.moveTo(px,py-r);c.lineTo(px,py+r)}c.stroke()}
+  else{c.beginPath();c.arc(px,py,r,0,2*Math.PI);c.fillStyle=o.fill||COL.blue;c.fill();c.strokeStyle=o.stroke||COL.ink;c.stroke()}
+  c.restore();
+}
+function legend(g,items){
+  if(!g)return;const c=g.c;c.font=`13px ${FONT}`;let w=0;for(const it of items)w=Math.max(w,c.measureText(it.label).width);
+  const bw=w+40,bh=items.length*18+8,x=g.L+g.pw-bw-6,y=g.T+6;
+  c.fillStyle=COL.bg;c.globalAlpha=0.88;c.fillRect(x,y,bw,bh);c.globalAlpha=1;c.strokeStyle=COL.line;c.strokeRect(x+.5,y+.5,bw-1,bh-1);
+  items.forEach((it,k)=>{const yy=y+13+k*18;c.strokeStyle=it.color;c.fillStyle=it.color;c.lineWidth=it.width||2;c.setLineDash(it.dash||[]);
+    if(it.dot){c.beginPath();c.arc(x+18,yy,4,0,7);c.fill()}else{c.beginPath();c.moveTo(x+8,yy);c.lineTo(x+28,yy);c.stroke()}
+    c.setLineDash([]);c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='middle';c.fillText(it.label,x+34,yy)});
+}
+// numeric fields: text inputs that accept numbers, Inf, and keep the last valid value
+const FIELDS={};
+function parseNum(s){s=String(s).trim().replace(/,/g,'.').replace(/−/g,'-');if(/^\+?(inf|infinity|∞)$/i.test(s))return Infinity;if(/^-(inf|infinity|∞)$/i.test(s))return -Infinity;if(!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s))return NaN;return parseFloat(s)}
+function fmtVal(v){return isFinite(v)?String(+v.toPrecision(6)):(v>0?'Inf':'-Inf')}
+function field(id,o={}){
+  const el=document.getElementById(id);const f={el,min:o.min??-Infinity,max:o.max??Infinity,minOpen:!!o.minOpen,inf:!!o.inf,v:parseNum(el.value),on:o.on};
+  FIELDS[id]=f;el.setAttribute('inputmode','decimal');el.autocomplete='off';el.spellcheck=false;
+  el.addEventListener('change',()=>{const v=parseNum(el.value);
+    const ok=(isFinite(v)||(f.inf&&v===Infinity))&&v<=f.max&&(f.minOpen?v>f.min:v>=f.min);
+    if(!ok){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),1400);el.value=fmtVal(f.v);
+      say(`Invalid value for "${el.closest('.row')?.querySelector('label')?.textContent||id}": kept ${fmtVal(f.v)}.`);return}
+    f.v=v;el.value=fmtVal(v);saveState();if(f.on)f.on(v)});
+  return f;
+}
+const num=id=>FIELDS[id].v;
+function setNum(id,v){const f=FIELDS[id];f.v=v;f.el.value=fmtVal(v)}
+// remembered inputs (one viewer, one browser)
+let STORE_KEY='nc-demo';
+function saveState(){try{const s={};for(const id in FIELDS)s[id]=FIELDS[id].v;
+  document.querySelectorAll('select[id],input[type=checkbox][id]').forEach(e=>{s[e.id]=e.type==='checkbox'?e.checked:e.value});
+  localStorage.setItem(STORE_KEY,JSON.stringify(s,(k,v)=>v===Infinity?'Inf':v))}catch(e){}}
+function loadState(){try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(!s)return false;
+  for(const id in s){const v=s[id]==='Inf'?Infinity:s[id];if(FIELDS[id]&&typeof v==='number')setNum(id,v);else{const e=document.getElementById(id);
+    if(e&&e.tagName==='SELECT'&&[...e.options].some(o=>o.value===v))e.value=v;else if(e&&e.type==='checkbox')e.checked=!!v}}return true}catch(e){return false}}
+// messages
+let sayText='',sayTimer=0,sayHook=()=>{};
+function say(t){sayText=t;clearTimeout(sayTimer);if(t)sayTimer=setTimeout(()=>{sayText='';sayHook()},9000);sayHook()}
+// export: a download where the viewer allows it, otherwise the clipboard
+let DL=null;try{const p=window.claude&&window.claude.use&&window.claude.use('downloads');if(p&&p.then)p.then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function exportText(name,text,rows){
+  if(DL){try{await DL.save({filename:name,data:text});say(`Saved ${name} (${rows} rows).`);return}
+    catch(e){if(e&&e.code==='declined'){say('Export cancelled.');return}}}
+  // website copy: off claude.ai there is no download service, so save the file in the browser
+  try{const u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say(`Downloaded ${name} (${rows} rows).`);return}catch(e){}
+  try{await navigator.clipboard.writeText(text);say(`Copied ${rows} rows as CSV to the clipboard (paste into a spreadsheet or a .csv file).`)}
+  catch(e){say('Export is not available in this view.')}
+}
+// Dormand-Prince 5(4): one step; f(t,y,dy) writes the derivative into dy
+function dopriMake(n){
+  const k=[...Array(7)].map(()=>new Float64Array(n)),yt=new Float64Array(n),y5=new Float64Array(n),err=new Float64Array(n);
+  const a=[[],[1/5],[3/40,9/40],[44/45,-56/15,32/9],[19372/6561,-25360/2187,64448/6561,-212/729],[9017/3168,-355/33,46732/5247,49/176,-5103/18656],[35/384,0,500/1113,125/192,-2187/6784,11/84]];
+  const cc=[0,1/5,3/10,4/5,8/9,1,1],e=[71/57600,0,-71/16695,71/1920,-17253/339200,22/525,-1/40];
+  // returns the error norm; the 5th-order result in y5
+  function step(f,t,y,h,rtol,atol){
+    f(t,y,k[0]);
+    for(let s=1;s<7;s++){for(let i=0;i<n;i++){let v=y[i];for(let j=0;j<s;j++)v+=h*a[s][j]*k[j][i];yt[i]=v}f(t+cc[s]*h,yt,k[s])}
+    let en=0;for(let i=0;i<n;i++){y5[i]=yt[i];let ee=0;for(let j=0;j<7;j++)ee+=e[j]*k[j][i];ee*=h;const sc=atol+rtol*Math.max(Math.abs(y[i]),Math.abs(y5[i]));en+=(ee/sc)**2}
+    return Math.sqrt(en/n);
+  }
+  return {step,y5};
+}
+function newH(h,en){return h*clamp(0.9*Math.pow(Math.max(en,1e-10),-0.2),0.2,5)}
+// eigenvalues of a small real matrix (Durand-Kerner on the characteristic polynomial)
+function charPoly(A){const n=A.length;if(n===1)return [1,-A[0][0]];if(n===2)return [1,-(A[0][0]+A[1][1]),A[0][0]*A[1][1]-A[0][1]*A[1][0]];
+  // Faddeev-LeVerrier
+  let M=A.map(r=>r.map(()=>0)),c=[1];const I=A.map((r,i)=>r.map((_,j)=>i===j?1:0));
+  for(let k=1;k<=n;k++){const AM=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)M[i][j]=AM[i][j]+c[k-1]*I[i][j];
+    const AM2=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    let tr=0;for(let i=0;i<n;i++)tr+=AM2[i][i];c.push(-tr/k)}
+  return c}
+function polyRoots(c){
+  const n=c.length-1;if(n<1)return [];const a=c.map(v=>v/c[0]);
+  if(n===1)return [[-a[1],0]];
+  if(n===2){const p=a[1]/2,q=a[2],d=p*p-q;return d>=0?[[-p+Math.sqrt(d),0],[-p-Math.sqrt(d),0]]:[[-p,Math.sqrt(-d)],[-p,-Math.sqrt(-d)]]}
+  let z=[];const R=1+Math.max(...a.slice(1).map(Math.abs));for(let i=0;i<n;i++){const ang=2*Math.PI*i/n+0.4;z.push([R*Math.cos(ang),R*Math.sin(ang)])}
+  const mul=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],div=(p,q)=>{const d=q[0]*q[0]+q[1]*q[1];return [(p[0]*q[0]+p[1]*q[1])/d,(p[1]*q[0]-p[0]*q[1])/d]};
+  for(let it=0;it<500;it++){let mv=0;for(let i=0;i<n;i++){let p=[1,0];for(let k=1;k<=n;k++)p=[p[0]*z[i][0]-p[1]*z[i][1]+a[k],p[0]*z[i][1]+p[1]*z[i][0]];
+      let q=[1,0];for(let j=0;j<n;j++)if(j!==i)q=mul(q,[z[i][0]-z[j][0],z[i][1]-z[j][1]]);const d=div(p,q);z[i]=[z[i][0]-d[0],z[i][1]-d[1]];mv=Math.max(mv,Math.hypot(d[0],d[1]))}
+    if(mv<1e-14)break}
+  return z.map(r=>[r[0],Math.abs(r[1])<1e-12*Math.max(1,Math.abs(r[0]))?0:r[1]]);
+}
+const eigs=A=>polyRoots(charPoly(A));
+
+// ---------------------------------------------------------------- jigsaw pendulum
+STORE_KEY='nc-jigsaw-v1';
+const G=9.81,SAW=0.07,MAXH=300000,MAXSTEPS=50000;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+field('l',{min:0,minOpen:true,on:()=>{syncD();paramChanged()}});
+field('m',{min:0,minOpen:true,on:()=>{syncD();paramChanged()}});
+field('a',{min:0,on:paramChanged});
+field('w',{min:0,on:paramChanged});
+field('b',{min:0,on:()=>{syncD();paramChanged()}});
+field('d',{min:0,on:()=>{setNum('b',num('d')*num('m')*num('l')**2);saveState();paramChanged()}});
+for(const id of ['x10','x20','x30'])field(id,{on:icChanged});
+field('rtol',{min:0,max:1,minOpen:true});field('atol',{min:0,minOpen:true});
+field('maxStep',{min:0});field('h',{min:0,minOpen:true,on:()=>{sim.carry=0}});
+field('speed',{min:0,max:100});field('tStop',{min:0,on:()=>status()});
+field('win',{min:0,on:drawAll});field('ppp',{min:2,max:1000});
+function syncD(){setNum('d',num('b')/(num('m')*num('l')**2));saveState()}
+loadState();syncD();
+const solverSel=$('#solver');
+function updSolver(){const fx=solverSel.value!=='dopri';for(const id of ['rtol','atol','maxStep'])FIELDS[id].el.disabled=fx;FIELDS.h.el.disabled=!fx;sim.carry=0;saveState();status()}
+solverSel.addEventListener('change',updSolver);
+
+// ---------- simulation state and history
+const sim={t:0,x:new Float64Array(3),carry:0,hLast:0,running:false,ach:NaN,msg:''};
+let HT=new Float64Array(20000),H1=new Float64Array(20000),H2=new Float64Array(20000),HP=new Float64Array(20000),HN=0;
+function push(t,x1,x2,yp){
+  if(HN>=MAXH){const keep=MAXH>>1;HT.copyWithin(0,HN-keep,HN);H1.copyWithin(0,HN-keep,HN);H2.copyWithin(0,HN-keep,HN);HP.copyWithin(0,HN-keep,HN);HN=keep}
+  if(HN>=HT.length){const grow=a=>{const b=new Float64Array(a.length*2);b.set(a);return b};HT=grow(HT);H1=grow(H1);H2=grow(H2);HP=grow(HP)}
+  HT[HN]=t;H1[HN]=x1;H2[HN]=x2;HP[HN]=yp;HN++;
+}
+function reset(){
+  sim.t=0;sim.x[0]=num('x10');sim.x[1]=num('x20');sim.x[2]=num('x30');sim.carry=0;sim.hLast=0;sim.ach=NaN;sim.msg='';HN=0;
+  push(0,sim.x[0],sim.x[1],-num('a')*Math.sin(sim.x[2]));drawAll();
+}
+// right-hand side
+function rhs(p){const A=p.a*p.w*p.w,il=1/p.l,d=p.d,w=p.w;
+  return (t,x,dx)=>{dx[0]=x[1];dx[1]=(G+A*Math.sin(x[2]))*il*Math.sin(x[0])-d*x[1];dx[2]=w}}
+function prm(){return {l:num('l'),a:num('a'),w:num('w'),d:num('d')}}
+const DP=dopriMake(3);
+function advance(dt){
+  const p=prm(),f=rhs(p),dtPlot=p.w>0?2*Math.PI/p.w/num('ppp'):0.01,x=sim.x,A=p.a*p.w*p.w,il=1/p.l,d=p.d,amp=p.a;
+  const meth=solverSel.value;let ok=true,capped=false;
+  if(meth==='dopri'){
+    const rtol=num('rtol'),atol=num('atol'),ms=num('maxStep');const hmax=Math.min(dtPlot,ms>0?ms:Infinity);
+    const tEnd=sim.t+dt;let hp=sim.hLast>0?sim.hLast:Math.min(hmax,1e-4),steps=0;
+    while(sim.t<tEnd-1e-13){
+      const hTry=Math.min(hp,hmax,tEnd-sim.t),en=DP.step(f,sim.t,x,hTry,rtol,atol);
+      if(!isFinite(en)){ok=false;sim.msg='The numerical solution diverged. Press Reset.';break}
+      const hn=newH(hTry,en);
+      if(en<=1){sim.t+=hTry;x.set(DP.y5);push(sim.t,x[0],x[1],-amp*Math.sin(x[2]));hp=hTry<hp?Math.max(hp,hn):hn}
+      else hp=hn;
+      if(hp<1e-13*Math.max(1,sim.t)){ok=false;sim.msg='Step size too small: the solver stopped.';break}
+      if(++steps>MAXSTEPS){capped=true;break}
+    }
+    sim.hLast=hp;
+  }else{
+    const hs=num('h');let total=sim.carry+dt,nst=Math.floor(total/hs+1e-9);
+    if(nst>MAXSTEPS){nst=MAXSTEPS;total=nst*hs;capped=true}
+    sim.carry=Math.max(0,total-nst*hs);const kRec=Math.max(1,Math.floor(dtPlot/hs)),hw=hs*p.w,t0=sim.t;
+    let x1=x[0],x2=x[1],x3=x[2];
+    for(let k=1;k<=nst;k++){
+      if(meth==='euler'){const d2=(G+A*Math.sin(x3))*il*Math.sin(x1)-d*x2;x1+=hs*x2;x2+=hs*d2;x3+=hw}
+      else if(meth==='heun'){const b1=(G+A*Math.sin(x3))*il*Math.sin(x1)-d*x2,p1=x1+hs*x2,p2=x2+hs*b1,p3=x3+hw,b2=(G+A*Math.sin(p3))*il*Math.sin(p1)-d*p2;x1+=0.5*hs*(x2+p2);x2+=0.5*hs*(b1+b2);x3=p3}
+      else if(meth==='rk4'){const h2=hs/2,a1=x2,b1=(G+A*Math.sin(x3))*il*Math.sin(x1)-d*a1,a2=x2+h2*b1,b2=(G+A*Math.sin(x3+hw/2))*il*Math.sin(x1+h2*a1)-d*a2,
+        a3=x2+h2*b2,b3=(G+A*Math.sin(x3+hw/2))*il*Math.sin(x1+h2*a2)-d*a3,a4=x2+hs*b3,b4=(G+A*Math.sin(x3+hw))*il*Math.sin(x1+hs*a3)-d*a4;
+        x1+=hs/6*(a1+2*a2+2*a3+a4);x2+=hs/6*(b1+2*b2+2*b3+b4);x3+=hw}
+      else{x2+=hs*((G+A*Math.sin(x3))*il*Math.sin(x1)-d*x2);x1+=hs*x2;x3+=hw}
+      if(k%kRec===0||k===nst)push(t0+k*hs,x1,x2,-amp*Math.sin(x3));
+    }
+    x[0]=x1;x[1]=x2;x[2]=x3;sim.t=t0+nst*hs;
+    if(!isFinite(x1)||!isFinite(x2)){ok=false;sim.msg='The numerical solution diverged (step size too large?). Press Reset.'}
+  }
+  if(capped&&ok)sim.msg=`More than ${MAXSTEPS} steps per frame: the simulation runs slower than requested.`;
+  else if(ok&&sim.msg.startsWith('More than'))sim.msg='';
+  return ok;
+}
+
+// ---------- linearization of the period map at the upright position (Example 5.6)
+let lin={txt:'',cls:''};
+// fundamental matrix of  z' = [0 1; (g + a w^2 sin(wt+ph))/l, -d] z  over one period (RK4); [Phi11 Phi12 Phi21 Phi22]
+function monodromy(p,ph,N=4000){
+  const T=2*Math.PI/p.w,h=T/N,A=p.a*p.w*p.w,il=1/p.l;
+  const F=(t,Z)=>{const q=(G+A*Math.sin(p.w*t+ph))*il;return [Z[2],Z[3],q*Z[0]-p.d*Z[2],q*Z[1]-p.d*Z[3]]};
+  let Z=[1,0,0,1],t=0;
+  for(let k=0;k<N;k++){const k1=F(t,Z),k2=F(t+h/2,Z.map((z,i)=>z+h/2*k1[i])),k3=F(t+h/2,Z.map((z,i)=>z+h/2*k2[i])),k4=F(t+h,Z.map((z,i)=>z+h*k3[i]));
+    Z=Z.map((z,i)=>z+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));t+=h}
+  return Z;
+}
+function linearization(){
+  const p=prm();
+  if(!(p.w>0&&p.a>0)){lin={txt:'Upright position: no vibration, unstable (an inverted pendulum).',cls:'msg'};return}
+  const Z=monodromy(p,num('x30'));
+  const tr=Z[0]+Z[3],det=Z[0]*Z[3]-Z[1]*Z[2],disc=tr*tr/4-det,thr=Math.sqrt(2*G*p.l)/p.a;
+  const est=`averaging estimate of the threshold: ω > √(2gl)/a = ${fmt(thr,4)} rad/s`;
+  if(disc<0){const r=Math.sqrt(det),im=Math.sqrt(-disc);
+    if(Math.abs(r-1)<1e-7)lin={txt:`Upright position: multipliers ${fmt(tr/2,4)} ± ${fmt(im,3)}i on the unit circle: the linearization is inconclusive (${est}).`,cls:''};
+    else lin={txt:`Upright position: multipliers ${fmt(tr/2,4)} ± ${fmt(im,3)}i, |λ| = ${fmt(r,5)} ${r<1?'< 1: asymptotically stable':'> 1: unstable'} (${est}).`,cls:r<1?'ok':'msg'}}
+  else{const l1=tr/2+Math.sqrt(disc),l2=tr/2-Math.sqrt(disc),mx=Math.max(Math.abs(l1),Math.abs(l2));
+    lin={txt:`Upright position: real multipliers ${fmt(l1,4)} and ${fmt(l2,4)}: ${mx>1+1e-7?'unstable':mx<1-1e-7?'asymptotically stable':'inconclusive'} (${est}).`,cls:mx>1+1e-7?'msg':mx<1-1e-7?'ok':''}}
+}
+
+// ---------- drawing: the upside-down jigsaw (drawing units, y downwards from the shoe)
+function rounded(V,r,nArc=8){const out=[],K=V.length;
+  for(let i=0;i<K;i++){const Vi=V[i],Vp=V[(i-1+K)%K],Vn=V[(i+1)%K],d1=[Vp[0]-Vi[0],Vp[1]-Vi[1]],d2=[Vn[0]-Vi[0],Vn[1]-Vi[1]],L1=Math.hypot(...d1),L2=Math.hypot(...d2),rr=Math.min(r,L1/2,L2/2);
+    const A=[Vi[0]+rr*d1[0]/L1,Vi[1]+rr*d1[1]/L1],B=[Vi[0]+rr*d2[0]/L2,Vi[1]+rr*d2[1]/L2];
+    for(let k=0;k<nArc;k++){const s=k/(nArc-1);out.push([(1-s)**2*A[0]+2*(1-s)*s*Vi[0]+s*s*B[0],(1-s)**2*A[1]+2*(1-s)*s*Vi[1]+s*s*B[1]])}}
+  return out}
+function bez(C,n=30){const o=[];for(let k=0;k<n;k++){const s=k/(n-1);o.push([0,1].map(j=>(1-s)**3*C[0][j]+3*(1-s)**2*s*C[1][j]+3*(1-s)*s*s*C[2][j]+s**3*C[3][j]))}return o}
+const SHAPES=[
+  {P:rounded([[-0.2,0.12],[-0.2,0.6],[0.2,0.92],[2.42,0.92],[2.42,0.12]],0.21),f:'steel2'},
+  {P:rounded([[0.5,0.92],[0.75,1.6],[2.02,1.6],[2.12,0.92]],0.18),f:'steel2'},
+  {P:rounded([[0.95,1.04],[1.12,1.4],[1.92,1.4],[2.04,1.04]],0.10),f:'bg'},
+  {P:rounded([[1.2,1.4],[1.2,1.2],[1.33,1.2],[1.37,1.4]],0.035),f:'steel'},
+  {P:rounded([[2.17,1.16],[2.47,1.19],[2.47,1.31],[2.12,1.34]],0.035),f:'steel'},
+  {P:rounded([[-0.35,0],[2.45,0],[2.45,0.12],[-0.35,0.12]],0.035),f:'steel'}];
+const CORD=bez([[2.45,1.25],[2.7,1.25],[2.8,1.42],[2.86,1.62]]);
+function drawAnim(){
+  const cv=$('#anim'),{c,W,H}=fit(cv),p=prm(),x=sim.x,l=p.l,a=p.a;c.clearRect(0,0,W,H);
+  const xMin=Math.min(-1.15*l,-0.35*SAW)-0.01,xMax=Math.max(1.15*l,2.9*SAW)+0.01,yMin=-a-Math.max(1.15*l,1.7*SAW)-0.01,yMax=a+1.15*l+0.01;
+  const pad=14,s=Math.min((W-2*pad)/(xMax-xMin),(H-2*pad-22)/(yMax-yMin)),ox=(W-s*(xMax+xMin))/2,oy=22+(H-22+s*(yMax+yMin))/2;
+  const X=v=>ox+s*v,Y=v=>oy-s*v,sy=v=>-SAW*v-a;   // drawing units -> world y (mirrored, shoe at -a)
+  // plunger
+  const yPiv=-a*Math.sin(x[2]),yBot=-a-0.4*SAW,pw=0.05*SAW;
+  c.fillStyle=COL.steel;c.strokeStyle=COL.ink;c.lineWidth=1;c.fillRect(X(-pw),Y(yPiv),X(pw)-X(-pw),Y(yBot)-Y(yPiv));c.strokeRect(X(-pw),Y(yPiv),X(pw)-X(-pw),Y(yBot)-Y(yPiv));
+  // cord, saw body, vents
+  c.strokeStyle=COL.mute;c.lineWidth=2.4;c.beginPath();CORD.forEach((q,i)=>{const px=X(SAW*q[0]),py=Y(sy(q[1]));i?c.lineTo(px,py):c.moveTo(px,py)});c.stroke();
+  for(const sh of SHAPES){c.beginPath();sh.P.forEach((q,i)=>{const px=X(SAW*q[0]),py=Y(sy(q[1]));i?c.lineTo(px,py):c.moveTo(px,py)});c.closePath();c.fillStyle=COL[sh.f];c.fill();c.strokeStyle=COL.ink;c.lineWidth=1.2;c.stroke()}
+  c.strokeStyle=COL.ink;c.lineWidth=0.9;c.beginPath();for(const xv of [1.72,1.86,2.0,2.14]){c.moveTo(X(SAW*xv),Y(sy(0.32)));c.lineTo(X(SAW*xv),Y(sy(0.7)))}c.stroke();
+  // upright reference
+  c.setLineDash([5,5]);c.strokeStyle=COL.mute;c.lineWidth=1;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(0),Y(a+1.1*l));c.stroke();c.setLineDash([]);
+  if(isFinite(x[0])){
+    const xm=l*Math.sin(x[0]),ym=yPiv+l*Math.cos(x[0]),rm=l*clamp(0.07*Math.cbrt(num('m')/0.1),0.03,0.14);
+    c.strokeStyle=COL.ink;c.lineWidth=Math.max(2.5,s*0.006);c.lineCap='round';c.beginPath();c.moveTo(X(0),Y(yPiv));c.lineTo(X(xm),Y(ym));c.stroke();c.lineCap='butt';
+    c.beginPath();c.arc(X(xm),Y(ym),s*rm,0,2*Math.PI);c.fillStyle=COL.blue;c.fill();c.strokeStyle=COL.ink;c.lineWidth=1.5;c.stroke();
+    c.beginPath();c.arc(X(0),Y(yPiv),4,0,2*Math.PI);c.fillStyle=COL.bg;c.fill();c.lineWidth=1.2;c.stroke();
+  }
+  c.fillStyle=COL.ink;c.font=`600 15px ${FONT}`;c.textAlign='left';c.textBaseline='top';c.fillText(`t = ${sim.t.toFixed(3)} s`,12,10);
+}
+function drawPlots(){
+  const W=num('win'),tNow=HN?HT[HN-1]:0;let i0=0,xl;
+  if(W>0){let lo=0,hi=HN-1;while(lo<hi){const m=(lo+hi)>>1;if(HT[m]<tNow-W)lo=m+1;else hi=m}i0=lo;xl=[Math.max(0,tNow-W),Math.max(W,tNow)]}
+  else xl=[0,Math.max(tNow,1e-3)];
+  const defs=[['p1',H1,'Angle x₁(t)','rad'],['p2',H2,'Angular velocity x₂(t)','rad/s'],['p3',HP,'Pivot position y_p(t) = −a sin x₃(t)','m']];
+  for(const [id,Y,title,unit] of defs){const r=rangeOf([Y],i0,HN);
+    plot($('#'+id),{title,xlabel:'t [s]',ylabel:unit,xlim:xl,ylim:limits(r[0],r[1]),series:[{x:HT,y:Y,i0,n:HN,sorted:true,color:COL.blue,width:1.6}]})}
+}
+function status(){
+  const x=sim.x,meth=solverSel.value,names={dopri:'Dormand–Prince 5(4)',euler:'Euler',heun:'Heun',rk4:'RK4',symp:'symplectic Euler'};
+  const sv=meth==='dopri'?`${names[meth]}, rtol ${fmt(num('rtol'),2)}, atol ${fmt(num('atol'),2)}`:`${names[meth]}, h = ${fmt(num('h'),3)} s`;
+  const sp=sim.running&&isFinite(sim.ach)?`speed ${fmt(num('speed'),3)} (achieved ${fmt(sim.ach,3)})`:`speed ${fmt(num('speed'),3)}`;
+  const lines=[`t = ${sim.t.toFixed(4)} s · ${sim.running?'running':'stopped'}`,
+    `x₁ = ${x[0].toFixed(4)} rad · x₂ = ${x[1].toFixed(4)} rad/s · x₃ = ${x[2].toFixed(4)} rad`,`${sv} · ${sp}`];
+  const st=$('#status');st.innerHTML='';
+  for(const t of lines){const e=document.createElement('p');e.textContent=t;st.appendChild(e)}
+  const e=document.createElement('p');e.textContent=lin.txt;if(lin.cls)e.className=lin.cls;st.appendChild(e);
+  for(const t of [sim.msg,sayText])if(t){const m=document.createElement('p');m.className='msg';m.textContent=t;st.appendChild(m)}
+}
+sayHook=status;
+function drawAll(){drawAnim();drawPlots();status()}
+redrawHooks.push(drawAll);
+const ro=new ResizeObserver(()=>{drawAnim();drawPlots()});ro.observe($('#anim'));for(const id of ['p1','p2','p3'])ro.observe($('#'+id));
+
+// ---------- loop and controls
+let last=0,spT=0,spSim=0;
+function frame(ts){
+  if(!sim.running)return;
+  const dtR=Math.min(0.1,last?(ts-last)/1000:1/60);last=ts;
+  const tStop=num('tStop')>0?num('tStop'):Infinity;let dt=Math.min(num('speed')*dtR,tStop-sim.t);
+  if(dt>1e-9&&!advance(dt))stop();
+  spT+=dtR;spSim+=dt>0?dt:0;if(spT>0.5){sim.ach=spSim/spT;spT=0;spSim=0}
+  if(sim.t>=tStop-1e-12){stop();sim.msg='Stop time reached.'}
+  drawAll();if(sim.running)requestAnimationFrame(frame);
+}
+function start(){if(sim.running)return;const tStop=num('tStop');if(tStop>0&&sim.t>=tStop-1e-12){sim.msg='Stop time reached: increase it or press Reset.';status();return}
+  if(!sim.x.every(isFinite)){sim.msg='The solution has diverged: press Reset.';status();return}
+  sim.running=true;sim.msg='';last=0;spT=spSim=0;$('#run').textContent='Stop';requestAnimationFrame(frame)}
+function stop(){sim.running=false;$('#run').textContent='Start';status()}
+$('#run').addEventListener('click',()=>sim.running?stop():start());
+$('#reset').addEventListener('click',()=>{stop();reset()});
+$('#export').addEventListener('click',()=>{const rows=[];for(let i=0;i<HN;i++)rows.push(`${+HT[i].toPrecision(10)},${+H1[i].toPrecision(10)},${+H2[i].toPrecision(10)}`);
+  exportText('jigsaw_x1_x2.csv','t,x1,x2\n'+rows.join('\n')+'\n',HN)});
+function paramChanged(){linearization();if(!sim.running){if(sim.t===0&&HN===1){HP[0]=-num('a')*Math.sin(sim.x[2])}drawAll()}}
+function icChanged(){if(!sim.running&&sim.t===0){linearization();reset()}else{sim.msg='The new initial conditions are used after Reset.';status()}}
+const PRESETS={
+  ex180:{v:{l:0.17,m:0.1,a:0.01,w:180,b:0,x10:-0.05,x20:0,x30:0,speed:0.2,win:5},solver:'dopri',hint:'Real multipliers 1.047 and 0.955: unstable. The pendulum leaves the top and falls over.'},
+  ex200:{v:{l:0.17,m:0.1,a:0.01,w:200,b:0,x10:-0.05,x20:0,x30:0,speed:0.2,win:5},solver:'dopri',hint:'Multipliers on the unit circle: the linearization is inconclusive. The pendulum stays close to the top without converging.'},
+  damped:{v:{l:0.17,m:0.1,a:0.01,w:200,b:0.5*0.1*0.17**2,x10:-0.05,x20:0,x30:0,speed:2,win:20},solver:'dopri',hint:'d = 0.5 1/s: |λ| = e^(−dπ/ω) < 1, asymptotically stable. Small oscillations decay like e^(−dt/2).'},
+  euler:{v:{l:0.17,m:0.1,a:0.01,w:200,b:0,x10:-0.05,x20:0,x30:0,h:3e-3,speed:0.2,win:5},solver:'euler',hint:'The explicit Euler method adds energy: the simulated pendulum falls over, although the true one stays up.'},
+  rk4:{v:{l:0.17,m:0.1,a:0.01,w:200,b:0,x10:-0.05,x20:0,x30:0,h:3e-3,speed:0.2,win:5},solver:'rk4',hint:'With the same step size, RK4 keeps the pendulum upright.'}};
+$('#preset').addEventListener('change',e=>{const P=PRESETS[e.target.value];if(!P)return;stop();
+  for(const k in P.v)setNum(k,P.v[k]);solverSel.value=P.solver;syncD();updSolver();$('#presetHint').textContent=P.hint;saveState();linearization();reset();start()});
+document.addEventListener('keydown',e=>{if(e.key===' '&&!['INPUT','SELECT','BUTTON','SUMMARY'].includes(document.activeElement.tagName)){e.preventDefault();sim.running?stop():start()}});
+updSolver();linearization();reset();
+if(!reduced)start();else{sim.msg='Press Start to run the simulation.';status()}
+
+// ---------- self-test (for checking the numerics; not used by the page)
+window.ncSelfTest=()=>{
+  const out=[];const p={l:0.17,a:0.01,w:180,d:0};
+  const Z=monodromy(p,0);out.push(['Jacobian of the period map (w = 180)',Z.map(v=>+v.toFixed(4))]);
+  const ok1=Math.abs(Z[0]-1.372)<2e-3&&Math.abs(Z[1]-0.035)<2e-3&&Math.abs(Z[2]+3.860)<2e-3&&Math.abs(Z[3]-0.630)<2e-3;
+  // DOPRI vs. fine RK4 over 0.2 s
+  const f=rhs(p),x=new Float64Array([0.05,0,0]);let t=0,hp=1e-4;
+  while(t<0.2-1e-14){const ht=Math.min(hp,0.2-t),en=DP.step(f,t,x,ht,1e-11,1e-13),hn=newH(ht,en);if(en<=1){t+=ht;x.set(DP.y5);hp=ht<hp?Math.max(hp,hn):hn}else hp=hn}
+  let y=[0.05,0,0];const hs=1e-5,A=p.a*p.w*p.w,il=1/p.l,fx=(v)=>[v[1],(G+A*Math.sin(v[2]))*il*Math.sin(v[0]),p.w];
+  for(let k=0;k<20000;k++){const k1=fx(y),k2=fx(y.map((v,i)=>v+hs/2*k1[i])),k3=fx(y.map((v,i)=>v+hs/2*k2[i])),k4=fx(y.map((v,i)=>v+hs*k3[i]));y=y.map((v,i)=>v+hs/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]))}
+  const e2=Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);out.push(['DOPRI vs RK4 (h = 1e-5) at t = 0.2',e2]);
+  // damping: |lambda| = exp(-d pi / w)
+  const Zd=monodromy({l:0.17,a:0.01,w:200,d:0.5},0),det=Zd[0]*Zd[3]-Zd[1]*Zd[2],tr=Zd[0]+Zd[3];
+  const r=tr*tr/4<det?Math.sqrt(det):NaN;out.push(['|lambda| with d = 0.5, w = 200',r,Math.exp(-0.5*Math.PI/200)]);
+  const ok3=Math.abs(r-Math.exp(-0.5*Math.PI/200))<1e-6;
+  out.push(['passed',ok1&&e2<1e-8&&ok3]);return out;
+};
+
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sliding mode control of a pendulum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f8,#171b23);--line:light-dark(#d9dde5,#2c3342);
+--ink:light-dark(#1b1e25,#e7e9ef);--mute:light-dark(#5a6170,#9ca4b3);--grid:light-dark(#e8ebf0,#222836);
+--blue:light-dark(#1e4696,#8aabf2);--purple:light-dark(#80288c,#d39ad9);--green:light-dark(#147846,#66cf97);
+--accent:light-dark(#c4471b,#ff8f55);--red:light-dark(#c42121,#ff6d6d);--soft:light-dark(#eef2fa,#1a2232);
+--steel:light-dark(#c9ccd2,#4a505c);--steel2:light-dark(#e2e4e8,#353a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding:18px max(3vw,14px) 14px;border-bottom:1px solid var(--line)}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;margin:0;text-wrap:balance}
+h1 small{display:block;font:400 16px/1.4 "Source Sans 3",system-ui,sans-serif;color:var(--mute);margin-top:6px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+button,select,input{font:inherit;color:var(--ink)}
+button{font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+main{display:grid;gap:18px;padding:16px max(3vw,14px) 32px;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:0 auto}
+.stage{order:1}.ctrl{order:2}.traces{order:3}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage{order:1}.traces{order:2}.ctrl{order:3;grid-column:1/-1;columns:2 300px;column-gap:18px}}
+@media(min-width:1180px){main{grid-template-columns:292px minmax(0,1fr) minmax(0,1.08fr)}.ctrl{order:0;grid-column:auto;columns:auto}.stage{order:1}.traces{order:2}}
+.ctrl fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 12px 10px;break-inside:avoid;background:var(--panel)}
+.ctrl legend{font-weight:700;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;align-items:center;gap:8px;padding:3px 0}
+.row label{font-size:15px;line-height:1.25}
+.row input,.ctrl select{width:100%;min-height:44px;font-size:16px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-variant-numeric:tabular-nums}
+.ctrl select{margin:4px 0}
+.row input.bad{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 35%,transparent)}
+.row input:disabled{opacity:.45}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px}
+.ctrl button{width:100%;margin:6px 0 2px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.fig{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.status{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);font-size:15px;font-variant-numeric:tabular-nums;line-height:1.45}
+.status p{margin:0}
+.status .msg{color:var(--accent);font-weight:600}
+.status .ok{color:var(--green);font-weight:600}
+.traces{display:grid;gap:12px;align-content:start}
+.k{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+details.about{max-width:1600px;margin:0 auto 28px;padding:12px max(3vw,14px) 0}
+details.about summary{border-top:1px solid var(--line)}
+details.about summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.about div{max-width:78ch;font-size:16px}
+details.about code{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* shared extras of the second set of demos: segmented controls, tabs, text inputs, legends, button rows */
+.seg,.tabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.tabs{display:flex;margin:6px 0 8px}
+.seg label,.tabs label{position:relative;display:flex;flex:1}
+.seg input,.tabs input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span,.tabs span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs span{padding:0 8px;font-size:15px}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.tabs input:checked+span{background:var(--blue);color:var(--bg)}
+.seg input:focus-visible+span,.tabs input:focus-visible+span{outline:3px solid var(--purple);outline-offset:-3px}
+.tl{display:block;font-size:14px;color:var(--mute);margin:6px 0 2px}
+.tx{width:100%;min-height:44px;font:15px/1.35 "Source Sans 3",system-ui,sans-serif;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.tx.bad{border-color:var(--red)}
+.leg{list-style:none;padding:0;margin:8px 2px 0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}
+.leg i{display:inline-block;width:20px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.leg i.dash{border-top-style:dashed}
+.leg i.dot{width:10px;height:10px;border:0;border-radius:50%}
+.btns{display:flex;gap:8px}.btns button{flex:1;width:auto;margin:6px 0 2px}
+.mode[hidden]{display:none}
+.status .verdict{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}
+.status .yes{color:var(--green);font-weight:600}.status .no{color:var(--red);font-weight:600}.status .na{color:var(--mute)}
+.ctrl .row[hidden],.ctrl [hidden]{display:none}
+
+/* VOICE: a lab demonstration from the course, calm and exact.
+   IDEA: the pendulum on the lecture bench, held at its setpoint by a switching motor that you can provoke with a kick.
+   PICTURE: the pendulum with its motor torque drawn as an arc at the pivot, the phase plane with the sliding line beside it.
+   COLOUR and TYPE: white paper; states in the notes' blue, control in purple, the sliding line green, kicks and disturbances orange; Source Serif 4 titles, Source Sans 3 text.
+   LAYOUT: settings rail, picture with kick buttons, phase plane and traces; on phones picture, settings, traces. */
+.anim{height:clamp(300px,50vh,540px);cursor:crosshair}
+.phase{height:clamp(240px,34vh,360px)}
+.trace{height:clamp(150px,19vh,200px)}
+.kicks{margin-top:10px}.kicks button{font-size:17px}
+.stage .hint{margin:6px 2px 0}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Sliding mode control<small>A pendulum is driven onto the line σ = λe + ė = 0, e = θ − θ<sub>d</sub>, by a switching or adaptive controller and then slides along it to the setpoint or the moving reference. Kick it and watch it come back. Chapter 8 of the lecture notes <i>Nonlinear Control</i>.</small></h1>
+  <div class="actions"><button id="run" class="primary">Start</button><button id="reset">Reset</button><button id="export">Export CSV</button></div>
+</header>
+<main>
+  <section class="ctrl" aria-label="Settings">
+    <fieldset><legend>Example</legend>
+      <select id="preset" aria-label="Example">
+        <option value="">Choose an example …</option>
+        <option value="ex81">Ex. 8.1: swing-up, model-based control</option>
+        <option value="ex84">Ex. 8.4: to the top with bounds on a, d (c known)</option>
+        <option value="top">Balancing at the top: kick it!</option>
+        <option value="sampled">Chattering: control sampled every 10 ms</option>
+        <option value="layer">Boundary layer Φ = 0.2: smooth control</option>
+        <option value="lag">Chattering from an actuator lag</option>
+        <option value="dist">Constant disturbance torque</option>
+        <option value="tvbl">Sec. 8.4.5: tracking with a time-varying boundary layer</option>
+        <option value="gunc">Sec. 8.4.6: uncertain input gain c</option>
+        <option value="adapt">Sec. 8.5: adaptive control at the top</option>
+        <option value="adaptPE">Sec. 8.5.1: persistent excitation, estimates converge</option>
+        <option value="adaptDist">Sec. 8.5.2: disturbance and dead zone</option>
+      </select>
+      <p class="hint" id="presetHint">Examples set the parameters and restart the simulation.</p>
+    </fieldset>
+    <fieldset><legend>Pendulum: θ̈ = −a sin θ − d θ̇ + c (u + w)</legend>
+      <div class="row"><label for="a"><span class="k">a</span> = <span class="k">g</span>/<span class="k">l</span> [1/s²]</label><input id="a" value="10"></div>
+      <div class="row"><label for="d"><span class="k">d</span> (friction) [1/s]</label><input id="d" value="0.4"></div>
+      <div class="row"><label for="c"><span class="k">c</span> (input gain)</label><input id="c" value="1.6"></div>
+      <p class="hint">θ = 0: hanging, θ = π: upright. The model-based controller uses its own model â, d̂, ĉ; the robust controller knows only bounds on a and d (and on c, if c is uncertain); the adaptive controller knows c and estimates a and d.</p>
+    </fieldset>
+    <fieldset><legend>Controller</legend>
+      <select id="ctype" aria-label="Controller">
+        <option value="model">Model-based sliding mode (Ex. 8.1)</option>
+        <option value="robust">Robust sliding mode, bounds on a, d (Ex. 8.4)</option>
+        <option value="adaptive">Adaptive sliding control (Sec. 8.5)</option>
+        <option value="pd">PD control (for comparison)</option>
+      </select>
+      <div class="row"><label for="thd">Setpoint <span class="k">θ</span><sub>d</sub> [rad]</label><input id="thd" value="3.14159"></div>
+      <div class="row"><label for="amp">Reference + <span class="k">A</span> sin(Ω<span class="k">t</span>): <span class="k">A</span> [rad]</label><input id="amp" value="0"></div>
+      <div class="row"><label for="omr">Ω [rad/s]</label><input id="omr" value="2"></div>
+      <div class="row" data-c="model robust adaptive"><label for="lam"><span class="k">λ</span> (slope of the line) [1/s]</label><input id="lam" value="2"></div>
+      <div class="row" data-c="model robust adaptive"><label for="phi">Boundary layer <span class="k">Φ</span> (0 = sign)</label><input id="phi" value="0.05"></div>
+      <div class="row" data-c="model robust"><label for="mu"><span class="k">μ</span> (reaching rate)</label><input id="mu" value="2"></div>
+      <div class="row" data-c="model"><label for="ah">Model <span class="k">â</span> [1/s²]</label><input id="ah" value="10"></div>
+      <div class="row" data-c="model"><label for="dh">Model <span class="k">d̂</span> [1/s]</label><input id="dh" value="0.4"></div>
+      <div class="row" data-c="model"><label for="ch">Model <span class="k">ĉ</span></label><input id="ch" value="1.6"></div>
+      <div class="row" data-c="robust"><label for="amax">Bound <span class="k">a</span><sub>max</sub> [1/s²]</label><input id="amax" value="15"></div>
+      <div class="row" data-c="robust"><label for="dmax">Bound <span class="k">d</span><sub>max</sub> [1/s]</label><input id="dmax" value="1"></div>
+      <label class="check" data-c="robust"><input type="checkbox" id="tvbl"> Time-varying boundary layer, Φ̇ + λΦ = k(x<sub>d</sub>) (Sec. 8.4.5)</label>
+      <label class="check" data-c="robust"><input type="checkbox" id="cunk"> <span><span class="k">c</span> uncertain: only <span class="k">c</span><sub>min</sub> ≤ <span class="k">c</span> ≤ <span class="k">c</span><sub>max</sub> known (Sec. 8.4.6)</span></label>
+      <div class="row" data-c="robust" data-if="cunk"><label for="cmin">Bound <span class="k">c</span><sub>min</sub></label><input id="cmin" value="1"></div>
+      <div class="row" data-c="robust" data-if="cunk"><label for="cmax">Bound <span class="k">c</span><sub>max</sub></label><input id="cmax" value="4"></div>
+      <div class="row" data-c="adaptive"><label for="kad"><span class="k">k</span> (gain on σ) [1/s]</label><input id="kad" value="5"></div>
+      <div class="row" data-c="adaptive"><label for="gama">Adaptation gain γ<sub>a</sub></label><input id="gama" value="20"></div>
+      <div class="row" data-c="adaptive"><label for="gamd">Adaptation gain γ<sub>d</sub></label><input id="gamd" value="10"></div>
+      <div class="row" data-c="adaptive"><label for="ah0">Estimate <span class="k">â</span>(0) [1/s²]</label><input id="ah0" value="5"></div>
+      <div class="row" data-c="adaptive"><label for="dh0">Estimate <span class="k">d̂</span>(0) [1/s]</label><input id="dh0" value="0"></div>
+      <label class="check" data-c="adaptive"><input type="checkbox" id="dz"> <span>Robust: −k sat(σ/Φ), adaptation stops for |σ| ≤ Φ (Sec. 8.5.2)</span></label>
+      <div class="row" data-c="pd"><label for="kp"><span class="k">k</span><sub>p</sub></label><input id="kp" value="40"></div>
+      <div class="row" data-c="pd"><label for="kd"><span class="k">k</span><sub>d</sub></label><input id="kd" value="10"></div>
+      <p class="hint" id="lawHint"></p>
+    </fieldset>
+    <fieldset><legend>Implementation</legend>
+      <div class="row"><label for="Ts">Sampling period <span class="k">T</span><sub>s</sub> [s] (0 = every step)</label><input id="Ts" value="0"></div>
+      <div class="row"><label for="tau">Actuator lag <span class="k">τ</span> [s] (0 = none)</label><input id="tau" value="0"></div>
+      <div class="row"><label for="umax">Control limit |<span class="k">u</span>| ≤ (Inf = none)</label><input id="umax" value="Inf"></div>
+    </fieldset>
+    <fieldset><legend>Disturbances</legend>
+      <div class="row"><label for="kick">Kick: jump of θ̇ [rad/s]</label><input id="kick" value="2"></div>
+      <div class="row"><label for="w0">Torque <span class="k">w</span>₀ (constant)</label><input id="w0" value="0"></div>
+      <div class="row"><label for="w1">Torque <span class="k">w</span>₁ (amplitude of sin)</label><input id="w1" value="0"></div>
+      <div class="row"><label for="wf">Frequency <span class="k">ω</span><sub>w</sub> of the sine [rad/s]</label><input id="wf" value="3"></div>
+      <p class="hint"><span class="k">w</span>(<span class="k">t</span>) = <span class="k">w</span>₀ + <span class="k">w</span>₁ sin(<span class="k">ω</span><sub>w</sub><span class="k">t</span>) acts like the control input.</p>
+    </fieldset>
+    <fieldset><legend>Initial conditions</legend>
+      <div class="row"><label for="th0"><span class="k">θ</span>(0) [rad]</label><input id="th0" value="2.5"></div>
+      <div class="row"><label for="om0"><span class="k">θ̇</span>(0) [rad/s]</label><input id="om0" value="0"></div>
+    </fieldset>
+    <fieldset><legend>Simulation and graphs</legend>
+      <div class="row"><label for="h">Step size <span class="k">h</span> (RK4) [s]</label><input id="h" value="0.001"></div>
+      <div class="row"><label for="speed">Speed [sim. s per s]</label><input id="speed" value="1"></div>
+      <div class="row"><label for="tStop">Stop time [s] (0 = none)</label><input id="tStop" value="0"></div>
+      <div class="row"><label for="win">Plot window [s] (0 = all)</label><input id="win" value="8"></div>
+    </fieldset>
+  </section>
+  <section class="stage" aria-label="Animation">
+    <div class="fig anim"><canvas id="anim" aria-label="Animated pendulum; click next to the bob to kick it"></canvas></div>
+    <div class="btns kicks"><button id="kickL" aria-label="Kick the pendulum to the left">◀ Kick</button><button id="kickR" aria-label="Kick the pendulum to the right">Kick ▶</button></div>
+    <p class="hint">Click next to the bob to kick it away from the click, or use the buttons or the ← → keys. Space starts and stops.</p>
+    <div class="status" id="status" aria-live="off"></div>
+  </section>
+  <section class="traces" aria-label="Graphs">
+    <div class="fig phase"><canvas id="pp" aria-label="Phase plane with the sliding line"></canvas></div>
+    <div class="fig trace"><canvas id="p1" aria-label="Angle over time"></canvas></div>
+    <div class="fig trace"><canvas id="p2" aria-label="Sliding variable over time"></canvas></div>
+    <div class="fig trace"><canvas id="p3" aria-label="Control input over time"></canvas></div>
+    <div class="fig trace" id="estFig" hidden><canvas id="p4" aria-label="Parameter estimates over time"></canvas></div>
+  </section>
+</main>
+<details class="about"><summary>About the model and the app</summary><div>
+  <p>The pendulum <code>θ̈</code> = −<code>a</code> sin <code>θ</code> − <code>d θ̇</code> + <code>c</code> (<code>u</code> + <code>w</code>) is written as in Example 8.4 with <code>a</code> = <code>g</code>/<code>l</code>; Example 8.1 is the case <code>a</code> = <code>d</code> = <code>c</code> = 1. The desired angle is <code>θ</code><sub>d</sub>(<code>t</code>) = setpoint + <code>A</code> sin(Ω<code>t</code>). The error <code>e</code> = <code>θ</code> − <code>θ</code><sub>d</sub> is taken modulo 2π, so that the controller always aims at the nearest setpoint, and <code>σ</code> = <code>λe</code> + <code>ė</code>. On the line <code>σ</code> = 0, <code>e</code> decays like e<sup>−<code>λt</code></sup>, whatever the parameters are.</p>
+  <p><b>Model-based</b> (Example 8.1): <code>u</code> = (−<code>μ</code> sgn <code>σ</code> − <code>λė</code> + <code>θ̈</code><sub>d</sub> + <code>â</code> sin <code>θ</code> + <code>d̂θ̇</code>)/<code>ĉ</code> cancels the model, so that <code>σ̇</code> = −<code>μ</code> sgn <code>σ</code> if the model is exact; the line is reached at <code>t</code> = |<code>σ</code>(0)|/<code>μ</code>. <b>Robust</b> (Example 8.4, Theorems 8.1 and 8.2): <code>u</code> = (−<code>k</code> sgn <code>σ</code> − <code>λė</code> + <code>θ̈</code><sub>d</sub>)/<code>ĉ</code> with <i>F̂</i> = 0. If <code>c</code> is known, <code>ĉ</code> = <code>c</code> and <code>k</code> = <code>a</code><sub>max</sub>|sin <code>θ</code>| + <code>d</code><sub>max</sub>|<code>θ̇</code>| + <code>μ</code>; if only <code>c</code><sub>min</sub> ≤ <code>c</code> ≤ <code>c</code><sub>max</sub> is known, <code>ĉ</code> = √(<code>c</code><sub>min</sub><code>c</code><sub>max</sub>), <code>β</code> = √(<code>c</code><sub>max</sub>/<code>c</code><sub>min</sub>), and <code>k</code> = <code>β</code>(<code>a</code><sub>max</sub>|sin <code>θ</code>| + <code>d</code><sub>max</sub>|<code>θ̇</code>| + <code>μ</code>) + (<code>β</code> − 1)|<code>λė</code> − <code>θ̈</code><sub>d</sub>|. The line is reached before <code>t</code> = |<code>σ</code>(0)|/<code>μ</code> as long as the true parameters respect the bounds (with a disturbance <code>w</code>, before |<code>σ</code>(0)|/(<code>μ</code> − <code>c</code>|<code>w</code>|<sub>max</sub>) if <code>c</code>|<code>w</code>| &lt; <code>μ</code>). With <code>Φ</code> &gt; 0, sgn <code>σ</code> is replaced by sat(<code>σ</code>/<code>Φ</code>) (Section 8.4.3): the control becomes continuous, and the error only converges to |<code>e</code>| ≤ <code>Φ</code>/<code>λ</code>. With the <b>time-varying boundary layer</b> (Section 8.4.5), <code>Φ</code> follows the balance condition <code>Φ̇</code> + <code>λΦ</code> = <code>k</code>(<code>x</code><sub>d</sub>, <code>t</code>) and the gain <code>k</code> is replaced by <code>k</code> − <code>Φ̇</code>.</p>
+  <p><b>Adaptive</b> (Section 8.5): with <code>F</code> = (−<code>θ̇</code>, −sin <code>θ</code>) and the estimates (<code>d̂</code>, <code>â</code>), <code>u</code> = (<code>θ̈</code><sub>d</sub> − <code>λė</code> + <code>d̂θ̇</code> + <code>â</code> sin <code>θ</code> − <code>kσ</code>)/<code>c</code> and the adaptation laws d<code>d̂</code>/d<code>t</code> = −<code>γ</code><sub>d</sub><code>σθ̇</code>, d<code>â</code>/d<code>t</code> = −<code>γ</code><sub>a</sub><code>σ</code> sin <code>θ</code> give <code>σ</code> → 0 (Theorem 8.3). The estimates converge only if the reference is persistently exciting (Section 8.5.1): at a setpoint at the top, <code>F</code>(<code>x</code><sub>d</sub>) = 0, and they stop wherever they are; with <code>A</code> &gt; 0 they converge to <code>a</code> and <code>d</code>. The robust variant (Section 8.5.2) uses −<code>k</code> sat(<code>σ</code>/<code>Φ</code>) and adapts with <code>σ</code><sub>Δ</sub> = <code>σ</code> − <code>Φ</code> sat(<code>σ</code>/<code>Φ</code>), so that the estimation stops inside the boundary layer.</p>
+  <p>The controller is evaluated at every integration step (<code>T</code><sub>s</sub> = 0) or every <code>T</code><sub>s</sub> seconds and held in between; the boundary layer and the estimates are integrated with the plant. Sampling and actuator lags make the state cross the line again and again: the control <b>chatters</b> (Fig. 8.5). The status line counts the crossings of <code>σ</code> = 0 per second. A kick changes <code>θ̇</code> instantly by the kick size (it pushes the bob along its circle). Export saves <code>t</code>, <code>θ</code>, <code>θ</code><sub>d</sub>, <code>θ̇</code>, <code>σ</code>, <code>u</code>, the actuator output, <code>Φ</code> and the estimates.</p>
+</div></details>
+
+<script>
+{
+// ---------------------------------------------------------------- kit
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const COL={};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const COLNAMES=['bg','panel','line','ink','mute','grid','blue','purple','green','accent','red','soft','steel','steel2'];
+function readColors(){for(const k of COLNAMES){probe.style.color=`var(--${k})`;COL[k]=getComputedStyle(probe).color}}
+function addColors(...names){COLNAMES.push(...names);readColors()}
+readColors();
+const redrawHooks=[];
+function themeChanged(){readColors();for(const f of redrawHooks)f()}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged)}catch(e){}
+const themeObs=new MutationObserver(themeChanged);
+themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const FONT='"Source Sans 3",system-ui,sans-serif';
+function fit(cv){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return {c,W:r.width,H:r.height};
+}
+function ticks(lo,hi,n){
+  const span=hi-lo;if(!(span>0)||!isFinite(span))return [lo];
+  const raw=span/Math.max(1,n),p=10**Math.floor(Math.log10(raw)),m=raw/p;
+  const st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];
+  for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9&&out.length<60;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);
+  return out;
+}
+function fmtTick(v){const a=Math.abs(v);if(a&&(a>=1e5||a<1e-3))return v.toExponential(1).replace('e+','e');return String(+v.toPrecision(6))}
+function fmt(v,d=4){if(!isFinite(v))return v>0?'Inf':v<0?'-Inf':'NaN';const a=Math.abs(v);if(a&&(a>=1e5||a<1e-4))return v.toExponential(d-1).replace('e+','e');return String(+v.toPrecision(d))}
+// axis limits for values with a margin and a minimal range of 20 % of their magnitude
+function limits(lo,hi){
+  if(!isFinite(lo)||!isFinite(hi))return [-1,1];
+  const span=Math.max(hi-lo,Math.max(0.2*Math.max(Math.abs(lo),Math.abs(hi)),0.02)),c=(lo+hi)/2;
+  return [c-0.55*span,c+0.55*span];
+}
+function rangeOf(arrs,i0,n,acc=[Infinity,-Infinity]){
+  for(const a of arrs)for(let i=i0;i<n;i++){const v=a[i];if(v<acc[0])acc[0]=v;if(v>acc[1])acc[1]=v}
+  return acc;
+}
+// a 2-D plot on a canvas; returns the coordinate maps for overlays
+function plot(cv,o){
+  const {c,W,H}=fit(cv);c.clearRect(0,0,W,H);
+  const narrow=W<420,L=o.ylabel?(narrow?46:56):(narrow?40:50),R=12,T=o.title?26:10,B=o.xlabel?38:24;
+  const pw=W-L-R,ph=H-T-B;if(pw<30||ph<30)return null;
+  let [x0,x1]=o.xlim,[y0,y1]=o.ylim;const LOG=!!o.ylog;
+  if(LOG){y0=Math.log10(Math.max(y0,1e-300));y1=Math.log10(Math.max(y1,1e-300));if(!(y1>y0))y1=y0+1}
+  if(!(x1>x0)){x1=x0+1}if(!(y1>y0)){y0-=1;y1+=1}
+  if(o.equal){const sx=(x1-x0)/pw,sy=(y1-y0)/ph;
+    if(sx>sy){const m=(y0+y1)/2,h=sx*ph/2;y0=m-h;y1=m+h}else{const m=(x0+x1)/2,w=sy*pw/2;x0=m-w;x1=m+w}}
+  const X=x=>L+(x-x0)/(x1-x0)*pw,YE=e=>T+(1-(e-y0)/(y1-y0))*ph,Y=LOG?(y=>YE(Math.log10(Math.max(y,1e-300)))):YE;
+  const xt=ticks(x0,x1,Math.max(2,Math.floor(pw/(narrow?64:84))));
+  let yt=ticks(y0,y1,Math.max(2,Math.floor(ph/42)));
+  if(LOG){const st=Math.max(1,Math.ceil((Math.floor(y1)-Math.ceil(y0)+1)/Math.max(2,Math.floor(ph/34))));yt=[];for(let e=Math.ceil(y0);e<=y1+1e-9;e+=st)yt.push(e)}
+  c.lineWidth=1;c.strokeStyle=COL.grid;c.beginPath();
+  for(const v of xt){const p=Math.round(X(v))+.5;c.moveTo(p,T);c.lineTo(p,T+ph)}
+  for(const v of yt){const p=Math.round(YE(v))+.5;c.moveTo(L,p);c.lineTo(L+pw,p)}
+  c.stroke();
+  c.font=`13px ${FONT}`;c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='top';
+  for(const v of xt)c.fillText(fmtTick(v),X(v),T+ph+4);
+  c.textAlign='right';c.textBaseline='middle';for(const v of yt)c.fillText(LOG?fmtPow10(v):fmtTick(v),L-6,YE(v));
+  if(o.zero){c.strokeStyle=COL.mute;c.lineWidth=0.8;c.beginPath();
+    if(!LOG&&y0<0&&y1>0){c.moveTo(L,Y(0));c.lineTo(L+pw,Y(0))}if(x0<0&&x1>0){c.moveTo(X(0),T);c.lineTo(X(0),T+ph)}c.stroke()}
+  c.strokeStyle=COL.line;c.lineWidth=1;c.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  let titleEnd=L;if(o.title){c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='alphabetic';c.font=`600 14px ${FONT}`;c.fillText(o.title,L,T-9);titleEnd=L+c.measureText(o.title).width}
+  if(o.xlabel){c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='bottom';c.font=`13px ${FONT}`;c.fillText(o.xlabel,L+pw/2,H-3)}
+  if(o.ylabel){c.save();c.translate(13,T+ph/2);c.rotate(-Math.PI/2);c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='middle';c.font=`13px ${FONT}`;c.fillText(o.ylabel,0,0);c.restore()}
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  for(const s of o.series||[])drawSeries(c,s,X,Y,x0,x1);
+  c.restore();
+  return {c,X,Y,L,T,pw,ph,x0,x1,y0,y1,W,H,ylog:LOG,titleEnd};
+}
+// tick labels of a logarithmic axis: 10 to the power e
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function fmtPow10(e){e=Math.round(e);if(e===0)return '1';if(e===1)return '10';return '10'+String(e).split('').map(ch=>SUP[ch]||ch).join('')}
+// limits of a logarithmic axis: whole decades around the positive values, at least two decades
+function logLimits(lo,hi,minDec=2){if(!(hi>0))return [1e-3,1];if(!(lo>0)||lo>hi)lo=hi*1e-3;
+  let a=Math.floor(Math.log10(lo)),b=Math.ceil(Math.log10(hi));if(b-a<minDec)a=b-minDec;return [10**a,10**b]}
+function drawSeries(c,s,X,Y,x0,x1){
+  const x=s.x,y=s.y,n=s.n??x.length;let i=s.i0||0;
+  c.strokeStyle=s.color;c.lineWidth=s.width||1.6;c.setLineDash(s.dash||[]);c.lineJoin='round';c.beginPath();
+  if(s.sorted&&n-i>1500){
+    let cur=null,mn=0,mx=0,ly=0,first=true;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(xi<x0||!isFinite(yi))continue;const px=Math.floor(X(xi));
+      if(px!==cur){if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}cur=px;mn=mx=yi;if(first){c.moveTo(px,Y(yi));first=false}}
+      else{if(yi<mn)mn=yi;if(yi>mx)mx=yi}ly=yi;if(xi>x1)break}
+    if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}
+  }else{let pen=false;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(!isFinite(xi)||!isFinite(yi)){pen=false;continue}
+      const px=X(xi),py=Y(yi);if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=true}}}
+  c.stroke();c.setLineDash([]);
+}
+function mark(g,x,y,o={}){
+  if(!g||!isFinite(x)||!isFinite(y))return;const c=g.c,px=g.X(x),py=g.Y(y),r=o.r||5;
+  c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.lineWidth=o.width||1.5;
+  if(o.shape==='x'||o.shape==='+'){c.strokeStyle=o.stroke||COL.ink;c.beginPath();
+    if(o.shape==='x'){c.moveTo(px-r,py-r);c.lineTo(px+r,py+r);c.moveTo(px-r,py+r);c.lineTo(px+r,py-r)}
+    else{c.moveTo(px-r,py);c.lineTo(px+r,py);c.moveTo(px,py-r);c.lineTo(px,py+r)}c.stroke()}
+  else{c.beginPath();c.arc(px,py,r,0,2*Math.PI);c.fillStyle=o.fill||COL.blue;c.fill();c.strokeStyle=o.stroke||COL.ink;c.stroke()}
+  c.restore();
+}
+function legend(g,items,o={}){
+  if(!g)return;const c=g.c;c.font=`13px ${FONT}`;let w=0;for(const it of items)w=Math.max(w,c.measureText(it.label).width);
+  if(o.row){ // in one row right of the title, if there is room
+    const ws=items.map(it=>c.measureText(it.label).width+30),tot=ws.reduce((a,b)=>a+b,0)+10*(items.length-1);
+    if(g.titleEnd+16+tot<=g.L+g.pw){let x=g.L+g.pw-tot;const yy=g.T-13;
+      items.forEach((it,k)=>{c.strokeStyle=it.color;c.fillStyle=it.color;c.lineWidth=it.width||2;c.setLineDash(it.dash||[]);
+        if(it.dot){c.beginPath();c.arc(x+10,yy,4,0,7);c.fill()}else{c.beginPath();c.moveTo(x,yy);c.lineTo(x+22,yy);c.stroke()}
+        c.setLineDash([]);c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='middle';c.fillText(it.label,x+28,yy);x+=ws[k]+10});return}}
+  const bw=w+40,bh=items.length*18+8,x=g.L+g.pw-bw-6,y=o.at==='br'?g.T+g.ph-bh-6:g.T+6;
+  c.fillStyle=COL.bg;c.globalAlpha=0.88;c.fillRect(x,y,bw,bh);c.globalAlpha=1;c.strokeStyle=COL.line;c.strokeRect(x+.5,y+.5,bw-1,bh-1);
+  items.forEach((it,k)=>{const yy=y+13+k*18;c.strokeStyle=it.color;c.fillStyle=it.color;c.lineWidth=it.width||2;c.setLineDash(it.dash||[]);
+    if(it.dot){c.beginPath();c.arc(x+18,yy,4,0,7);c.fill()}else{c.beginPath();c.moveTo(x+8,yy);c.lineTo(x+28,yy);c.stroke()}
+    c.setLineDash([]);c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='middle';c.fillText(it.label,x+34,yy)});
+}
+// numeric fields: text inputs that accept numbers, Inf, and keep the last valid value
+const FIELDS={};
+function parseNum(s){s=String(s).trim().replace(/,/g,'.').replace(/−/g,'-');if(/^\+?(inf|infinity|∞)$/i.test(s))return Infinity;if(/^-(inf|infinity|∞)$/i.test(s))return -Infinity;if(!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s))return NaN;return parseFloat(s)}
+function fmtVal(v){return isFinite(v)?String(+v.toPrecision(6)):(v>0?'Inf':'-Inf')}
+function field(id,o={}){
+  const el=document.getElementById(id);const f={el,min:o.min??-Infinity,max:o.max??Infinity,minOpen:!!o.minOpen,inf:!!o.inf,v:parseNum(el.value),on:o.on};
+  FIELDS[id]=f;el.setAttribute('inputmode','decimal');el.autocomplete='off';el.spellcheck=false;
+  el.addEventListener('change',()=>{const v=parseNum(el.value);
+    const ok=(isFinite(v)||(f.inf&&v===Infinity))&&v<=f.max&&(f.minOpen?v>f.min:v>=f.min);
+    if(!ok){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),1400);el.value=fmtVal(f.v);
+      say(`Invalid value for "${el.closest('.row')?.querySelector('label')?.textContent||id}": kept ${fmtVal(f.v)}.`);return}
+    f.v=v;el.value=fmtVal(v);saveState();if(f.on)f.on(v)});
+  return f;
+}
+const num=id=>FIELDS[id].v;
+function setNum(id,v){const f=FIELDS[id];f.v=v;f.el.value=fmtVal(v)}
+// remembered inputs (one viewer, one browser)
+let STORE_KEY='nc-demo';
+function saveState(){try{const s={};for(const id in FIELDS)s[id]=FIELDS[id].v;
+  document.querySelectorAll('select[id],input[type=checkbox][id]').forEach(e=>{s[e.id]=e.type==='checkbox'?e.checked:e.value});
+  localStorage.setItem(STORE_KEY,JSON.stringify(s,(k,v)=>v===Infinity?'Inf':v))}catch(e){}}
+function loadState(){try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(!s)return false;
+  for(const id in s){const v=s[id]==='Inf'?Infinity:s[id];if(FIELDS[id]&&typeof v==='number')setNum(id,v);else{const e=document.getElementById(id);
+    if(e&&e.tagName==='SELECT'&&[...e.options].some(o=>o.value===v))e.value=v;else if(e&&e.type==='checkbox')e.checked=!!v}}return true}catch(e){return false}}
+// messages
+let sayText='',sayTimer=0,sayHook=()=>{};
+function say(t){sayText=t;clearTimeout(sayTimer);if(t)sayTimer=setTimeout(()=>{sayText='';sayHook()},9000);sayHook()}
+// export: a download where the viewer allows it, otherwise the clipboard
+let DL=null;try{const p=window.claude&&window.claude.use&&window.claude.use('downloads');if(p&&p.then)p.then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function exportText(name,text,rows){
+  if(DL){try{await DL.save({filename:name,data:text});say(`Saved ${name} (${rows} rows).`);return}
+    catch(e){if(e&&e.code==='declined'){say('Export cancelled.');return}}}
+  // website copy: off claude.ai there is no download service, so save the file in the browser
+  try{const u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say(`Downloaded ${name} (${rows} rows).`);return}catch(e){}
+  try{await navigator.clipboard.writeText(text);say(`Copied ${rows} rows as CSV to the clipboard (paste into a spreadsheet or a .csv file).`)}
+  catch(e){say('Export is not available in this view.')}
+}
+// Dormand-Prince 5(4): one step; f(t,y,dy) writes the derivative into dy
+function dopriMake(n){
+  const k=[...Array(7)].map(()=>new Float64Array(n)),yt=new Float64Array(n),y5=new Float64Array(n),err=new Float64Array(n);
+  const a=[[],[1/5],[3/40,9/40],[44/45,-56/15,32/9],[19372/6561,-25360/2187,64448/6561,-212/729],[9017/3168,-355/33,46732/5247,49/176,-5103/18656],[35/384,0,500/1113,125/192,-2187/6784,11/84]];
+  const cc=[0,1/5,3/10,4/5,8/9,1,1],e=[71/57600,0,-71/16695,71/1920,-17253/339200,22/525,-1/40];
+  // returns the error norm; the 5th-order result in y5
+  function step(f,t,y,h,rtol,atol){
+    f(t,y,k[0]);
+    for(let s=1;s<7;s++){for(let i=0;i<n;i++){let v=y[i];for(let j=0;j<s;j++)v+=h*a[s][j]*k[j][i];yt[i]=v}f(t+cc[s]*h,yt,k[s])}
+    let en=0;for(let i=0;i<n;i++){y5[i]=yt[i];let ee=0;for(let j=0;j<7;j++)ee+=e[j]*k[j][i];ee*=h;const sc=atol+rtol*Math.max(Math.abs(y[i]),Math.abs(y5[i]));en+=(ee/sc)**2}
+    return Math.sqrt(en/n);
+  }
+  return {step,y5};
+}
+function newH(h,en){return h*clamp(0.9*Math.pow(Math.max(en,1e-10),-0.2),0.2,5)}
+// eigenvalues of a small real matrix (Durand-Kerner on the characteristic polynomial)
+function charPoly(A){const n=A.length;if(n===1)return [1,-A[0][0]];if(n===2)return [1,-(A[0][0]+A[1][1]),A[0][0]*A[1][1]-A[0][1]*A[1][0]];
+  // Faddeev-LeVerrier
+  let M=A.map(r=>r.map(()=>0)),c=[1];const I=A.map((r,i)=>r.map((_,j)=>i===j?1:0));
+  for(let k=1;k<=n;k++){const AM=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)M[i][j]=AM[i][j]+c[k-1]*I[i][j];
+    const AM2=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    let tr=0;for(let i=0;i<n;i++)tr+=AM2[i][i];c.push(-tr/k)}
+  return c}
+function polyRoots(c){
+  const n=c.length-1;if(n<1)return [];const a=c.map(v=>v/c[0]);
+  if(n===1)return [[-a[1],0]];
+  if(n===2){const p=a[1]/2,q=a[2],d=p*p-q;return d>=0?[[-p+Math.sqrt(d),0],[-p-Math.sqrt(d),0]]:[[-p,Math.sqrt(-d)],[-p,-Math.sqrt(-d)]]}
+  let z=[];const R=1+Math.max(...a.slice(1).map(Math.abs));for(let i=0;i<n;i++){const ang=2*Math.PI*i/n+0.4;z.push([R*Math.cos(ang),R*Math.sin(ang)])}
+  const mul=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],div=(p,q)=>{const d=q[0]*q[0]+q[1]*q[1];return [(p[0]*q[0]+p[1]*q[1])/d,(p[1]*q[0]-p[0]*q[1])/d]};
+  for(let it=0;it<500;it++){let mv=0;for(let i=0;i<n;i++){let p=[1,0];for(let k=1;k<=n;k++)p=[p[0]*z[i][0]-p[1]*z[i][1]+a[k],p[0]*z[i][1]+p[1]*z[i][0]];
+      let q=[1,0];for(let j=0;j<n;j++)if(j!==i)q=mul(q,[z[i][0]-z[j][0],z[i][1]-z[j][1]]);const d=div(p,q);z[i]=[z[i][0]-d[0],z[i][1]-d[1]];mv=Math.max(mv,Math.hypot(d[0],d[1]))}
+    if(mv<1e-14)break}
+  return z.map(r=>[r[0],Math.abs(r[1])<1e-12*Math.max(1,Math.abs(r[0]))?0:r[1]]);
+}
+const eigs=A=>polyRoots(charPoly(A));
+// classical Runge-Kutta step for f(t,y,dy); work arrays are reused
+function rk4Make(n){const k1=new Float64Array(n),k2=new Float64Array(n),k3=new Float64Array(n),k4=new Float64Array(n),yt=new Float64Array(n);
+  return function(f,t,y,h){f(t,y,k1);for(let i=0;i<n;i++)yt[i]=y[i]+h/2*k1[i];f(t+h/2,yt,k2);for(let i=0;i<n;i++)yt[i]=y[i]+h/2*k2[i];f(t+h/2,yt,k3);
+    for(let i=0;i<n;i++)yt[i]=y[i]+h*k3[i];f(t+h,yt,k4);for(let i=0;i<n;i++)y[i]+=h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i])}}
+// seeded uniform random numbers in [0,1) (mulberry32) and normal random numbers
+function rngMake(seed){let a=seed>>>0;const u=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  let spare=null;const n=()=>{if(spare!==null){const v=spare;spare=null;return v}let p,q,r;do{p=2*u()-1;q=2*u()-1;r=p*p+q*q}while(r>=1||r===0);const m=Math.sqrt(-2*Math.log(r)/r);spare=q*m;return p*m};
+  return {u,n}}
+
+// ---------------------------------------------------------------- sliding mode control of a pendulum
+STORE_KEY='nc-sliding-v3';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MAXH=400000,MAXSTEPS=60000,TWO_PI=2*Math.PI;
+const ctypeSel=$('#ctype');
+for(const id of ['a','d']) field(id,{min:0,on:paramChanged});
+field('c',{min:0,minOpen:true,on:paramChanged});
+field('thd',{on:paramChanged});field('amp',{on:paramChanged});field('omr',{min:0,on:paramChanged});
+field('lam',{min:0,minOpen:true,on:paramChanged});field('phi',{min:0,on:paramChanged});field('mu',{min:0,on:paramChanged});
+field('ah',{on:paramChanged});field('dh',{on:paramChanged});field('ch',{min:0,minOpen:true,on:paramChanged});
+field('amax',{min:0,on:paramChanged});field('dmax',{min:0,on:paramChanged});
+field('cmin',{min:0,minOpen:true,on:paramChanged});field('cmax',{min:0,minOpen:true,on:paramChanged});
+field('kad',{min:0,on:paramChanged});field('gama',{min:0,on:paramChanged});field('gamd',{min:0,on:paramChanged});
+field('ah0',{on:icChanged});field('dh0',{on:icChanged});
+field('kp',{on:paramChanged});field('kd',{on:paramChanged});
+field('Ts',{min:0,max:1,on:()=>{sim.tNext=sim.t;paramChanged()}});field('tau',{min:0,max:5,on:paramChanged});field('umax',{min:0,minOpen:true,inf:true,on:paramChanged});
+field('kick',{min:0,max:100});field('w0',{on:paramChanged});field('w1',{on:paramChanged});field('wf',{min:0,on:paramChanged});
+field('th0',{on:icChanged});field('om0',{on:icChanged});
+field('h',{min:1e-6,max:0.05,on:()=>{sim.carry=0}});field('speed',{min:0,max:50});field('tStop',{min:0,on:()=>status()});field('win',{min:0,on:drawAll});
+loadState();
+
+// angle error modulo 2*pi in [-pi, pi)
+const wrap=e=>e-TWO_PI*Math.floor((e+Math.PI)/TWO_PI);
+const swf=(s,phi)=>phi>0?clamp(s/phi,-1,1):(s>0?1:s<0?-1:0);
+const CHK=['tvbl','cunk','dz'];
+function prm(){const p={};for(const k of ['a','d','c','thd','amp','omr','lam','phi','mu','ah','dh','ch','amax','dmax','cmin','cmax','kad','gama','gamd','kp','kd','Ts','tau','umax','w0','w1','wf'])p[k]=num(k);
+  for(const k of CHK)p[k]=$('#'+k).checked;p.type=ctypeSel.value;return p}
+// desired angle and its derivatives
+function ref(p,t){const s=Math.sin(p.omr*t),c=Math.cos(p.omr*t);return [p.thd+p.amp*s,p.amp*p.omr*c,-p.amp*p.omr*p.omr*s]}
+// robust controller (F_hat = 0): switching gain k and the input gain used, c_hat (Theorems 8.1 and 8.2)
+function robustGain(p,th,om,ed,tddd){
+  if(p.cunk){const ch=Math.sqrt(p.cmin*p.cmax),b=Math.sqrt(p.cmax/p.cmin);return {k:b*(p.amax*Math.abs(Math.sin(th))+p.dmax*Math.abs(om)+p.mu)+(b-1)*Math.abs(p.lam*ed-tddd),ch,b}}
+  return {k:p.amax*Math.abs(Math.sin(th))+p.dmax*Math.abs(om)+p.mu,ch:p.c,b:1}}
+// k(x_d, t) for the balance condition of the time-varying boundary layer
+function kRef(p,t){const [td,tdd,tddd]=ref(p,t);return robustGain(p,td,tdd,0,tddd).k}
+// state y = (theta, theta-dot, actuator output, Phi, a_hat, d_hat)
+function sigmaAt(p,t,y){const [td,tdd]=ref(p,t);return p.lam*wrap(y[0]-td)+y[1]-tdd}
+// the control law (before the actuator); returns u
+function controlLaw(p,t,y){
+  const th=y[0],om=y[1],[td,tdd,tddd]=ref(p,t),e=wrap(th-td),ed=om-tdd,s=p.lam*e+ed;let u;
+  if(p.type==='model')u=(-p.mu*swf(s,p.phi)-p.lam*ed+tddd+p.ah*Math.sin(th)+p.dh*om)/p.ch;
+  else if(p.type==='robust'){const g=robustGain(p,th,om,ed,tddd);let k=g.k,ph=p.phi;
+    if(p.tvbl){ph=Math.max(y[3],1e-12);k=g.k-(kRef(p,t)-p.lam*y[3])}   // gain k - Phi-dot
+    u=(-k*swf(s,ph)-p.lam*ed+tddd)/g.ch}
+  else if(p.type==='adaptive'){const sw=p.dz&&p.phi>0?p.kad*clamp(s/p.phi,-1,1):p.kad*s;
+    u=(tddd-p.lam*ed+y[5]*om+y[4]*Math.sin(th)-sw)/p.c}   // u = (theta_r'' - F a_hat - k sigma)/c, F = (-theta-dot, -sin theta)
+  else u=-p.kp*e-p.kd*ed;
+  return clamp(u,-p.umax,p.umax);
+}
+
+// ---------- simulation state and history
+const sim={t:0,carry:0,uHold:0,tNext:0,running:false,ach:NaN,msg:'',kicks:0,pending:[],fx:null};
+const Y=new Float64Array(6);
+const RK=rk4Make(6);
+const crossTxt=n=>{const r=Math.round(n);return `σ crosses 0 about ${r} time${r===1?'':'s'} per second`};
+const NCH=11;let HB=null,HN=0;   // t, theta, theta-dot, sigma, u, actuator, e, e-dot, theta_d, Phi, a_hat, d_hat
+function alloc(n){const old=HB;HB=[...Array(NCH+1)].map(()=>new Float64Array(n));if(old)old.forEach((a,i)=>HB[i].set(a.subarray(0,Math.min(a.length,n))))}
+alloc(20000);
+function phiNow(p){return p.type==='robust'&&p.tvbl?Y[3]:p.phi}
+function push(p){
+  if(HN>=MAXH){const keep=MAXH>>1;for(const a of HB)a.copyWithin(0,HN-keep,HN);HN=keep}
+  if(HN>=HB[0].length)alloc(HB[0].length*2);
+  const [td,tdd]=ref(p,sim.t),e=wrap(Y[0]-td),ed=Y[1]-tdd,v=[sim.t,Y[0],Y[1],p.lam*e+ed,sim.uHold,Y[2],e,ed,td,phiNow(p),Y[4],Y[5]];
+  for(let i=0;i<=NCH;i++)HB[i][HN]=v[i];HN++;
+}
+function reset(){
+  const p=prm();sim.t=0;sim.carry=0;sim.tNext=0;sim.ach=NaN;sim.msg='';sim.kicks=0;sim.pending=[];sim.fx=null;
+  Y[0]=num('th0');Y[1]=num('om0');Y[3]=kRef(p,0)/p.lam;Y[4]=num('ah0');Y[5]=num('dh0');
+  sim.uHold=controlLaw(p,0,Y);Y[2]=p.tau>0?0:sim.uHold;HN=0;push(p);drawAll();
+}
+let uCmd=0,P=null;
+function rhs(t,y,dy){const p=P,uin=p.tau>0?y[2]:uCmd,w=p.w0+p.w1*Math.sin(p.wf*t);
+  dy[0]=y[1];dy[1]=-p.a*Math.sin(y[0])-p.d*y[1]+p.c*(uin+w);dy[2]=p.tau>0?(uCmd-y[2])/p.tau:0;
+  dy[3]=p.type==='robust'&&p.tvbl?kRef(p,t)-p.lam*y[3]:0;
+  if(p.type==='adaptive'){let s=sigmaAt(p,t,y);if(p.dz&&p.phi>0)s-=p.phi*clamp(s/p.phi,-1,1);
+    dy[4]=-p.gama*s*Math.sin(y[0]);dy[5]=-p.gamd*s*y[1]}else{dy[4]=0;dy[5]=0}}
+function stepSize(p){let hs=num('h');if(p.Ts>0){const n=Math.max(1,Math.ceil(p.Ts/hs-1e-9));hs=p.Ts/n}return hs}
+function advance(dt){
+  const p=P=prm(),hs=stepSize(p);
+  let total=sim.carry+dt,nst=Math.floor(total/hs+1e-9),capped=false;
+  if(nst>MAXSTEPS){nst=MAXSTEPS;total=nst*hs;capped=true}
+  sim.carry=Math.max(0,total-nst*hs);
+  for(let k=0;k<nst;k++){
+    while(sim.pending.length)Y[1]+=sim.pending.shift();
+    if(!(p.Ts>0)||sim.t>=sim.tNext-1e-9){sim.uHold=controlLaw(p,sim.t,Y);if(p.Ts>0){sim.tNext+=p.Ts;if(sim.tNext<=sim.t+1e-12)sim.tNext=sim.t+p.Ts}}
+    uCmd=sim.uHold;if(!(p.tau>0))Y[2]=uCmd;
+    RK(rhs,sim.t,Y,hs);sim.t+=hs;if(!(p.tau>0))Y[2]=uCmd;
+    push(p);
+    if(!Y.every(isFinite)){sim.msg='The simulation diverged. Press Reset.';return false}
+  }
+  if(capped)sim.msg=`More than ${MAXSTEPS} steps per frame: the simulation runs slower than requested.`;else if(sim.msg.startsWith('More than'))sim.msg='';
+  return true;
+}
+// a kick: jump of theta-dot; dir = +1/-1 pushes the bob to the right/left, or a signed jump
+function kick(dOm,fxDir){
+  if(!(num('kick')>0)){say('The kick size is 0.');return}
+  sim.kicks++;sim.fx={t:performance.now(),sgn:Math.sign(dOm)};
+  if(sim.running)sim.pending.push(dOm);
+  else{if(!Y.every(isFinite))return;Y[1]+=dOm;push(prm());drawAll()}
+}
+function kickLR(dir){kick(dir*num('kick')*(Math.cos(Y[0])>=0?1:-1))}
+
+// ---------- drawing
+let geo=null;
+function drawAnim(){
+  const HT=HB[0],HTH=HB[1],HUA=HB[5];
+  const cv=$('#anim'),{c,W,H}=fit(cv),p=prm();c.clearRect(0,0,W,H);
+  const R=1,s=Math.min(W,H-26)/2/1.38,ox=W/2,oy=26+(H-26)/2,X=x=>ox+s*x,Yp=y=>oy-s*y;geo={X,Y:Yp,s,ox,oy};
+  // circle of the bob and setpoint
+  c.strokeStyle=COL.grid;c.lineWidth=1;c.setLineDash([3,5]);c.beginPath();c.arc(ox,oy,s*R,0,TWO_PI);c.stroke();
+  const thdNow=ref(p,sim.t)[0];
+  c.strokeStyle=COL.green;c.lineWidth=1.5;c.setLineDash([7,6]);c.beginPath();c.moveTo(X(0),Yp(0));c.lineTo(X(1.22*Math.sin(thdNow)),Yp(-1.22*Math.cos(thdNow)));c.stroke();c.setLineDash([]);
+  c.fillStyle=COL.green;c.font=`13px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('θd',X(1.3*Math.sin(thdNow)),Yp(-1.3*Math.cos(thdNow)));
+  // trail of the bob over the last 1.5 s
+  if(HN>1){const t1=HT[HN-1];let i=HN-1;while(i>0&&HT[i]>t1-1.5)i--;const st=Math.max(1,Math.floor((HN-i)/300));
+    c.strokeStyle=COL.purple;c.globalAlpha=0.35;c.lineWidth=2;c.beginPath();let first=true;
+    for(let j=i;j<HN;j+=st){const th=HTH[j];if(!isFinite(th))continue;const px=X(Math.sin(th)),py=Yp(-Math.cos(th));first?c.moveTo(px,py):c.lineTo(px,py);first=false}c.stroke();c.globalAlpha=1}
+  // torques as arcs at the pivot: control (purple) and disturbance (orange); positive = counterclockwise
+  let uMax=1e-9;{const t1=HN?HT[HN-1]:0;for(let j=HN-1;j>=0&&HT[j]>=t1-3;j--)uMax=Math.max(uMax,Math.abs(HUA[j]))}
+  const arc=(val,scale,r,col)=>{const ang=clamp(val/scale,-1,1)*0.8*Math.PI;if(Math.abs(ang)<0.02)return;
+    const a0=-Math.PI/2,a1=a0-ang,Rr=s*r;
+    c.strokeStyle=col;c.lineWidth=4;c.lineCap='round';c.beginPath();c.arc(ox,oy,Rr,a0,a1,ang>0);c.stroke();c.lineCap='butt';
+    const hx=ox+Rr*Math.cos(a1),hy=oy+Rr*Math.sin(a1),tx=ang>0?Math.sin(a1):-Math.sin(a1),ty=ang>0?-Math.cos(a1):Math.cos(a1);
+    c.fillStyle=col;c.beginPath();c.moveTo(hx+tx*9,hy+ty*9);c.lineTo(hx-ty*6-tx*3,hy+tx*6-ty*3);c.lineTo(hx+ty*6-tx*3,hy-tx*6-ty*3);c.closePath();c.fill()};
+  const w=p.w0+p.w1*Math.sin(p.wf*sim.t);
+  arc(Y[2],uMax,0.24,COL.purple);if(w!==0)arc(w,Math.max(uMax,Math.abs(p.w0)+Math.abs(p.w1)),0.34,COL.accent);
+  // rod and bob
+  if(isFinite(Y[0])){const bx=Math.sin(Y[0]),by=-Math.cos(Y[0]);
+    c.strokeStyle=COL.ink;c.lineWidth=Math.max(3,s*0.03);c.lineCap='round';c.beginPath();c.moveTo(X(0),Yp(0));c.lineTo(X(bx),Yp(by));c.stroke();c.lineCap='butt';
+    c.beginPath();c.arc(X(bx),Yp(by),s*0.085,0,TWO_PI);c.fillStyle=COL.blue;c.fill();c.strokeStyle=COL.ink;c.lineWidth=1.5;c.stroke();
+    // kick: an arrow along the circle, fading
+    if(sim.fx){const age=(performance.now()-sim.fx.t)/700;if(age<1){const tx=Math.cos(Y[0])*sim.fx.sgn,ty=Math.sin(Y[0])*sim.fx.sgn,x0=bx+tx*0.13,y0=by+ty*0.13,x1=bx+tx*0.48,y1=by+ty*0.48;
+      c.globalAlpha=1-age;c.strokeStyle=COL.accent;c.fillStyle=COL.accent;c.lineWidth=4;c.beginPath();c.moveTo(X(x0),Yp(y0));c.lineTo(X(x1),Yp(y1));c.stroke();
+      const hx=X(x1),hy=Yp(y1),ux=tx,uy=-ty;c.beginPath();c.moveTo(hx+ux*10,hy+uy*10);c.lineTo(hx-uy*7,hy+ux*7);c.lineTo(hx+uy*7,hy-ux*7);c.closePath();c.fill();c.globalAlpha=1}else sim.fx=null}}
+  c.beginPath();c.arc(X(0),Yp(0),5,0,TWO_PI);c.fillStyle=COL.bg;c.fill();c.strokeStyle=COL.ink;c.lineWidth=1.5;c.stroke();
+  c.fillStyle=COL.ink;c.font=`600 15px ${FONT}`;c.textAlign='left';c.textBaseline='top';c.fillText(`t = ${sim.t.toFixed(2)} s`,12,10);
+  const ph=phase(p);c.textAlign='right';c.fillStyle=ph.sliding?COL.green:COL.accent;c.fillText(ph.sliding?'sliding':'reaching',W-12,10);
+  c.font=`13px ${FONT}`;c.fillStyle=COL.purple;c.textAlign='left';c.fillText('u',X(0.26*Math.cos(Math.PI*0.25))+4,Yp(0.26*Math.sin(Math.PI*0.25)));
+}
+function winStart(){const W=num('win'),tNow=HN?HB[0][HN-1]:0;if(!(W>0))return [0,[0,Math.max(tNow,1e-3)]];
+  let lo=0,hi=HN-1;while(lo<hi){const m=(lo+hi)>>1;if(HB[0][m]<tNow-W)lo=m+1;else hi=m}return [lo,[Math.max(0,tNow-W),Math.max(W,tNow)]]}
+function drawPhase(i0){
+  const p=prm(),cv=$('#pp'),HE=HB[6],HED=HB[7];let om=0,em=0;for(let j=i0;j<HN;j++){om=Math.max(om,Math.abs(HED[j]));em=Math.max(em,Math.abs(HE[j]))}
+  // zoom to the data in the plot window, at least |e| <= 0.05 and |e-dot| <= 0.2
+  const ex=Math.min(Math.PI,Math.max(0.05,1.12*em));om=Math.max(0.2,1.12*om);
+  const g=plot(cv,{title:'Phase plane: error e = θ − θd (mod 2π) and ė',xlabel:'e [rad]',ylabel:'ė [rad/s]',xlim:[-ex,ex],ylim:[-om,om],zero:true});if(!g)return;
+  const c=g.c;c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();
+  if(p.type!=='pd'){const ph=p.type==='adaptive'&&!p.dz?0:phiNow(p);
+    if(ph>0){c.fillStyle=COL.green;c.globalAlpha=0.13;c.beginPath();c.moveTo(g.X(-Math.PI),g.Y(p.lam*Math.PI+ph));c.lineTo(g.X(Math.PI),g.Y(-p.lam*Math.PI+ph));
+      c.lineTo(g.X(Math.PI),g.Y(-p.lam*Math.PI-ph));c.lineTo(g.X(-Math.PI),g.Y(p.lam*Math.PI-ph));c.closePath();c.fill();c.globalAlpha=1}
+    c.strokeStyle=COL.green;c.lineWidth=1.8;c.setLineDash([7,5]);c.beginPath();c.moveTo(g.X(-Math.PI),g.Y(p.lam*Math.PI));c.lineTo(g.X(Math.PI),g.Y(-p.lam*Math.PI));c.stroke();c.setLineDash([])}
+  // trajectory (broken where the error wraps around)
+  const n=HN-i0,st=Math.max(1,Math.floor(n/5000));c.strokeStyle=COL.blue;c.lineWidth=1.5;c.beginPath();let pe=NaN;
+  for(let j=i0;j<HN;j+=st){const e=HE[j],o=HED[j];if(!isFinite(e)||!isFinite(o)){pe=NaN;continue}const px=g.X(e),py=g.Y(o);if(isFinite(pe)&&Math.abs(e-pe)<Math.PI)c.lineTo(px,py);else c.moveTo(px,py);pe=e}
+  c.stroke();c.restore();
+  if(HN)mark(g,HE[HN-1],HED[HN-1],{r:5,fill:COL.blue});
+  legend(g,[{label:p.type==='pd'?'trajectory':'σ = 0',color:p.type==='pd'?COL.blue:COL.green,dash:p.type==='pd'?[]:[7,5]}]);
+}
+function drawPlots(){
+  const [i0,xl]=winStart(),p=prm(),[HT,HTH,,HS,HU,HUA,,,HTD,HPHI,HAH,HDH]=HB;drawPhase(i0);
+  let r=rangeOf([HTH,HTD],i0,HN);
+  plot($('#p1'),{title:'Angle θ(t) and desired angle θd(t)',xlabel:'t [s]',ylabel:'rad',xlim:xl,ylim:limits(r[0],r[1]),
+    series:[{x:HT,y:HTD,i0,n:HN,sorted:true,color:COL.green,width:1.4,dash:[7,5]},{x:HT,y:HTH,i0,n:HN,sorted:true,color:COL.blue}]});
+  r=rangeOf([HS],i0,HN);const band=p.type==='robust'||p.type==='model'||(p.type==='adaptive'&&p.dz);
+  let pm=0;if(band)for(let j=i0;j<HN;j++)pm=Math.max(pm,HPHI[j]);
+  const sMax=Math.max(Math.abs(r[0]),Math.abs(r[1]),pm*1.5,0.05),ser=[{x:HT,y:HS,i0,n:HN,sorted:true,color:COL.blue}];
+  if(band&&pm>0){const neg=new Float64Array(HN);for(let j=i0;j<HN;j++)neg[j]=-HPHI[j];
+    ser.unshift({x:HT,y:HPHI,i0,n:HN,sorted:true,color:COL.green,width:1,dash:[4,4]},{x:HT,y:neg,i0,n:HN,sorted:true,color:COL.green,width:1,dash:[4,4]})}
+  plot($('#p2'),{title:band&&p.tvbl&&p.type==='robust'?'Sliding variable σ(t) = λe + ė and ±Φ(t)':'Sliding variable σ(t) = λe + ė',xlabel:'t [s]',xlim:xl,ylim:[-1.1*sMax,1.1*sMax],zero:true,series:ser});
+  r=rangeOf(p.tau>0?[HU,HUA]:[HU],i0,HN);
+  const g3=plot($('#p3'),{title:p.tau>0?'Control u(t) and actuator output':'Control u(t)',xlabel:'t [s]',xlim:xl,ylim:limits(r[0],r[1]),zero:true,
+    series:[{x:HT,y:HU,i0,n:HN,sorted:true,color:COL.purple,width:1.2},...(p.tau>0?[{x:HT,y:HUA,i0,n:HN,sorted:true,color:COL.accent,width:1.6}]:[])]});
+  if(p.tau>0)legend(g3,[{label:'u',color:COL.purple},{label:'actuator',color:COL.accent}],{row:true});
+  if(p.type==='adaptive'){
+    // estimates relative to the true values (or absolute if a true value is 0)
+    const ra=p.a!==0,rd=p.d!==0,A=new Float64Array(HN),D=new Float64Array(HN);
+    for(let j=i0;j<HN;j++){A[j]=ra?HAH[j]/p.a:HAH[j];D[j]=rd?HDH[j]/p.d:HDH[j]}
+    r=rangeOf([A,D],i0,HN);const one=ra||rd;
+    const g4=plot($('#p4'),{title:`Estimates ${ra?'â/a':'â'} and ${rd?'d̂/d':'d̂'}${one?' (true values: 1)':''}`,xlabel:'t [s]',xlim:xl,ylim:limits(Math.min(r[0],0),Math.max(r[1],1.1)),zero:true,
+      series:[...(one?[{x:[xl[0],xl[1]],y:[1,1],color:COL.green,width:1.2,dash:[6,4]}]:[]),{x:HT,y:A,i0,n:HN,sorted:true,color:COL.purple,width:1.5},{x:HT,y:D,i0,n:HN,sorted:true,color:COL.blue,width:1.5}]});
+    legend(g4,[{label:ra?'â/a':'â',color:COL.purple},{label:rd?'d̂/d':'d̂',color:COL.blue}],{row:true,at:'br'});
+  }
+}
+// reaching or sliding, and crossings of sigma = 0 per second over the last second
+function phase(p){
+  if(!HN)return {sliding:false,cross:0};const HT=HB[0],HS=HB[3],HU=HB[4],t1=HT[HN-1];
+  // tolerance: the boundary layer, or the band that sampling, step size or actuator lag allow at the current control level
+  let uM=0;for(let j=HN-1;j>=0&&HT[j]>=t1-0.2;j--)uM=Math.max(uM,Math.abs(HU[j]));
+  const ph=p.type==='adaptive'&&!p.dz?0:phiNow(p);
+  const tol=Math.max(1.5*ph,0.03,1.5*p.c*uM*Math.max(p.Ts,num('h'),p.tau)),s=HS[HN-1];let cross=0,j=HN-1;
+  while(j>0&&HT[j-1]>=t1-1){if((HS[j]>0)!==(HS[j-1]>0))cross++;j--}
+  const span=Math.max(1e-9,t1-HT[j]);return {sliding:Math.abs(s)<=tol,tol,cross:span>0.2?cross/span:NaN}
+}
+function guarantee(p,ph){
+  const s=HN?Math.abs(HB[3][HN-1]):0,wmax=Math.abs(p.w0)+Math.abs(p.w1);
+  if(p.type==='model'){const exact=p.ah===p.a&&p.dh===p.d&&p.ch===p.c,noW=wmax===0;
+    const when=ph.sliding?'the state stays on the line':`the line is reached after |σ|/μ = ${fmt(s/Math.max(p.mu,1e-12),3)} s from now`;
+    if(exact&&noW&&isFinite(p.umax))return {t:`Exact model: σ̇ = −μ sgn σ as long as |u| stays below the limit; ${when}.`,c:''};
+    if(exact&&noW)return {t:`Exact model: σ̇ = −μ sgn σ; ${when}.`,c:'ok'};
+    return {t:'Model error or disturbance: σ̇ = −μ sgn σ + (error terms); μ must dominate them.',c:'msg'}}
+  if(p.type==='robust'){const bad=[];if(p.a>p.amax)bad.push(`a = ${fmt(p.a)} > a_max`);if(p.d>p.dmax)bad.push(`d = ${fmt(p.d)} > d_max`);
+    if(p.cunk&&(p.c<p.cmin||p.c>p.cmax))bad.push(`c = ${fmt(p.c)} outside [c_min, c_max]`);
+    if(p.cunk&&p.cmin>p.cmax)bad.push('c_min > c_max');
+    const cw=(p.cunk?p.cmax:p.c)*wmax;if(cw>=p.mu)bad.push(`c|w| up to ${fmt(cw)} ≥ μ`);
+    if(bad.length)return {t:`No guarantee: ${bad.join(', ')}.`,c:'msg'};
+    const pre=p.cunk?`ĉ = ${fmt(Math.sqrt(p.cmin*p.cmax),3)}, β = ${fmt(Math.sqrt(p.cmax/p.cmin),3)}. `:'',post=isFinite(p.umax)?' (if |u| stays below the limit)':'';
+    if(p.tvbl&&p.cunk)return {t:`${pre}A time-varying layer with uncertain c is not covered by Sections 8.4.5 and 8.4.6 (the balance condition would have to account for β): no guarantee; Φ = ${fmt(Y[3],3)}.`,c:''};
+    if(p.tvbl)return {t:`${pre}Bounds hold: the boundary layer |σ| ≤ Φ is reached and kept${post}; Φ = ${fmt(Y[3],3)}, k(x_d)/λ = ${fmt(kRef(p,sim.t)/p.lam,3)}, error of the order Φ/λ = ${fmt(Y[3]/p.lam,3)} rad.`,c:'ok'};
+    return {t:`${pre}Bounds hold: ${ph.sliding?`the state stays ${p.phi>0?'in the boundary layer':'on the line'}`:`the line is reached within |σ|/(μ − c|w|max) = ${fmt(s/(p.mu-cw),3)} s from now`}${post}.`,c:'ok'}}
+  if(p.type==='adaptive'){const pe=p.amp!==0&&p.omr>0,est=`â = ${fmt(Y[4],4)} (a = ${fmt(p.a)}), d̂ = ${fmt(Y[5],4)} (d = ${fmt(p.d)}).`;
+    if(p.dz){const cw=p.c*wmax;
+      return cw<p.kad?{t:`${est} Robust adaptive: k = ${fmt(p.kad)} > c|w|max = ${fmt(cw,3)}, so σ reaches the layer |σ| ≤ Φ; the estimation stops there, and the estimates need not converge.`,c:'ok'}
+        :{t:`${est} k = ${fmt(p.kad)} does not dominate c|w|max = ${fmt(cw,3)}: no guarantee.`,c:'msg'}}
+    if(wmax>0)return {t:`${est} The disturbance is not in the model: the estimates try to explain it and keep wandering. Try the dead zone.`,c:''};
+    return {t:`${est} ${pe?'The reference is persistently exciting: the estimates converge.':'No excitation (A = 0): σ → 0, but the estimates need not converge.'}`,c:pe?'ok':''}}
+  // equilibrium error of PD control with the constant torque w0 (Newton); only for a setpoint
+  if(p.amp!==0)return {t:'PD control: tracking error depends on the gains; no exact rejection of disturbances.',c:''};
+  let e=0;for(let k=0;k<30;k++){const f=-p.a*Math.sin(p.thd+e)+p.c*(p.w0-p.kp*e),df=-p.a*Math.cos(p.thd+e)-p.c*p.kp;if(Math.abs(df)<1e-12)break;e-=f/df}
+  const stable=p.c*p.kp+p.a*Math.cos(p.thd+e)>0&&p.d+p.c*p.kd>0;
+  return {t:stable?`PD control: equilibrium error ${fmt(e,3)} rad${p.w1!==0?' (for the constant part w₀)':''}; no exact rejection of disturbances.`:'PD control: the setpoint is not a stable equilibrium with these gains (kp too small).',c:stable?'':'msg'}
+}
+function status(){
+  const p=prm(),ph=phase(p),g=guarantee(p,ph),[td,tdd]=ref(p,sim.t),e=wrap(Y[0]-td),s=sigmaAt(p,sim.t,Y);
+  const lines=[[`t = ${sim.t.toFixed(3)} s · ${sim.running?'running':'stopped'}${sim.running&&isFinite(sim.ach)?` (speed ${fmt(sim.ach,3)})`:''} · kicks: ${sim.kicks}`],
+    [`θ = ${Y[0].toFixed(4)} rad · θd = ${td.toFixed(4)} · e = ${e.toFixed(4)} rad · ė = ${(Y[1]-tdd).toFixed(4)} rad/s · σ = ${s.toFixed(4)} · u = ${fmt(sim.uHold,4)}`],
+    [p.type==='pd'?`PD control${isFinite(ph.cross)?` · ${crossTxt(ph.cross)}`:''}`:
+      `${ph.sliding?`Sliding: |σ| ≤ ${fmt(ph.tol,2)}`:`${p.type==='adaptive'?'Approaching':'Reaching'} the line: |σ| = ${fmt(Math.abs(s),3)}`}${isFinite(ph.cross)?` · ${crossTxt(ph.cross)}${ph.cross>40?' (chattering)':''}`:''}${phiNow(p)>0&&p.type!=='adaptive'&&!(p.type==='robust'&&p.tvbl)?` · ultimate bound |e| ≤ Φ/λ = ${fmt(p.phi/p.lam,3)} rad`:''}`,ph.sliding?'ok':''],
+    [g.t,g.c]];
+  const st=$('#status');st.innerHTML='';
+  for(const [t,cl] of lines){const el=document.createElement('p');el.textContent=t;if(cl)el.className=cl;st.appendChild(el)}
+  for(const t of [sim.msg,sayText])if(t){const m=document.createElement('p');m.className='msg';m.textContent=t;st.appendChild(m)}
+}
+sayHook=status;
+function drawAll(){drawAnim();drawPlots();status()}
+redrawHooks.push(drawAll);
+const ro=new ResizeObserver(()=>{drawAnim();drawPlots()});for(const id of ['anim','pp','p1','p2','p3','p4'])ro.observe($('#'+id));
+
+// ---------- controller type, loop and controls
+function lawText(p){
+  if(p.type==='model')return 'u = (−μ sgn_Φ σ − λė + θ̈d + â sin θ + d̂θ̇)/ĉ';
+  if(p.type==='robust')return (p.cunk?'u = (−k sgn_Φ σ − λė + θ̈d)/ĉ, ĉ = √(c_min c_max), k = β(a_max|sin θ| + d_max|θ̇| + μ) + (β − 1)|λė − θ̈d|':'u = (−k sgn_Φ σ − λė + θ̈d)/c with k = a_max|sin θ| + d_max|θ̇| + μ (c known)')+(p.tvbl?'; k → k − Φ̇ with Φ̇ + λΦ = k(x_d)':'');
+  if(p.type==='adaptive')return `u = (θ̈d − λė + d̂θ̇ + â sin θ − ${p.dz?'k sat(σ/Φ)':'kσ'})/c, dâ/dt = −γa ${p.dz?'σΔ':'σ'} sin θ, dd̂/dt = −γd ${p.dz?'σΔ':'σ'} θ̇`;
+  return 'u = −kp e − kd ė (σ = λe + ė is still shown)'}
+function updType(){const t=ctypeSel.value;
+  document.querySelectorAll('.ctrl [data-c]').forEach(r=>{r.hidden=!r.dataset.c.split(' ').includes(t)||(r.dataset.if&&!$('#'+r.dataset.if).checked)});
+  // Phi is set by the balance condition (robust, time-varying layer) and only used with the dead zone (adaptive)
+  $('#phi').closest('.row').hidden||=(t==='robust'&&$('#tvbl').checked)||(t==='adaptive'&&!$('#dz').checked);
+  $('#estFig').hidden=t!=='adaptive';$('#lawHint').textContent=lawText(prm());saveState()}
+ctypeSel.addEventListener('change',()=>{updType();paramChanged()});
+for(const id of CHK)$('#'+id).addEventListener('change',()=>{updType();if(!sim.running&&sim.t===0)reset();else paramChanged()});
+let last=0,spT=0,spSim=0;
+function frame(ts){
+  if(!sim.running)return;
+  const dtR=Math.min(0.1,last?(ts-last)/1000:1/60);last=ts;
+  const tStop=num('tStop')>0?num('tStop'):Infinity;const dt=Math.min(num('speed')*dtR,tStop-sim.t);
+  if(dt>1e-9&&!advance(dt))stop();
+  spT+=dtR;spSim+=dt>0?dt:0;if(spT>0.5){sim.ach=spSim/spT;spT=0;spSim=0}
+  if(sim.t>=tStop-1e-12){stop();sim.msg='Stop time reached.'}
+  drawAll();if(sim.running)requestAnimationFrame(frame);
+}
+function animateFx(){if(!sim.running&&sim.fx){drawAnim();requestAnimationFrame(animateFx)}}
+function start(){if(sim.running)return;const tStop=num('tStop');if(tStop>0&&sim.t>=tStop-1e-12){sim.msg='Stop time reached: increase it or press Reset.';status();return}
+  if(!Y.every(isFinite)){sim.msg='The simulation has diverged: press Reset.';status();return}
+  sim.running=true;sim.msg='';last=0;spT=spSim=0;$('#run').textContent='Stop';requestAnimationFrame(frame)}
+function stop(){sim.running=false;$('#run').textContent='Start';status()}
+$('#run').addEventListener('click',()=>sim.running?stop():start());
+$('#reset').addEventListener('click',()=>{stop();reset()});
+$('#kickL').addEventListener('click',()=>{kickLR(-1);animateFx()});
+$('#kickR').addEventListener('click',()=>{kickLR(1);animateFx()});
+$('#anim').addEventListener('pointerdown',ev=>{
+  if(!geo||!isFinite(Y[0]))return;const r=ev.currentTarget.getBoundingClientRect(),cx=(ev.clientX-r.left-geo.ox)/geo.s,cy=-(ev.clientY-r.top-geo.oy)/geo.s;
+  const bx=Math.sin(Y[0]),by=-Math.cos(Y[0]);let dx=bx-cx,dy=by-cy;const L=Math.hypot(dx,dy);if(L<1e-6)return;dx/=L;dy/=L;
+  const proj=dx*Math.cos(Y[0])+dy*Math.sin(Y[0]);if(Math.abs(proj)<0.05){say('Click beside the bob, not in line with the rod.');return}
+  kick(Math.sign(proj)*num('kick'));animateFx()});
+$('#export').addEventListener('click',()=>{const rows=[];for(let i=0;i<HN;i++)rows.push([0,1,8,2,3,4,5,9,10,11].map(c=>+HB[c][i].toPrecision(10)).join(','));
+  exportText('sliding_mode.csv','t,theta,theta_d,thetadot,sigma,u,u_actuator,Phi,a_hat,d_hat\n'+rows.join('\n')+'\n',HN)});
+function paramChanged(){$('#lawHint').textContent=lawText(prm());if(!sim.running){if(HN===1&&sim.t===0){reset();return}drawAll()}}
+function icChanged(){if(!sim.running&&sim.t===0)reset();else{sim.msg='The new initial values are used after Reset.';status()}}
+const PI=Math.PI,TOP={a:10,d:0.4,c:1.6,thd:+PI.toFixed(5),amp:0,omr:2,lam:2,phi:0.05,mu:1,amax:15,dmax:1,cmin:1,cmax:4,Ts:0,tau:0,umax:Infinity,kick:2,w0:0,w1:0,th0:+(PI-0.3).toFixed(5),om0:0,h:1e-3,speed:1,win:8};
+const ADA={...TOP,lam:5,kad:5,gama:20,gamd:10,ah0:5,dh0:0,win:20};
+const PRESETS={
+  ex81:{ct:'model',v:{a:1,d:1,c:1,ah:1,dh:1,ch:1,thd:+PI.toFixed(5),amp:0,lam:2,mu:4,phi:0,Ts:0,tau:0,umax:Infinity,kick:1,w0:0,w1:0,th0:0,om0:0,h:1e-3,speed:1,win:8},
+    hint:'θ̈ = −θ̇ − sin θ + u from the hanging position: the line σ = 0 is reached after |σ(0)|/μ = 2π/4 ≈ 1.6 s, then θ → π like e^(−2t). On the line, u switches at every step; its average is the equivalent control.'},
+  ex84:{ct:'robust',v:{...TOP,th0:0,om0:0},hint:'Example 8.4 (Fig. 8.4): the controller knows c = 1.6 and the bounds a ≤ 15, d ≤ 1, but not a = 10 and d = 0.4. From the hanging position, the line is reached after 1.7 s (guaranteed: |σ(0)|/μ = 2π ≈ 6.3 s); then the pendulum slides into the upright position.'},
+  top:{ct:'robust',v:{...TOP},hint:'The same robust controller keeps the pendulum upright. Kick it with the buttons, the arrow keys, or by clicking beside the bob.'},
+  sampled:{ct:'robust',v:{...TOP,phi:0,Ts:0.01,win:4},hint:'Fig. 8.5: with sgn σ and a controller updated every 10 ms, u jumps between about ±k/c in every sample (k = a_max|sin θ| + d_max|θ̇| + μ), while the error stays small.'},
+  layer:{ct:'robust',v:{...TOP,phi:0.2,Ts:0.01,win:4},hint:'Section 8.4.3: sat(σ/Φ) with Φ = 0.2 gives a smooth control; the error is only kept within |e| ≤ Φ/λ = 0.1 rad.'},
+  lag:{ct:'robust',v:{...TOP,phi:0,Ts:0,tau:0.02,win:4},hint:'An actuator lag τ = 20 ms (unmodeled fast dynamics) makes the state overshoot the line: a fast limit cycle around σ = 0.'},
+  dist:{ct:'robust',v:{...TOP,mu:4,w0:2,kp:20,kd:6},hint:'A constant torque w₀ = 2 is rejected because μ = 4 > c|w₀| = 3.2. Switch the controller to PD to see the offset that linear control leaves.'},
+  tvbl:{ct:'robust',chk:{tvbl:true},v:{...TOP,amp:0.5,omr:2,lam:20,th0:+PI.toFixed(5),om0:1},hint:'Section 8.4.5: tracking θd = π + 0.5 sin(2t) with the time-varying boundary layer (λ = 20). Φ follows k(x_d)/λ, which grows where |sin θd| and |θ̇d| are large, and the error stays of the order Φ/λ ≈ 0.01 rad.'},
+  gunc:{ct:'robust',chk:{cunk:true},v:{...TOP,th0:0,om0:0},hint:'Section 8.4.6: c = 1.6 is unknown, only 1 ≤ c ≤ 4: the controller uses ĉ = 2 and β = 2, i.e., about twice the switching gain of Example 8.4 (compare u).'},
+  adapt:{ct:'adaptive',v:{...ADA,th0:+(PI-0.5).toFixed(5)},hint:'Section 8.5: adaptive sliding control at the top, from â(0) = 5, d̂(0) = 0. σ → 0 and the pendulum is balanced, but at the setpoint F(x_d) = 0: the estimates stop at wrong values.'},
+  adaptPE:{ct:'adaptive',v:{...ADA,amp:0.5,omr:2,th0:+PI.toFixed(5),om0:1},hint:'Section 8.5.1: the reference π + 0.5 sin(2t) is persistently exciting, and the estimates converge to a = 10 and d = 0.4 within about 10 s.'},
+  adaptDist:{ct:'adaptive',chk:{dz:true},v:{...ADA,amp:0.5,omr:2,kad:2.5,phi:0.02,w1:1,wf:3,th0:+PI.toFixed(5),om0:1,win:30},hint:'Section 8.5.2: the torque w = sin(3t) is not in the model. With the dead zone, the estimates stop once |σ| ≤ Φ = 0.02 and the error stays below 0.01 rad. Uncheck the dead zone: the estimates keep wandering, and the error is ten times larger.'}};
+$('#preset').addEventListener('change',e=>{const Pr=PRESETS[e.target.value];if(!Pr)return;stop();
+  for(const k in Pr.v)setNum(k,Pr.v[k]);for(const k of CHK)$('#'+k).checked=!!(Pr.chk&&Pr.chk[k]);
+  if(Pr.ct)ctypeSel.value=Pr.ct;updType();$('#presetHint').textContent=Pr.hint;saveState();reset();if(!reduced)start()});
+document.addEventListener('keydown',e=>{const tag=document.activeElement.tagName;if(['INPUT','SELECT','TEXTAREA'].includes(tag))return;
+  if(e.key===' '&&!['BUTTON','SUMMARY'].includes(tag)){e.preventDefault();sim.running?stop():start()}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();kickLR(e.key==='ArrowLeft'?-1:1);animateFx()}});
+updType();reset();
+if(!reduced)start();else{sim.msg='Press Start to run the simulation.';status()}
+
+// ---------- self-test (for checking the numerics; not used by the page)
+window.ncSelfTest=()=>{
+  const out=[],save={P,uCmd},y=new Float64Array(6),RKt=rk4Make(6);
+  const run=(p,y0,T,h,cb)=>{P=p;y.fill(0);y.set(y0);y[3]=kRef(p,0)/p.lam;let t=0;for(let k=0;k<Math.round(T/h);k++){uCmd=controlLaw(p,t,y);RKt(rhs,t,y,h);t+=h;if(cb)cb(t,y)}return t};
+  const base={a:1,d:1,c:1,thd:Math.PI,amp:0,omr:2,lam:2,phi:0,mu:4,ah:1,dh:1,ch:1,amax:0,dmax:0,cmin:1,cmax:1,kad:5,gama:20,gamd:10,kp:0,kd:0,Ts:0,tau:0,umax:Infinity,w0:0,w1:0,wf:0,tvbl:false,cunk:false,dz:false,type:'model'};
+  // Example 8.1 with the exact model: sigma decreases at rate mu until it reaches the line
+  let p={...base},tReach=NaN;const s0=Math.abs(sigmaAt(p,0,[0,0,0,0,0,0]));
+  run(p,[0,0],4,1e-3,(t,yy)=>{if(isNaN(tReach)&&Math.abs(sigmaAt(p,t,yy))<0.01)tReach=t});
+  out.push(['Ex. 8.1: reaching time (expected 2*pi/4)',tReach,s0/4]);out.push(['Ex. 8.1: e(4 s)',wrap(y[0]-Math.PI)]);
+  const ok1=Math.abs(tReach-s0/4)<0.01&&Math.abs(wrap(y[0]-Math.PI))<0.01;
+  // Example 8.4: robust controller (c known) from the hanging position to the top, reaching before |sigma0|/mu
+  const q={...base,a:10,d:0.4,c:1.6,phi:0.05,mu:1,amax:15,dmax:1,type:'robust'};tReach=NaN;const s1=Math.abs(sigmaAt(q,0,[0,0,0,0,0,0]));
+  run(q,[0,0],6,1e-3,(t,yy)=>{if(isNaN(tReach)&&Math.abs(sigmaAt(q,t,yy))<=q.phi)tReach=t});
+  out.push(['Ex. 8.4: reaching time (Fig. 8.4: 1.693) and bound',tReach,s1/q.mu]);out.push(['Ex. 8.4: x(6 s)',[y[0],y[1]]]);
+  const ok2=tReach<s1/q.mu&&Math.abs(tReach-1.693)<0.005&&Math.abs(wrap(y[0]-Math.PI))<0.03;
+  // uncertain input gain: c_hat = 2, beta = 2; sliding condition sign(sigma) sigma' <= -mu outside the layer
+  const g={...q,cunk:true,cmin:1,cmax:4};let worst=-Infinity;
+  run(g,[0,0],6,1e-3,(t,yy)=>{const s=sigmaAt(g,t,yy);if(Math.abs(s)>0.2){const [td,tdd,tddd]=ref(g,t),u=controlLaw(g,t,yy),sd=g.lam*(yy[1]-tdd)+(-g.a*Math.sin(yy[0])-g.d*yy[1]+g.c*u)-tddd;worst=Math.max(worst,Math.sign(s)*sd)}});
+  out.push(['Uncertain c: max sign(sigma) sigma-dot outside |sigma| > 0.2 (must be <= -mu = -1)',worst]);
+  const ok3=worst<=-1+1e-6&&Math.abs(wrap(y[0]-Math.PI))<0.03;
+  // time-varying boundary layer: Phi follows k(x_d)/lambda, error of the order Phi/lambda
+  const v={...q,tvbl:true,amp:0.5,omr:2,lam:20};let emax=0,pdev=0;
+  run(v,[Math.PI,1],10,1e-3,(t,yy)=>{if(t>3){emax=Math.max(emax,Math.abs(wrap(yy[0]-ref(v,t)[0])));pdev=Math.max(pdev,Math.abs(yy[3]-kRef(v,t)/v.lam))}});
+  out.push(['TV boundary layer: max |e| and max |Phi - k(x_d)/lambda| for t > 3 s',emax,pdev]);
+  const ok4=emax<0.02&&pdev<0.05;
+  // adaptive control: persistently exciting reference -> estimates converge; setpoint -> sigma -> 0 only
+  const ad={...q,type:'adaptive',lam:5,kad:5,gama:20,gamd:10,amp:0.5,omr:2};
+  run(ad,[Math.PI,1,0,0,5,0],20,1e-3);const aEnd=y[4],dEnd=y[5];
+  out.push(['Adaptive, PE reference: a_hat(20), d_hat(20) (true 10, 0.4)',aEnd,dEnd]);
+  const sp={...ad,amp:0};run(sp,[Math.PI-0.5,0,0,0,5,0],20,1e-3);
+  out.push(['Adaptive, setpoint: e(20), a_hat(20), d_hat(20)',wrap(y[0]-Math.PI),y[4],y[5]]);
+  const ok5=Math.abs(aEnd-10)<0.05&&Math.abs(dEnd-0.4)<0.02&&Math.abs(wrap(y[0]-Math.PI))<1e-6&&Math.abs(y[4]-10)>0.5;
+  // robust adaptive with a disturbance: with the dead zone the estimates settle, without it they wander
+  const dzt={...ad,kad:2.5,phi:0.02,w1:1,wf:3,dz:true};const est=(pp)=>{const v=[];let em=0;run(pp,[Math.PI,1,0,0,5,0],60,1e-3,(t,yy)=>{if(t>20)em=Math.max(em,Math.abs(wrap(yy[0]-ref(pp,t)[0])));if(Math.abs(t-40)<5e-4)v.push(yy[4],yy[5])});return [...v,y[4],y[5],em]};
+  const r1=est(dzt),r2=est({...dzt,dz:false});
+  out.push(['Dead zone: a_hat(40), d_hat(40), a_hat(60), d_hat(60), max|e| (t > 20)',...r1.map(v=>+v.toFixed(4))]);
+  out.push(['No dead zone: same',...r2.map(v=>+v.toFixed(4))]);
+  const ok7=Math.abs(r1[0]-r1[2])<0.1&&Math.abs(r1[1]-r1[3])<0.02&&r1[4]<0.01&&Math.abs(r2[0]-r2[2])>1&&r2[4]>5*r1[4];
+  // RK4 against the exact solution of the linear test case a = 0, constant u
+  const r={...base,a:0,d:0.5,c:2,type:'pd'};P=r;uCmd=0.3;y.fill(0);y[1]=1;let t=0;for(let k=0;k<1000;k++){RKt(rhs,t,y,1e-3);t+=1e-3}
+  const om=0.6/0.5+(1-0.6/0.5)*Math.exp(-0.5),th=1.2+(1-1.2)/0.5*(1-Math.exp(-0.5));out.push(['RK4 vs exact (a = 0)',Math.abs(y[1]-om)+Math.abs(y[0]-th)]);
+  const ok6=Math.abs(y[1]-om)+Math.abs(y[0]-th)<1e-10;
+  P=save.P;uCmd=save.uCmd;out.push(['passed',ok1&&ok2&&ok3&&ok4&&ok5&&ok6&&ok7]);return out;
+};
+
+}
+</script>
+</body>
+</html>

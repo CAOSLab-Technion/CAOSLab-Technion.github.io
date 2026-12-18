@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# Teaching.  Newest first.  `number` and `url` are optional for every course.
+# ---------------------------------------------------------------------------
+
+[[lecturer]]
+year    = "2026"
+courses = [
+  { number = "00860312", title = "Nonlinear Control", term = "Fall" },
+  { number = "00860170", title = "Mathematical Foundations — Analysis and Algebra", term = "Fall" },
+  { number = "00880175", title = "Optimal Control in Flight Systems I", term = "Spring" },
+]
+
+[[lecturer]]
+year    = "2025"
+courses = [
+  { number = "00360106", title = "Advanced Linear Algebra & Analysis", term = "Fall" },
+  { number = "00360050", title = "Nonlinear Control Systems", term = "Fall" },
+  { number = "00340032", title = "Linear Systems", term = "Spring" },
+]
+
+[[lecturer]]
+year    = "2024"
+courses = [
+  { number = "036106", title = "Advanced Linear Algebra & Analysis", term = "Fall" },
+  { number = "036050", title = "Nonlinear Control Systems", term = "Fall" },
+  { number = "034032", title = "Linear Systems", term = "Spring" },
+  { number = "036013", title = "Process Optimization", term = "Spring" },
+]
+
+[[lecturer]]
+year    = "2023"
+courses = [
+  { number = "036013", title = "Process Optimization", term = "Spring" },
+]
+
+[[lecturer]]
+year    = "2022"
+courses = [
+  { number = "036050", title = "Nonlinear Control Systems", term = "Spring" },
+]
+
+[[assistant]]
+where   = "University of Cambridge"
+years   = "2018, 2019"
+courses = ["3M1, Mathematical Methods"]
+
+[[assistant]]
+where   = "Lund University"
+years   = "2012–2015"
+courses = [
+  "Basic Course in Control (Reglerteknik AK), 2012 and 2015",
+  "Nonlinear Control and Servo Systems, 2014 and 2015",
+  "Control Theory (Reglerteori), 2014",
+  "International Project Course, 2013",
+]
+
+[[assistant]]
+where   = "University of Kaiserslautern (now RPTU University Kaiserslautern-Landau)"
+years   = "2010"
+courses = ["Praktische Mathematik – Numerik"]

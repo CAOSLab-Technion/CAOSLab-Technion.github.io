@@ -1,0 +1,129 @@
+% !TeX program = pdflatex
+% ---------------------------------------------------------------------------
+% Lines starting with %! are read by the website (LaTeX ignores them).
+%! key: so
+%! title: Self-oscillations in feedback systems
+%! summary: When does a feedback loop oscillate on its own, with which period and which shape? We predict self-sustained oscillations from the sign structure of periodic signals.
+%! order: 2
+%! thumbnail: relay
+%! collaborators: Michelle S. Chong; Kang Tong
+% ---------------------------------------------------------------------------
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\input{../macros}
+
+\title{Self-oscillations in feedback systems}
+\author{CAOSLab, Technion -- Israel Institute of Technology}
+\date{}
+
+\begin{document}
+\maketitle
+
+\lead{Many feedback loops oscillate without being driven: they settle into a
+periodic motion of their own. Whether such a self-sustained oscillation exists,
+and with which period, shape and amplitude, is a classical question about
+nonlinear feedback that still lacks general answers. The engineering answer,
+harmonic analysis with the describing function, rests on shape preservation (a
+sinusoid that travels around the loop as a sinusoid) and is mostly approximate.
+We work towards a rigorous theory that is just as easy to use: in discrete time
+and with total positivity, we look for sets of periodic signals with a simple
+sign structure that the feedback loop maps into themselves.}
+
+\section{Motivation}\label{sec:motivation}
+
+Self-sustained oscillations are sometimes the goal and sometimes the fault. In
+relay autotuning, a relay is placed in feedback with a process on purpose: the
+oscillation that appears reveals the critical gain and frequency of the process,
+and a PID controller is tuned from them \cite{astrom1984automatic}. In other
+loops, saturations, dead zones and quantizers create limit cycles that nobody
+designed. Both situations raise the same questions. Does the loop oscillate?
+With which period and amplitude? Is the oscillation unique?
+
+For a linear system in feedback with a static nonlinearity, a Lur'e system, the
+standard engineering tool is harmonic analysis with the describing function. It
+rests on shape preservation: a linear time-invariant system maps a sinusoid to a
+sinusoid of the same frequency, changing only its amplitude and phase. The
+nonlinearity does not preserve this shape, so the describing function keeps only
+the first harmonic of its output, replaces the nonlinearity by its gain on a
+single sinusoid, and assumes that the linear part filters out the rest. The
+resulting predictions are easy to read off a Nyquist plot, but they are mostly
+approximate and can be wrong; exact characterizations exist only for special
+cases. Our studies therefore aim at a rigorous theory of similar
+user-friendliness, built on shapes that the loop preserves exactly instead of a
+sinusoid that it preserves only approximately. Discrete time, where digital controllers and sampled systems live, adds its own
+effects: periods are integers, and oscillations with different periods can
+coexist in the same loop.
+
+\section{Approach}\label{sec:approach}
+
+A $P$-periodic self-oscillation of a Lur'e system is a fixed point of the loop
+$u = -G\,\phi(u)$ on the space of $P$-periodic signals. Rather than searching
+this space directly, we ask which simple sets of periodic signals the loop maps
+into themselves: signals that are unimodal in each period (periodically
+monotone), or signals with at most two sign changes per period. Common static
+nonlinearities such as the ideal relay, saturations, sigmoid functions and
+quantizers leave these sets invariant, so the question moves to the linear part.
+Using and extending total positivity theory, we characterize the linear systems
+that preserve them; central to this characterization are sequentially convex
+contours, described by consecutive minors
+\cite{grussler2025characterization,grussler2026periodic}. For a periodic
+convolution with kernel $g$, preserving periodic monotonicity is equivalent to
+the closed polygon through the points $(\Delta g(t), g(t))$ being convex and
+positively oriented; an interactive figure is on the page on
+\href{variation-diminishing.html#unimodality-periodicity-and-self-oscillations}{variation
+diminishing systems}. These results are the basis for signal-based fixed-point
+theorems that predict self-sustained oscillations.
+
+\section{Relay feedback}\label{sec:relay}
+
+\begin{figure}[ht]
+  \centering
+  \visual{relay}
+  \caption{Discrete-time relay feedback $u = -G\,\phi_\delta(u)$ with
+  $G(z) = z^{-P_d}G_0(z)$ and $g_0(t) = (1-p)\,p^t$, a stable impulse response
+  that is positive and strictly decreasing on its support. The relay with dead
+  zone $\delta \ge 0$ is $\phi_\delta(u) = \operatorname{sign}(u)$ for
+  $\lvert u\rvert > \delta$ and $\phi_\delta(u) = 0$ otherwise. The loop starts
+  from a random history of relay outputs (grey); colours give the sign of the
+  relay output, and the shaded band marks one period of the oscillation that the
+  loop settles into.}
+  \label{fig:relay}
+\end{figure}
+
+For relay feedback systems whose linear part is stable, with an impulse response
+that is strictly decreasing on its infinite support, unimodal self-oscillations,
+that is periodic solutions with a single peak per period, are well understood
+\cite{tong2025selfsustained}:
+\begin{itemize}
+  \item Without delay, if $g(0) > 0$, no unimodal self-oscillation exists.
+  \item A unimodal self-oscillation must be \emph{sign-symmetric}: every period
+  contains as many positive as negative values.
+  \item With a delay of $P_d \ge 1$ steps, every unimodal self-oscillation with
+  period $P \ge P_d$ satisfies $2P_d \le P \le 2(P_d + P_s)$, where $P_s$ is the
+  smallest $t$ with $\sum_{k<t} g_0(k) > \sum_{k \ge t} g_0(k)$.
+\end{itemize}
+Such oscillations need not be unique: in Figure~\ref{fig:relay}, a new initial
+condition can lead to an oscillation with another period. With a dead zone,
+unimodal self-oscillations remain sign-symmetric under mild conditions on their
+variation, and existence, tight bounds on the period and uniqueness can again be
+decided \cite{tong2026unimodal}.
+
+\section{An algebraic view}\label{sec:algebraic}
+
+On $P$-periodic signals, the linear part acts as a circulant matrix, whether the
+system is stable or not. Its largest and smallest positive singular values define
+a sector, and a nonzero $P$-periodic fixed point can only exist if the
+(continuous completion of the) memoryless nonlinearity meets this sector in a
+point other than the origin. The condition covers all periods at once and gives
+bounds on the amplitude of periodic fixed points for bounded nonlinearities,
+including upper and lower bounds for relay feedback \cite{tong2026periodic}.
+
+The sign-change theory behind this project is developed on the page on
+\href{variation-diminishing.html}{variation diminishing systems}.
+
+\publications
+
+\bibliographystyle{plain}
+\bibliography{../publications,../references}
+\end{document}

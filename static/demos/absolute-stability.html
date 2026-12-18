@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absolute stability: circle and Popov criteria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f8,#171b23);--line:light-dark(#d9dde5,#2c3342);
+--ink:light-dark(#1b1e25,#e7e9ef);--mute:light-dark(#5a6170,#9ca4b3);--grid:light-dark(#e8ebf0,#222836);
+--blue:light-dark(#1e4696,#8aabf2);--purple:light-dark(#80288c,#d39ad9);--green:light-dark(#147846,#66cf97);
+--accent:light-dark(#c4471b,#ff8f55);--red:light-dark(#c42121,#ff6d6d);--soft:light-dark(#eef2fa,#1a2232);
+--steel:light-dark(#c9ccd2,#4a505c);--steel2:light-dark(#e2e4e8,#353a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding:18px max(3vw,14px) 14px;border-bottom:1px solid var(--line)}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;margin:0;text-wrap:balance}
+h1 small{display:block;font:400 16px/1.4 "Source Sans 3",system-ui,sans-serif;color:var(--mute);margin-top:6px;max-width:72ch}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+button,select,input{font:inherit;color:var(--ink)}
+button{font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+main{display:grid;gap:18px;padding:16px max(3vw,14px) 32px;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:0 auto}
+.stage{order:1}.ctrl{order:2}.traces{order:3}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage{order:1}.traces{order:2}.ctrl{order:3;grid-column:1/-1;columns:2 300px;column-gap:18px}}
+@media(min-width:1180px){main{grid-template-columns:292px minmax(0,1fr) minmax(0,1.08fr)}.ctrl{order:0;grid-column:auto;columns:auto}.stage{order:1}.traces{order:2}}
+.ctrl fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 12px 10px;break-inside:avoid;background:var(--panel)}
+.ctrl legend{font-weight:700;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 7.2em;align-items:center;gap:8px;padding:3px 0}
+.row label{font-size:15px;line-height:1.25}
+.row input,.ctrl select{width:100%;min-height:44px;font-size:16px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-variant-numeric:tabular-nums}
+.ctrl select{margin:4px 0}
+.row input.bad{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 35%,transparent)}
+.row input:disabled{opacity:.45}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px}
+.ctrl button{width:100%;margin:6px 0 2px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.fig{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.status{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);font-size:15px;font-variant-numeric:tabular-nums;line-height:1.45}
+.status p{margin:0}
+.status .msg{color:var(--accent);font-weight:600}
+.status .ok{color:var(--green);font-weight:600}
+.traces{display:grid;gap:12px;align-content:start}
+.k{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+details.about{max-width:1600px;margin:0 auto 28px;padding:12px max(3vw,14px) 0}
+details.about summary{border-top:1px solid var(--line)}
+details.about summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.about div{max-width:78ch;font-size:16px}
+details.about code{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* shared extras of the second set of demos: segmented controls, tabs, text inputs, legends, button rows */
+.seg,.tabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.tabs{display:flex;margin:6px 0 8px}
+.seg label,.tabs label{position:relative;display:flex;flex:1}
+.seg input,.tabs input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span,.tabs span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs span{padding:0 8px;font-size:15px}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.tabs input:checked+span{background:var(--blue);color:var(--bg)}
+.seg input:focus-visible+span,.tabs input:focus-visible+span{outline:3px solid var(--purple);outline-offset:-3px}
+.tl{display:block;font-size:14px;color:var(--mute);margin:6px 0 2px}
+.tx{width:100%;min-height:44px;font:15px/1.35 "Source Sans 3",system-ui,sans-serif;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.tx.bad{border-color:var(--red)}
+.leg{list-style:none;padding:0;margin:8px 2px 0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}
+.leg i{display:inline-block;width:20px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.leg i.dash{border-top-style:dashed}
+.leg i.dot{width:10px;height:10px;border:0;border-radius:50%}
+.btns{display:flex;gap:8px}.btns button{flex:1;width:auto;margin:6px 0 2px}
+.mode[hidden]{display:none}
+.status .verdict{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}
+.status .yes{color:var(--green);font-weight:600}.status .no{color:var(--red);font-weight:600}.status .na{color:var(--mute)}
+.ctrl .row[hidden],.ctrl [hidden]{display:none}
+
+/* VOICE: a lab demonstration from the course, calm and exact.
+   IDEA: the graphical tests of Chapter 11 on one sheet: the Nyquist plane with its forbidden disc, the Popov plane with its line.
+   PICTURE: the Nyquist curve threading past the red critical region, the verdicts of the four criteria beneath, the sector and the simulated loop beside.
+   COLOUR and TYPE: white paper; G in the notes' blue, forbidden regions red, the Popov line purple, the nonlinearity green; Source Serif 4 titles, Source Sans 3 text.
+   LAYOUT: settings rail, Nyquist plot with verdicts, Popov plot, sector and response; on phones Nyquist, settings, plots. */
+.nyq{height:clamp(320px,50vh,540px)}
+.popov{height:clamp(220px,30vh,320px)}
+.sector{height:clamp(200px,27vh,280px)}
+.trace{height:clamp(170px,22vh,230px)}
+.status .verdict{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;align-items:baseline}
+.status .verdict span:nth-child(3n){text-align:right}
+.status .verdict b{font-weight:600}
+.zoombar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px}
+.zoombar button{min-width:44px;padding:0 14px}
+.zoombar #zin,.zoombar #zout{font-size:20px;line-height:1}
+.zoombar .hint{margin:0 0 0 4px}
+.fig>canvas{cursor:grab;touch-action:pan-y}
+.fig>canvas.grabbing{cursor:grabbing}
+.fig>canvas:focus-visible{outline:3px solid var(--purple);outline-offset:-3px}
+.fig .zchip{position:absolute;z-index:1;min-height:30px;padding:0 10px;font-size:13px;border-radius:7px;background:color-mix(in srgb,var(--panel) 90%,transparent)}
+.fig .zchip[hidden]{display:none}
+@media(pointer:coarse){.fig .zchip{min-height:40px}}
+.leg svg.arr{width:14px;height:10px;vertical-align:middle;margin-right:6px}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Absolute stability<small>Which nonlinearities ψ in a sector [k₁, k₂] keep the loop of G(s) and ψ stable? Compare linear gains with the small-gain theorem, the circle criterion and the Popov criterion, and simulate the loop. Chapters 9–11 and Example F.5 of the lecture notes <i>Nonlinear Control</i>.</small></h1>
+  <div class="actions"><button id="export">Export CSV</button></div>
+</header>
+<main>
+  <section class="ctrl" aria-label="Settings">
+    <fieldset><legend>Example</legend>
+      <select id="preset" aria-label="Example">
+        <option value="">Choose an example …</option>
+        <option value="f5a">Ex. 9.8, F.5: G = 2/(s+1)², saturation in [0, 3]</option>
+        <option value="f5b">Ex. F.5: sector [0, 10]: circle fails, Popov holds</option>
+        <option value="f5c">Ex. F.5: switching gain in [0, 12] destabilizes</option>
+        <option value="ex112">Ex. 11.1: G = 1/(s²+s+1), dead zone in [0, 10]</option>
+        <option value="light">Lightly damped G: switching gain in [0, 2]</option>
+        <option value="unstable">Unstable G = 1/((s−1)(s+2)): sector [3, 5.9]</option>
+        <option value="sym">Symmetric sector: small gain = circle</option>
+      </select>
+      <p class="hint" id="presetHint">Examples set G, the sector and the nonlinearity.</p>
+    </fieldset>
+    <fieldset><legend>Linear part G(s)</legend>
+      <label class="tl" for="num">Numerator (descending powers of s)</label><input class="tx" id="num" value="2">
+      <label class="tl" for="den">Denominator</label><input class="tx" id="den" value="[1 2 1]">
+      <p class="hint">Coefficient vectors such as [1 2 1] or conv([1 1],[1 2]); G must be strictly proper.</p>
+    </fieldset>
+    <fieldset><legend>Sector: k₁ y² ≤ ψ(t, y) y ≤ k₂ y²</legend>
+      <div class="row"><label for="k1"><span class="k">k</span>₁</label><input id="k1" value="0"></div>
+      <div class="row"><label for="k2"><span class="k">k</span>₂ (Inf allowed)</label><input id="k2" value="3"></div>
+      <div class="row"><label for="eta">Popov multiplier <span class="k">η</span> ≥ 0</label><input id="eta" value="0.5"></div>
+      <button id="bestEta">Best η for the Popov criterion</button>
+    </fieldset>
+    <fieldset><legend>Nonlinearity in the simulation</legend>
+      <select id="nl" aria-label="Nonlinearity">
+        <option value="lin">Linear gain ψ = k y</option>
+        <option value="sat">Saturation: slope k₂, limit L</option>
+        <option value="dz">Dead zone: width δ, slope k₂</option>
+        <option value="smooth">Smooth: k₁y + (k₂ − k₁) y³/(1 + y²)</option>
+        <option value="sw">Time-varying: k(t) switches k₁ ↔ k₂</option>
+        <option value="sin">Time-varying: k(t) sinusoidal in [k₁, k₂]</option>
+        <option value="worst">Time-varying: k = k₂ while y·ẏ &lt; 0, else k₁</option>
+      </select>
+      <div class="row" data-n="lin"><label for="kl">Gain <span class="k">k</span></label><input id="kl" value="1"></div>
+      <div class="row" data-n="sat"><label for="L">Limit <span class="k">L</span></label><input id="L" value="1"></div>
+      <div class="row" data-n="dz"><label for="dz">Width <span class="k">δ</span></label><input id="dz" value="0.2"></div>
+      <div class="row" data-n="sw"><label for="Tsw">Switching period [s]</label><input id="Tsw" value="2"></div>
+      <div class="row" data-n="sin"><label for="Om">Frequency Ω [rad/s]</label><input id="Om" value="2"></div>
+      <p class="hint" id="nlHint"></p>
+      <div class="row"><label for="y0"><span class="k">y</span>(0)</label><input id="y0" value="2"></div>
+      <div class="row"><label for="T">Horizon [s]</label><input id="T" value="20"></div>
+      <p class="hint">The loop is ẋ = Ax − Bψ(t, y), y = Cx (r = 0), started with y(0) and the smallest x(0).</p>
+    </fieldset>
+  </section>
+  <section class="stage" aria-label="Nyquist plot and results">
+    <div class="fig nyq"><canvas id="nyq" tabindex="0" aria-label="Nyquist plot with the critical region of the circle criterion. Scroll or pinch to zoom, drag to pan, double-click to reset; keys plus, minus, arrows and 0."></canvas></div>
+    <div class="zoombar"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset">Reset view</button>
+      <span class="hint">On every plot: scroll or pinch to zoom, drag to pan, double-click to reset.</span></div>
+    <ul class="leg" id="nyqLeg"></ul>
+    <div class="status" id="status" aria-live="polite"></div>
+  </section>
+  <section class="traces" aria-label="Popov plot, sector and simulation">
+    <div class="fig popov"><canvas id="pop" tabindex="0" aria-label="Popov plot with the Popov line. Scroll or pinch to zoom, drag to pan, double-click to reset."></canvas><button class="zchip" data-z="pop" hidden>Reset view</button></div>
+    <div class="fig sector"><canvas id="sec" tabindex="0" aria-label="Nonlinearity and sector. Scroll or pinch to zoom, drag to pan, double-click to reset."></canvas><button class="zchip" data-z="sec" hidden>Reset view</button></div>
+    <div class="fig trace"><canvas id="ty" tabindex="0" aria-label="Simulated output y over time. Scroll or pinch to zoom, drag to pan, double-click to reset."></canvas><button class="zchip" data-z="ty" hidden>Reset view</button></div>
+  </section>
+</main>
+<details class="about"><summary>About the criteria and the app</summary><div>
+  <p>The Lur'e loop consists of the linear system <code>G</code>(<code>s</code>) = <code>C</code>(<code>sI</code> − <code>A</code>)<sup>−1</sup><code>B</code> and the nonlinearity <code>u</code> = −<code>ψ</code>(<code>t</code>, <code>y</code>) in the sector <code>k</code>₁<code>y</code>² ≤ <code>ψ y</code> ≤ <code>k</code>₂<code>y</code>².</p>
+  <p><b>Linear gains</b> <code>ψ</code> = <code>ky</code>: the closed-loop polynomial den + <code>k</code>·num is Hurwitz (Nyquist criterion); the app finds the gains from the crossings of the Nyquist curve with the real axis. <b>Small-gain theorem</b> (Section 9.4): sector [−<code>k</code>, <code>k</code>] with <code>k</code> &lt; 1/‖<code>G</code>‖<sub>∞</sub>. <b>Circle criterion</b> (Theorems 9.10 and 11.2): the closed loop with the gain <code>k</code>₁ is stable and (1 + <code>k</code>₂<code>G</code>)/(1 + <code>k</code>₁<code>G</code>) is strictly positive real, i.e., the Nyquist curve avoids the critical region (red): the disc through −1/<code>k</code>₁ and −1/<code>k</code>₂ for <code>k</code>₁ &gt; 0, the half-plane left of −1/<code>k</code>₂ for <code>k</code>₁ = 0 (the passivity theorem after a loop transformation), the outside of the disc for <code>k</code>₁ &lt; 0. It allows time-varying <code>ψ</code>. Since Re[(1 + <code>k</code>₂<code>G</code>)/(1 + <code>k</code>₁<code>G</code>)] = 1 + (<code>k</code>₂ − <code>k</code>₁) Re[<code>G</code>/(1 + <code>k</code>₁<code>G</code>)], the largest <code>k</code>₂ follows from one minimum over <code>ω</code>. <b>Popov criterion</b> (Theorem 11.1): <code>G</code> Hurwitz, time-invariant <code>ψ</code> in [0, <code>k</code>₂] and Re[(1 + <code>jωη</code>)<code>G</code>(<code>jω</code>)] &gt; −1/<code>k</code>₂, i.e., the Popov plot (Re <code>G</code>, <code>ω</code> Im <code>G</code>) lies to the right of the line through −1/<code>k</code>₂ with slope 1/<code>η</code>. “Best η” maximizes the guaranteed <code>k</code>₂.</p>
+  <p>The criteria are sufficient conditions. A time-varying gain is covered by the circle criterion but not by Popov's: switching <code>k</code> to <code>k</code>₂ while |<code>y</code>| decreases and to <code>k</code>₁ while it grows pumps energy into the loop like a child on a swing (ẏ is computed as <code>CAx</code>). The simulation uses the Dormand–Prince method (rtol 10⁻⁸) and stops when |<code>y</code>| exceeds 10⁶·|<code>y</code>(0)|. Export saves <code>t</code>, <code>y</code>, <code>ψ</code>.</p>
+</div></details>
+
+<script>
+{
+// ---------------------------------------------------------------- kit
+const $=(s,r=document)=>r.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const COL={};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const COLNAMES=['bg','panel','line','ink','mute','grid','blue','purple','green','accent','red','soft','steel','steel2'];
+function readColors(){for(const k of COLNAMES){probe.style.color=`var(--${k})`;COL[k]=getComputedStyle(probe).color}}
+function addColors(...names){COLNAMES.push(...names);readColors()}
+readColors();
+const redrawHooks=[];
+function themeChanged(){readColors();for(const f of redrawHooks)f()}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged)}catch(e){}
+const themeObs=new MutationObserver(themeChanged);
+themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const FONT='"Source Sans 3",system-ui,sans-serif';
+function fit(cv){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return {c,W:r.width,H:r.height};
+}
+function ticks(lo,hi,n){
+  const span=hi-lo;if(!(span>0)||!isFinite(span))return [lo];
+  const raw=span/Math.max(1,n),p=10**Math.floor(Math.log10(raw)),m=raw/p;
+  const st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];
+  for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9&&out.length<60;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);
+  return out;
+}
+function fmtTick(v){const a=Math.abs(v);if(a&&(a>=1e5||a<1e-3))return v.toExponential(1).replace('e+','e');return String(+v.toPrecision(6))}
+function fmt(v,d=4){if(!isFinite(v))return v>0?'Inf':v<0?'-Inf':'NaN';const a=Math.abs(v);if(a&&(a>=1e5||a<1e-4))return v.toExponential(d-1).replace('e+','e');return String(+v.toPrecision(d))}
+// axis limits for values with a margin and a minimal range of 20 % of their magnitude
+function limits(lo,hi){
+  if(!isFinite(lo)||!isFinite(hi))return [-1,1];
+  const span=Math.max(hi-lo,Math.max(0.2*Math.max(Math.abs(lo),Math.abs(hi)),0.02)),c=(lo+hi)/2;
+  return [c-0.55*span,c+0.55*span];
+}
+function rangeOf(arrs,i0,n,acc=[Infinity,-Infinity]){
+  for(const a of arrs)for(let i=i0;i<n;i++){const v=a[i];if(v<acc[0])acc[0]=v;if(v>acc[1])acc[1]=v}
+  return acc;
+}
+// a 2-D plot on a canvas; returns the coordinate maps for overlays
+function plot(cv,o){
+  const {c,W,H}=fit(cv);c.clearRect(0,0,W,H);
+  const narrow=W<420,L=o.ylabel?(narrow?46:56):(narrow?40:50),R=12,T=o.title?26:10,B=o.xlabel?38:24;
+  const pw=W-L-R,ph=H-T-B;if(pw<30||ph<30)return null;
+  let [x0,x1]=o.xlim,[y0,y1]=o.ylim;const LOG=!!o.ylog;
+  if(LOG){y0=Math.log10(Math.max(y0,1e-300));y1=Math.log10(Math.max(y1,1e-300));if(!(y1>y0))y1=y0+1}
+  if(!(x1>x0)){x1=x0+1}if(!(y1>y0)){y0-=1;y1+=1}
+  if(o.equal){const sx=(x1-x0)/pw,sy=(y1-y0)/ph;
+    if(sx>sy){const m=(y0+y1)/2,h=sx*ph/2;y0=m-h;y1=m+h}else{const m=(x0+x1)/2,w=sy*pw/2;x0=m-w;x1=m+w}}
+  const X=x=>L+(x-x0)/(x1-x0)*pw,YE=e=>T+(1-(e-y0)/(y1-y0))*ph,Y=LOG?(y=>YE(Math.log10(Math.max(y,1e-300)))):YE;
+  const xt=ticks(x0,x1,Math.max(2,Math.floor(pw/(narrow?64:84))));
+  let yt=ticks(y0,y1,Math.max(2,Math.floor(ph/42)));
+  if(LOG){const st=Math.max(1,Math.ceil((Math.floor(y1)-Math.ceil(y0)+1)/Math.max(2,Math.floor(ph/34))));yt=[];for(let e=Math.ceil(y0);e<=y1+1e-9;e+=st)yt.push(e)}
+  c.lineWidth=1;c.strokeStyle=COL.grid;c.beginPath();
+  for(const v of xt){const p=Math.round(X(v))+.5;c.moveTo(p,T);c.lineTo(p,T+ph)}
+  for(const v of yt){const p=Math.round(YE(v))+.5;c.moveTo(L,p);c.lineTo(L+pw,p)}
+  c.stroke();
+  c.font=`13px ${FONT}`;c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='top';
+  for(const v of xt)c.fillText(fmtTick(v),X(v),T+ph+4);
+  c.textAlign='right';c.textBaseline='middle';for(const v of yt)c.fillText(LOG?fmtPow10(v):fmtTick(v),L-6,YE(v));
+  if(o.zero){c.strokeStyle=COL.mute;c.lineWidth=0.8;c.beginPath();
+    if(!LOG&&y0<0&&y1>0){c.moveTo(L,Y(0));c.lineTo(L+pw,Y(0))}if(x0<0&&x1>0){c.moveTo(X(0),T);c.lineTo(X(0),T+ph)}c.stroke()}
+  c.strokeStyle=COL.line;c.lineWidth=1;c.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  let titleEnd=L;if(o.title){c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='alphabetic';c.font=`600 14px ${FONT}`;c.fillText(o.title,L,T-9);titleEnd=L+c.measureText(o.title).width}
+  if(o.xlabel){c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='bottom';c.font=`13px ${FONT}`;c.fillText(o.xlabel,L+pw/2,H-3)}
+  if(o.ylabel){c.save();c.translate(13,T+ph/2);c.rotate(-Math.PI/2);c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='middle';c.font=`13px ${FONT}`;c.fillText(o.ylabel,0,0);c.restore()}
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  for(const s of o.series||[])drawSeries(c,s,X,Y,x0,x1);
+  c.restore();
+  return {c,X,Y,L,T,pw,ph,x0,x1,y0,y1,W,H,ylog:LOG,titleEnd};
+}
+// tick labels of a logarithmic axis: 10 to the power e
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function fmtPow10(e){e=Math.round(e);if(e===0)return '1';if(e===1)return '10';return '10'+String(e).split('').map(ch=>SUP[ch]||ch).join('')}
+// limits of a logarithmic axis: whole decades around the positive values, at least two decades
+function logLimits(lo,hi,minDec=2){if(!(hi>0))return [1e-3,1];if(!(lo>0)||lo>hi)lo=hi*1e-3;
+  let a=Math.floor(Math.log10(lo)),b=Math.ceil(Math.log10(hi));if(b-a<minDec)a=b-minDec;return [10**a,10**b]}
+function drawSeries(c,s,X,Y,x0,x1){
+  const x=s.x,y=s.y,n=s.n??x.length;let i=s.i0||0;
+  c.strokeStyle=s.color;c.lineWidth=s.width||1.6;c.setLineDash(s.dash||[]);c.lineJoin='round';c.beginPath();
+  if(s.sorted&&n-i>1500){
+    let cur=null,mn=0,mx=0,ly=0,first=true;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(xi<x0||!isFinite(yi))continue;const px=Math.floor(X(xi));
+      if(px!==cur){if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}cur=px;mn=mx=yi;if(first){c.moveTo(px,Y(yi));first=false}}
+      else{if(yi<mn)mn=yi;if(yi>mx)mx=yi}ly=yi;if(xi>x1)break}
+    if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}
+  }else{let pen=false;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(!isFinite(xi)||!isFinite(yi)){pen=false;continue}
+      const px=X(xi),py=Y(yi);if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=true}}}
+  c.stroke();c.setLineDash([]);
+}
+function mark(g,x,y,o={}){
+  if(!g||!isFinite(x)||!isFinite(y))return;const c=g.c,px=g.X(x),py=g.Y(y),r=o.r||5;
+  c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.lineWidth=o.width||1.5;
+  if(o.shape==='x'||o.shape==='+'){c.strokeStyle=o.stroke||COL.ink;c.beginPath();
+    if(o.shape==='x'){c.moveTo(px-r,py-r);c.lineTo(px+r,py+r);c.moveTo(px-r,py+r);c.lineTo(px+r,py-r)}
+    else{c.moveTo(px-r,py);c.lineTo(px+r,py);c.moveTo(px,py-r);c.lineTo(px,py+r)}c.stroke()}
+  else{c.beginPath();c.arc(px,py,r,0,2*Math.PI);c.fillStyle=o.fill||COL.blue;c.fill();c.strokeStyle=o.stroke||COL.ink;c.stroke()}
+  c.restore();
+}
+function legend(g,items,o={}){
+  if(!g)return;const c=g.c;c.font=`13px ${FONT}`;let w=0;for(const it of items)w=Math.max(w,c.measureText(it.label).width);
+  if(o.row){ // in one row right of the title, if there is room
+    const ws=items.map(it=>c.measureText(it.label).width+30),tot=ws.reduce((a,b)=>a+b,0)+10*(items.length-1);
+    if(g.titleEnd+16+tot<=g.L+g.pw){let x=g.L+g.pw-tot;const yy=g.T-13;
+      items.forEach((it,k)=>{c.strokeStyle=it.color;c.fillStyle=it.color;c.lineWidth=it.width||2;c.setLineDash(it.dash||[]);
+        if(it.dot){c.beginPath();c.arc(x+10,yy,4,0,7);c.fill()}else{c.beginPath();c.moveTo(x,yy);c.lineTo(x+22,yy);c.stroke()}
+        c.setLineDash([]);c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='middle';c.fillText(it.label,x+28,yy);x+=ws[k]+10});return}}
+  const bw=w+40,bh=items.length*18+8,x=g.L+g.pw-bw-6,y=o.at==='br'?g.T+g.ph-bh-6:g.T+6;
+  c.fillStyle=COL.bg;c.globalAlpha=0.88;c.fillRect(x,y,bw,bh);c.globalAlpha=1;c.strokeStyle=COL.line;c.strokeRect(x+.5,y+.5,bw-1,bh-1);
+  items.forEach((it,k)=>{const yy=y+13+k*18;c.strokeStyle=it.color;c.fillStyle=it.color;c.lineWidth=it.width||2;c.setLineDash(it.dash||[]);
+    if(it.dot){c.beginPath();c.arc(x+18,yy,4,0,7);c.fill()}else{c.beginPath();c.moveTo(x+8,yy);c.lineTo(x+28,yy);c.stroke()}
+    c.setLineDash([]);c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='middle';c.fillText(it.label,x+34,yy)});
+}
+// numeric fields: text inputs that accept numbers, Inf, and keep the last valid value
+const FIELDS={};
+function parseNum(s){s=String(s).trim().replace(/,/g,'.').replace(/−/g,'-');if(/^\+?(inf|infinity|∞)$/i.test(s))return Infinity;if(/^-(inf|infinity|∞)$/i.test(s))return -Infinity;if(!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s))return NaN;return parseFloat(s)}
+function fmtVal(v){return isFinite(v)?String(+v.toPrecision(6)):(v>0?'Inf':'-Inf')}
+function field(id,o={}){
+  const el=document.getElementById(id);const f={el,min:o.min??-Infinity,max:o.max??Infinity,minOpen:!!o.minOpen,inf:!!o.inf,v:parseNum(el.value),on:o.on};
+  FIELDS[id]=f;el.setAttribute('inputmode','decimal');el.autocomplete='off';el.spellcheck=false;
+  el.addEventListener('change',()=>{const v=parseNum(el.value);
+    const ok=(isFinite(v)||(f.inf&&v===Infinity))&&v<=f.max&&(f.minOpen?v>f.min:v>=f.min);
+    if(!ok){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),1400);el.value=fmtVal(f.v);
+      say(`Invalid value for "${el.closest('.row')?.querySelector('label')?.textContent||id}": kept ${fmtVal(f.v)}.`);return}
+    f.v=v;el.value=fmtVal(v);saveState();if(f.on)f.on(v)});
+  return f;
+}
+const num=id=>FIELDS[id].v;
+function setNum(id,v){const f=FIELDS[id];f.v=v;f.el.value=fmtVal(v)}
+// remembered inputs (one viewer, one browser)
+let STORE_KEY='nc-demo';
+function saveState(){try{const s={};for(const id in FIELDS)s[id]=FIELDS[id].v;
+  document.querySelectorAll('select[id],input[type=checkbox][id]').forEach(e=>{s[e.id]=e.type==='checkbox'?e.checked:e.value});
+  localStorage.setItem(STORE_KEY,JSON.stringify(s,(k,v)=>v===Infinity?'Inf':v))}catch(e){}}
+function loadState(){try{const s=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(!s)return false;
+  for(const id in s){const v=s[id]==='Inf'?Infinity:s[id];if(FIELDS[id]&&typeof v==='number')setNum(id,v);else{const e=document.getElementById(id);
+    if(e&&e.tagName==='SELECT'&&[...e.options].some(o=>o.value===v))e.value=v;else if(e&&e.type==='checkbox')e.checked=!!v}}return true}catch(e){return false}}
+// messages
+let sayText='',sayTimer=0,sayHook=()=>{};
+function say(t){sayText=t;clearTimeout(sayTimer);if(t)sayTimer=setTimeout(()=>{sayText='';sayHook()},9000);sayHook()}
+// export: a download where the viewer allows it, otherwise the clipboard
+let DL=null;try{const p=window.claude&&window.claude.use&&window.claude.use('downloads');if(p&&p.then)p.then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function exportText(name,text,rows){
+  if(DL){try{await DL.save({filename:name,data:text});say(`Saved ${name} (${rows} rows).`);return}
+    catch(e){if(e&&e.code==='declined'){say('Export cancelled.');return}}}
+  // website copy: off claude.ai there is no download service, so save the file in the browser
+  try{const u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say(`Downloaded ${name} (${rows} rows).`);return}catch(e){}
+  try{await navigator.clipboard.writeText(text);say(`Copied ${rows} rows as CSV to the clipboard (paste into a spreadsheet or a .csv file).`)}
+  catch(e){say('Export is not available in this view.')}
+}
+// Dormand-Prince 5(4): one step; f(t,y,dy) writes the derivative into dy
+function dopriMake(n){
+  const k=[...Array(7)].map(()=>new Float64Array(n)),yt=new Float64Array(n),y5=new Float64Array(n),err=new Float64Array(n);
+  const a=[[],[1/5],[3/40,9/40],[44/45,-56/15,32/9],[19372/6561,-25360/2187,64448/6561,-212/729],[9017/3168,-355/33,46732/5247,49/176,-5103/18656],[35/384,0,500/1113,125/192,-2187/6784,11/84]];
+  const cc=[0,1/5,3/10,4/5,8/9,1,1],e=[71/57600,0,-71/16695,71/1920,-17253/339200,22/525,-1/40];
+  // returns the error norm; the 5th-order result in y5
+  function step(f,t,y,h,rtol,atol){
+    f(t,y,k[0]);
+    for(let s=1;s<7;s++){for(let i=0;i<n;i++){let v=y[i];for(let j=0;j<s;j++)v+=h*a[s][j]*k[j][i];yt[i]=v}f(t+cc[s]*h,yt,k[s])}
+    let en=0;for(let i=0;i<n;i++){y5[i]=yt[i];let ee=0;for(let j=0;j<7;j++)ee+=e[j]*k[j][i];ee*=h;const sc=atol+rtol*Math.max(Math.abs(y[i]),Math.abs(y5[i]));en+=(ee/sc)**2}
+    return Math.sqrt(en/n);
+  }
+  return {step,y5};
+}
+function newH(h,en){return h*clamp(0.9*Math.pow(Math.max(en,1e-10),-0.2),0.2,5)}
+// eigenvalues of a small real matrix (Durand-Kerner on the characteristic polynomial)
+function charPoly(A){const n=A.length;if(n===1)return [1,-A[0][0]];if(n===2)return [1,-(A[0][0]+A[1][1]),A[0][0]*A[1][1]-A[0][1]*A[1][0]];
+  // Faddeev-LeVerrier
+  let M=A.map(r=>r.map(()=>0)),c=[1];const I=A.map((r,i)=>r.map((_,j)=>i===j?1:0));
+  for(let k=1;k<=n;k++){const AM=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)M[i][j]=AM[i][j]+c[k-1]*I[i][j];
+    const AM2=A.map((r,i)=>r.map((_,j)=>{let s=0;for(let l=0;l<n;l++)s+=A[i][l]*M[l][j];return s}));
+    let tr=0;for(let i=0;i<n;i++)tr+=AM2[i][i];c.push(-tr/k)}
+  return c}
+function polyRoots(c){
+  const n=c.length-1;if(n<1)return [];const a=c.map(v=>v/c[0]);
+  if(n===1)return [[-a[1],0]];
+  if(n===2){const p=a[1]/2,q=a[2],d=p*p-q;return d>=0?[[-p+Math.sqrt(d),0],[-p-Math.sqrt(d),0]]:[[-p,Math.sqrt(-d)],[-p,-Math.sqrt(-d)]]}
+  let z=[];const R=1+Math.max(...a.slice(1).map(Math.abs));for(let i=0;i<n;i++){const ang=2*Math.PI*i/n+0.4;z.push([R*Math.cos(ang),R*Math.sin(ang)])}
+  const mul=(p,q)=>[p[0]*q[0]-p[1]*q[1],p[0]*q[1]+p[1]*q[0]],div=(p,q)=>{const d=q[0]*q[0]+q[1]*q[1];return [(p[0]*q[0]+p[1]*q[1])/d,(p[1]*q[0]-p[0]*q[1])/d]};
+  for(let it=0;it<500;it++){let mv=0;for(let i=0;i<n;i++){let p=[1,0];for(let k=1;k<=n;k++)p=[p[0]*z[i][0]-p[1]*z[i][1]+a[k],p[0]*z[i][1]+p[1]*z[i][0]];
+      let q=[1,0];for(let j=0;j<n;j++)if(j!==i)q=mul(q,[z[i][0]-z[j][0],z[i][1]-z[j][1]]);const d=div(p,q);z[i]=[z[i][0]-d[0],z[i][1]-d[1]];mv=Math.max(mv,Math.hypot(d[0],d[1]))}
+    if(mv<1e-14)break}
+  return z.map(r=>[r[0],Math.abs(r[1])<1e-12*Math.max(1,Math.abs(r[0]))?0:r[1]]);
+}
+const eigs=A=>polyRoots(charPoly(A));
+// classical Runge-Kutta step for f(t,y,dy); work arrays are reused
+function rk4Make(n){const k1=new Float64Array(n),k2=new Float64Array(n),k3=new Float64Array(n),k4=new Float64Array(n),yt=new Float64Array(n);
+  return function(f,t,y,h){f(t,y,k1);for(let i=0;i<n;i++)yt[i]=y[i]+h/2*k1[i];f(t+h/2,yt,k2);for(let i=0;i<n;i++)yt[i]=y[i]+h/2*k2[i];f(t+h/2,yt,k3);
+    for(let i=0;i<n;i++)yt[i]=y[i]+h*k3[i];f(t+h,yt,k4);for(let i=0;i<n;i++)y[i]+=h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i])}}
+// seeded uniform random numbers in [0,1) (mulberry32) and normal random numbers
+function rngMake(seed){let a=seed>>>0;const u=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  let spare=null;const n=()=>{if(spare!==null){const v=spare;spare=null;return v}let p,q,r;do{p=2*u()-1;q=2*u()-1;r=p*p+q*q}while(r>=1||r===0);const m=Math.sqrt(-2*Math.log(r)/r);spare=q*m;return p*m};
+  return {u,n}}
+
+// ---------------------------------------------------------------- expressions and transfer functions
+// numbers, vectors/matrices in MATLAB notation, conv, elementary functions and the variable t
+function tokenize(s){
+  const T=[];let i=0;
+  while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue}
+    const sp=i>0&&/\s/.test(s[i-1]),rest=s.slice(i);let m;
+    if((m=/^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/.exec(rest))){T.push({t:'n',v:parseFloat(m[0]),sp});i+=m[0].length;continue}
+    if((m=/^[A-Za-z_]\w*/.exec(rest))){T.push({t:'id',v:m[0],sp});i+=m[0].length;continue}
+    if(c==='.'&&'*/^'.includes(s[i+1])){T.push({t:s[i+1],sp});i+=2;continue}
+    if('+-*/^(),;[]<>'.includes(c)){T.push({t:c,sp});i++;continue}
+    if(c==='−'){T.push({t:'-',sp});i++;continue}
+    throw new Error(`unexpected character "${c}"`)}
+  for(let k=0;k<T.length;k++)T[k].spa=k+1<T.length&&T[k+1].sp;
+  return T;
+}
+const isM=v=>Array.isArray(v);
+function ew(a,b,f){if(!isM(a)&&!isM(b))return f(a,b);
+  if(isM(a)&&isM(b)){if(a.length!==b.length||a[0].length!==b[0].length)throw new Error('matrix dimensions do not agree');return a.map((r,i)=>r.map((v,j)=>f(v,b[i][j])))}
+  return isM(a)?a.map(r=>r.map(v=>f(v,b))):b.map(r=>r.map(v=>f(a,v)))}
+function mmul(a,b){if(!isM(a)||!isM(b))return ew(a,b,(x,y)=>x*y);if(a[0].length!==b.length)throw new Error('inner matrix dimensions do not agree');
+  return a.map(r=>b[0].map((_,j)=>r.reduce((s,v,k)=>s+v*b[k][j],0)))}
+const FN1={sin:Math.sin,cos:Math.cos,tan:Math.tan,exp:Math.exp,log:Math.log,sqrt:Math.sqrt,abs:Math.abs,atan:Math.atan,tanh:Math.tanh,sinh:Math.sinh,cosh:Math.cosh,sign:Math.sign,floor:Math.floor,ceil:Math.ceil,asin:Math.asin,acos:Math.acos,round:Math.round};
+const FN2={max:Math.max,min:Math.min,atan2:Math.atan2,mod:(a,b)=>a-b*Math.floor(a/b),rem:(a,b)=>a-b*Math.trunc(a/b)};
+function compile(src){
+  const T=tokenize(src);let p=0,depth=0;
+  const peek=()=>T[p],next=()=>T[p++],expect=t=>{const k=next();if(!k||k.t!==t)throw new Error(`expected "${t}"`)};
+  function cmp(){let a=expr();while(peek()&&(peek().t==='<'||peek().t==='>')){const op=next().t,b=expr(),aa=a;a=op==='<'?e=>ew(aa(e),b(e),(x,y)=>+(x<y)):e=>ew(aa(e),b(e),(x,y)=>+(x>y))}return a}
+  function expr(){let a=term();
+    while(peek()&&(peek().t==='+'||peek().t==='-')){const k=peek();if(depth>0&&k.sp&&!k.spa)break;next();const b=term(),aa=a;
+      a=k.t==='+'?e=>ew(aa(e),b(e),(x,y)=>x+y):e=>ew(aa(e),b(e),(x,y)=>x-y)}
+    return a}
+  function term(){let a=unary();while(peek()&&(peek().t==='*'||peek().t==='/')){const op=next().t,b=unary(),aa=a;a=op==='*'?e=>mmul(aa(e),b(e)):e=>ew(aa(e),b(e),(x,y)=>x/y)}return a}
+  function unary(){const k=peek();if(k&&(k.t==='-'||k.t==='+')){next();const a=unary();return k.t==='-'?e=>ew(a(e),-1,(x,y)=>x*y):a}return power()}
+  function power(){const a=primary();if(peek()&&peek().t==='^'){next();const b=unary();return e=>ew(a(e),b(e),(x,y)=>x**y)}return a}
+  function primary(){const k=next();if(!k)throw new Error('incomplete expression');
+    if(k.t==='n'){const v=k.v;return ()=>v}
+    if(k.t==='('){const d=depth;depth=0;const a=cmp();depth=d;expect(')');return a}
+    if(k.t==='['){depth++;const rows=[];let row=[];
+      if(peek()&&peek().t===']'){next();depth--;return ()=>[]}
+      for(;;){row.push(expr());const q=peek();if(!q)throw new Error('missing "]"');
+        if(q.t===']'){next();break}if(q.t===';'){next();rows.push(row);row=[];continue}if(q.t===','){next();continue}
+        if(q.sp)continue;throw new Error(`unexpected "${q.t}"`)}
+      rows.push(row);depth--;
+      return e=>{const R=rows.map(r=>{const out=[];for(const f of r){const v=f(e);if(isM(v)){if(v.length!==1&&r.length>1)throw new Error('cannot concatenate');if(v.length===1)out.push(...v[0]);else return v}else out.push(v)}return [out]});
+        const flat=[];for(const r of R)for(const rr of r)flat.push(rr);const w=flat[0]?.length;if(flat.some(r=>r.length!==w))throw new Error('rows of different length');return flat}}
+    if(k.t==='id'){const name=k.v;
+      if(peek()&&peek().t==='('){next();const args=[],d=depth;depth=0;if(peek()&&peek().t!==')'){args.push(cmp());while(peek()&&peek().t===','){next();args.push(cmp())}}depth=d;expect(')');
+        if(name==='conv'){if(args.length!==2)throw new Error('conv needs two vectors');return e=>{const f=v=>isM(v)?v.flat():[v],a=f(args[0](e)),b=f(args[1](e)),c=new Array(a.length+b.length-1).fill(0);
+          a.forEach((x,i)=>b.forEach((y,j)=>{c[i+j]+=x*y}));return [c]}}
+        if(FN1[name]){if(args.length!==1)throw new Error(`${name} needs one argument`);const g=FN1[name],a=args[0];return e=>ew(a(e),0,x=>g(x))}
+        if(FN2[name]){if(args.length!==2)throw new Error(`${name} needs two arguments`);const g=FN2[name],a=args[0],b=args[1];return e=>ew(a(e),b(e),g)}
+        throw new Error(`unknown function "${name}"`)}
+      if(name==='pi')return ()=>Math.PI;if(name==='Inf'||name==='inf')return ()=>Infinity;if(name==='t')return e=>e.t;
+      throw new Error(`unknown name "${name}"`)}
+    throw new Error(`unexpected "${k.t}"`)}
+  if(!T.length)throw new Error('empty expression');
+  const f=cmp();if(p<T.length)throw new Error(`unexpected "${T[p].t}"`);return f;
+}
+// a real coefficient vector (row) from an expression
+function evalVec(str,name){str=String(str).trim();if(!str)throw new Error(`${name} is empty.`);let v;
+  try{v=compile(str)({t:0})}catch(err){throw new Error(`Cannot evaluate ${name}: ${err.message}.`)}
+  const a=isM(v)?v.flat():[v];if(!a.length||a.some(x=>!isFinite(x)))throw new Error(`${name} must be a finite vector.`);return a}
+// a scalar function of t from an expression (checked at a few times)
+function evalFn(str,name){str=String(str).trim();if(!str)throw new Error(`${name} is empty.`);let f;
+  try{f=compile(str)}catch(err){throw new Error(`Cannot read ${name}: ${err.message}.`)}
+  for(const t of [0,0.37,1,2.5]){let v;try{v=f({t})}catch(err){throw new Error(`Cannot evaluate ${name}: ${err.message}.`)}
+    if(isM(v))throw new Error(`${name} must be a scalar expression in t.`)}
+  return t=>f({t})}
+// complex numbers as [re, im]
+const cadd=(a,b)=>[a[0]+b[0],a[1]+b[1]],csub=(a,b)=>[a[0]-b[0],a[1]-b[1]],cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},cabs=a=>Math.hypot(a[0],a[1]);
+// polynomial (descending powers) at the complex point s (Horner)
+function polyvalC(p,s){let r=[0,0];for(const c of p)r=[r[0]*s[0]-r[1]*s[1]+c,r[0]*s[1]+r[1]*s[0]];return r}
+function trimLead(p){let i=0;while(i<p.length-1&&Math.abs(p[i])===0)i++;return p.slice(i)}
+function polyAdd(a,b){const n=Math.max(a.length,b.length),A=[...new Array(n-a.length).fill(0),...a],B=[...new Array(n-b.length).fill(0),...b];return A.map((v,i)=>v+B[i])}
+// a transfer function num/den: normalized (monic denominator), proper; poles and frequency response
+function makeTF(num,den){num=trimLead(num);den=trimLead(den);
+  if(den.every(v=>v===0))throw new Error('The denominator must not be zero.');if(num.every(v=>v===0))throw new Error('The numerator must not be zero.');
+  if(den.length<2)throw new Error('The denominator must have degree 1 or higher.');
+  if(num.length>den.length)throw new Error('G(s) must be proper (degree of num ≤ degree of den).');
+  const d0=den[0];num=num.map(v=>v/d0);den=den.map(v=>v/d0);
+  return {num,den,n:den.length-1,rel:den.length-num.length,poles:polyRoots(den)}}
+const tfAt=(G,w)=>cdiv(polyvalC(G.num,[0,w]),polyvalC(G.den,[0,w]));
+// realization in controllable canonical form (strictly proper or proper)
+function tfRealization(G){const n=G.n,b=[...new Array(n+1-G.num.length).fill(0),...G.num],a=G.den.slice(1);
+  const A=[...Array(n)].map((_,i)=>[...Array(n)].map((_,j)=>i<n-1?(j===i+1?1:0):-a[n-1-j]));
+  const B=[...Array(n)].map((_,i)=>i===n-1?1:0),Cv=[...Array(n)].map((_,j)=>b[n-j]-a[n-1-j]*b[0]);
+  return {A,B,C:Cv,D:b[0]}}
+// is the polynomial p (descending powers) Hurwitz?  (all roots in the open left half-plane)
+function hurwitz(p,tol=1e-9){p=trimLead(p);if(p.length<2)return true;return polyRoots(p).every(r=>r[0]<-tol*Math.max(1,Math.hypot(r[0],r[1])))}
+
+// ---------------------------------------------------------------- absolute stability
+STORE_KEY='nc-absolute-v1';
+const nlSel=$('#nl');
+field('k1',{on:update});field('k2',{inf:true,on:update});field('eta',{min:0,on:update});
+field('kl',{on:update});field('L',{min:0,minOpen:true,on:update});field('dz',{min:0,on:update});
+field('Tsw',{min:0,minOpen:true,on:update});field('Om',{min:0,minOpen:true,on:update});
+field('y0',{on:update});field('T',{min:0,minOpen:true,max:2000,on:update});
+loadState();
+try{const s=JSON.parse(localStorage.getItem(STORE_KEY+'-tf')||'null');if(s){$('#num').value=s.num;$('#den').value=s.den}}catch(e){}
+function saveTF(){try{localStorage.setItem(STORE_KEY+'-tf',JSON.stringify({num:$('#num').value,den:$('#den').value}))}catch(e){}}
+
+// ---------- numerics: frequency grid, golden section, criteria
+let G=null,AN=null,SIM=null,tfMsg='';
+function readTF(){
+  try{const g=makeTF(evalVec($('#num').value,'the numerator'),evalVec($('#den').value,'the denominator'));
+    if(g.rel<1)throw new Error('G(s) must be strictly proper (degree of num < degree of den) for the loop ẋ = Ax − Bψ, y = Cx.');
+    for(const id of ['num','den'])$('#'+id).classList.remove('bad');tfMsg='';return g}
+  catch(e){tfMsg=e.message;for(const id of ['num','den'])$('#'+id).classList.add('bad');return null}}
+function freqGrid(g){
+  const mag=r=>Math.hypot(r[0],r[1]),zs=g.num.length>1?polyRoots(g.num).map(mag):[];
+  const all=[...g.poles.map(mag),...zs,1].filter(v=>v>1e-6),lo=Math.min(...all)/300,hi=Math.max(...all)*300,N=4000,W=new Float64Array(N);
+  for(let i=0;i<N;i++)W[i]=lo*Math.pow(hi/lo,i/(N-1));return W}
+function golden(f,a,b,maximize=false,it=60){const r=(Math.sqrt(5)-1)/2,s=maximize?-1:1;let c=b-r*(b-a),d=a+r*(b-a),fc=s*f(c),fd=s*f(d);
+  for(let k=0;k<it;k++){if(fc<fd){b=d;d=c;fd=fc;c=b-r*(b-a);fc=s*f(c)}else{a=c;c=d;fc=fd;d=a+r*(b-a);fd=s*f(d)}}
+  const x=(a+b)/2;return {x,f:f(x)}}
+// minimum of f over the grid (and w = 0), refined between the neighbours of the grid minimum
+function gridMin(f,W){let im=0,vm=Infinity;for(let i=0;i<W.length;i++){const v=f(W[i]);if(v<vm){vm=v;im=i}}
+  const r=golden(f,W[Math.max(0,im-1)],W[Math.min(W.length-1,im+1)]);let best=r.f<vm?{w:r.x,v:r.f}:{w:W[im],v:vm};
+  const f0=f(0);if(isFinite(f0)&&f0<best.v)best={w:0,v:f0};return best}
+// circle criterion with the lower bound k1: closed loop with k1 stable, then k2 < k1 - 1/min Re[G/(1 + k1 G)]
+function circleMax(g,k1,W){const cl=polyAdd(g.den,g.num.map(v=>k1*v));if(!hurwitz(cl))return {ok:false,m:NaN,k2:NaN};
+  const f=w=>cdiv(polyvalC(g.num,[0,w]),polyvalC(cl,[0,w]))[0],m=gridMin(f,W).v;return {ok:true,m,k2:m>=0?Infinity:k1-1/m}}
+// Popov: m(eta) = min over w of Re[(1 + j w eta) G(j w)]
+const popovM=(g,W,eta)=>gridMin(w=>{const q=tfAt(g,w);return q[0]-eta*w*q[1]},W).v;
+function popovBest(g,W){
+  const etas=[0];for(let e=-3;e<=3.0001;e+=0.1)etas.push(10**e);const ms=etas.map(e=>popovM(g,W,e));
+  let bi=0;ms.forEach((m,i)=>{if(m>ms[bi])bi=i});
+  if(ms[bi]>=0){  // smallest eta with m >= 0 (the set is an interval since m is concave)
+    let j=ms.findIndex(m=>m>=0);if(j===0)return {eta:0,m:ms[0],k2:Infinity};let lo=etas[j-1],hi=etas[j];
+    for(let k=0;k<50;k++){const mid=(lo+hi)/2;if(popovM(g,W,mid)>=0)hi=mid;else lo=mid}
+    const eta=+hi.toPrecision(3)+0;return {eta:popovM(g,W,eta)>=0?eta:hi,m:popovM(g,W,hi),k2:Infinity}}
+  let eta=etas[bi],m=ms[bi];
+  if(bi>0){const r=golden(le=>popovM(g,W,10**le),Math.log10(etas[Math.max(1,bi-1)]),Math.log10(etas[Math.min(etas.length-1,bi+1)]),true,40);if(r.f>m){eta=10**r.x;m=r.f}}
+  else{const r=golden(e=>popovM(g,W,e),0,etas[1],true,40);if(r.f>m){eta=r.x;m=r.f}}
+  return {eta,m,k2:-1/m}}
+// linear gains k with den + k num Hurwitz: boundaries from the real-axis crossings of the Nyquist curve
+function linearGains(g,W,GR,GI){
+  const c=[],g0=tfAt(g,0);if(isFinite(g0[0])&&Math.abs(g0[0])>1e-14)c.push(-1/g0[0]);
+  if(g.poles.some(p=>Math.abs(p[0])<1e-9))c.push(0);   // poles on the imaginary axis: k = 0 is a boundary
+  for(let i=0;i+1<W.length;i++){const a=GI[i],b=GI[i+1];if(!isFinite(a)||!isFinite(b)||a===0||(a>0)===(b>0))continue;
+    let lo=W[i],hi=W[i+1];for(let k=0;k<60;k++){const mid=(lo+hi)/2;if((tfAt(g,mid)[1]>0)===(a>0))lo=mid;else hi=mid}
+    const q=tfAt(g,(lo+hi)/2);if(isFinite(q[0])&&Math.abs(q[1])<1e-6*Math.max(1,cabs(q))&&Math.abs(q[0])>1e-12)c.push(-1/q[0])}
+  c.sort((x,y)=>x-y);const u=c.filter((v,i)=>i===0||Math.abs(v-c[i-1])>1e-9*Math.max(1,Math.abs(v)));
+  const bnd=[-Infinity,...u,Infinity],pts=u.length?[u[0]-1-Math.abs(u[0]),...u.slice(1).map((v,i)=>(v+u[i])/2),u[u.length-1]+1+Math.abs(u[u.length-1])]:[0],iv=[];
+  for(let j=0;j<pts.length;j++)if(hurwitz(polyAdd(g.den,g.num.map(v=>pts[j]*v)))){if(iv.length&&iv[iv.length-1][1]===bnd[j])iv[iv.length-1][1]=bnd[j+1];else iv.push([bnd[j],bnd[j+1]])}
+  return iv}
+function analyze(g){
+  const W=freqGrid(g),n=W.length,GR=new Float64Array(n),GI=new Float64Array(n);
+  for(let i=0;i<n;i++){const q=tfAt(g,W[i]);GR[i]=q[0];GI[i]=q[1]}
+  const unstable=g.poles.filter(p=>p[0]>=-1e-9).length,stable=unstable===0;
+  const hinf=stable?Math.max(-gridMin(w=>-cabs(tfAt(g,w)),W).v,cabs(tfAt(g,0))):Infinity;
+  return {W,GR,GI,stable,unstable,hinf,lin:linearGains(g,W,GR,GI),circ0:circleMax(g,0,W),pop:stable?popovBest(g,W):null}}
+
+// ---------- simulation of the loop x' = Ax - B psi(t, y), y = Cx
+function simulate(g){
+  const R=tfRealization(g),n=g.n,A=R.A,B=R.B,Cv=R.C,CA=Cv.map((_,j)=>Cv.reduce((s,ci,i)=>s+ci*A[i][j],0));
+  const k1=num('k1'),k2r=num('k2'),k2=isFinite(k2r)?k2r:Math.max(k1,num('kl')),kl=num('kl'),L=num('L'),dz=num('dz'),Tsw=num('Tsw'),Om=num('Om'),y0=num('y0'),T=num('T'),type=nlSel.value;
+  const dot=(a,x)=>{let s=0;for(let i=0;i<n;i++)s+=a[i]*x[i];return s};
+  const psi=(t,x)=>{const y=dot(Cv,x);switch(type){
+    case 'lin':return kl*y;case 'sat':return clamp(k2*y,-L,L);case 'dz':return Math.abs(y)<=dz?0:k2*(y-Math.sign(y)*dz);
+    case 'smooth':return k1*y+(k2-k1)*y*y*y/(1+y*y);case 'sw':return ((t%Tsw)<Tsw/2?k2:k1)*y;
+    case 'sin':return ((k1+k2)/2+(k2-k1)/2*Math.sin(Om*t))*y;default:return (y*dot(CA,x)<0?k2:k1)*y}};
+  const f=(t,x,dx)=>{const p=psi(t,x);for(let i=0;i<n;i++){let s=-B[i]*p;for(let j=0;j<n;j++)s+=A[i][j]*x[j];dx[i]=s}};
+  const cc=dot(Cv,Cv),x=new Float64Array(n);for(let i=0;i<n;i++)x[i]=Cv[i]*y0/cc;
+  const DP=dopriMake(n),hmax=Math.min(T/400,type==='sw'?Tsw/40:Infinity,type==='sin'?2*Math.PI/Om/40:Infinity,['sw','sin','worst'].includes(type)?T/1500:Infinity);
+  const tA=[0],yA=[y0],pA=[psi(0,x)],lim=1e6*Math.max(Math.abs(y0),1e-9);let t=0,h=Math.min(hmax,1e-3),steps=0,div=NaN;
+  while(t<T-1e-12&&steps<300000){let xn=Math.abs(y0);for(let i=0;i<n;i++)xn=Math.max(xn,Math.abs(x[i]));
+    const ht=Math.min(h,hmax,T-t),en=DP.step(f,t,x,ht,1e-8,1e-10*Math.max(xn,1e-12));   // absolute tolerance scaled with the state
+    if(!isFinite(en)){div=t;break}const hn=newH(ht,en);
+    if(en<=1){t+=ht;x.set(DP.y5);const y=dot(Cv,x);tA.push(t);yA.push(y);pA.push(psi(t,x));if(Math.abs(y)>lim){div=t;break}h=ht<h?Math.max(h,hn):hn}else h=hn;
+    if(h<1e-15*Math.max(1,t)){div=NaN;break}steps++}
+  const nA=tA.length;let tail=0;for(let i=nA-1;i>=0&&tA[i]>=0.8*t;i--)tail=Math.max(tail,Math.abs(yA[i]));
+  return {t:tA,y:yA,p:pA,div,tEnd:t,tail,y0,k2used:k2,k2inf:!isFinite(k2r)}}
+
+// ---------- zoom and pan, for all four plots: wheel or pinch at the pointer, drag to pan, double-click, Reset view or the 0 key to reset
+const ZV={nyq:{z:null,g:null,h:1},pop:{z:null,g:null,h:1},sec:{z:null,g:null,h:1},ty:{z:null,g:null,h:1}};   // zoomed view (null: automatic), last plot geometry, height of the automatic view
+const ZDRAW={nyq:()=>drawNyquist(),pop:()=>drawPopov(),sec:()=>drawSector(),ty:()=>drawY()};
+function zview(id,xlim,ylim){const v=ZV[id];v.h=ylim[1]-ylim[0];return v.z?{xlim:[v.z.x0,v.z.x1],ylim:[v.z.y0,v.z.y1]}:{xlim,ylim}}
+function zdone(id,g){ZV[id].g=g||null;const b=document.querySelector(`.zchip[data-z="${id}"]`);
+  if(b){b.hidden=!(ZV[id].z&&g);if(g){b.style.left=(g.L+6)+'px';b.style.top=(g.T+6)+'px'}}
+  if(id==='nyq'&&$('#zreset')){$('#zreset').disabled=!ZV.nyq.z;$('#zin').disabled=$('#zout').disabled=!g}}
+function zset(id,z){ZV[id].z=z;ZDRAW[id]()}
+function zzoom(id,f,px,py){const v=ZV[id],g=v.g;if(!g)return;const h=(g.y1-g.y0)*f;if(!(h>=v.h*1e-4&&h<=v.h*50))return;
+  const cx=g.x0+(px-g.L)/g.pw*(g.x1-g.x0),cy=g.y0+(g.T+g.ph-py)/g.ph*(g.y1-g.y0);   // fixed point: the data point under the pointer
+  zset(id,{x0:cx-(cx-g.x0)*f,x1:cx+(g.x1-cx)*f,y0:cy-(cy-g.y0)*f,y1:cy+(g.y1-cy)*f})}
+function zpan(id,dx,dy){const g=ZV[id].g;if(!g||(!dx&&!dy))return;const sx=(g.x1-g.x0)/g.pw,sy=(g.y1-g.y0)/g.ph;
+  zset(id,{x0:g.x0-dx*sx,x1:g.x1-dx*sx,y0:g.y0+dy*sy,y1:g.y1+dy*sy})}
+function zreset(id){if(ZV[id].z)zset(id,null)}
+function zcenter(id){const g=ZV[id].g;return g?[g.L+g.pw/2,g.T+g.ph/2]:[0,0]}
+function zbind(id){const cv=$('#'+id),P=new Map();let pinch=null;
+  cv.addEventListener('wheel',e=>{if(!ZV[id].g)return;e.preventDefault();const r=cv.getBoundingClientRect(),d=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+    zzoom(id,Math.exp(clamp(d,-200,200)*(e.ctrlKey?0.01:0.002)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  cv.addEventListener('pointerdown',e=>{if(!ZV[id].g||(e.pointerType==='mouse'&&e.button!==0))return;
+    try{cv.setPointerCapture(e.pointerId)}catch(err){}P.set(e.pointerId,[e.clientX,e.clientY]);
+    if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}
+    if(e.pointerType==='mouse')cv.classList.add('grabbing')});
+  cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const q=[e.clientX,e.clientY];P.set(e.pointerId,q);
+    if(P.size===1){if(e.pointerType==='mouse')zpan(id,q[0]-p[0],q[1]-p[1]);return}   // one finger on a touch screen scrolls the page
+    if(P.size===2&&pinch){const [a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],r=cv.getBoundingClientRect();
+      zpan(id,m[0]-pinch.m[0],m[1]-pinch.m[1]);if(d>0&&pinch.d>0)zzoom(id,pinch.d/d,m[0]-r.left,m[1]-r.top);pinch={d,m}}});
+  const up=e=>{P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size)cv.classList.remove('grabbing')};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('dblclick',()=>zreset(id));
+  cv.addEventListener('keydown',e=>{if(!ZV[id].g)return;const [cx,cy]=zcenter(id),s=40;let ok=true;
+    switch(e.key){case '+':case '=':zzoom(id,1/1.5,cx,cy);break;case '-':case '_':zzoom(id,1.5,cx,cy);break;
+      case 'ArrowLeft':zpan(id,s,0);break;case 'ArrowRight':zpan(id,-s,0);break;case 'ArrowUp':zpan(id,0,s);break;case 'ArrowDown':zpan(id,0,-s);break;
+      case '0':case 'Escape':if(!ZV[id].z)ok=false;zreset(id);break;default:ok=false}
+    if(ok)e.preventDefault()})}
+for(const id in ZV)zbind(id);
+document.querySelectorAll('.zchip').forEach(b=>b.addEventListener('click',()=>zreset(b.dataset.z)));
+$('#zin').addEventListener('click',()=>zzoom('nyq',1/1.5,...zcenter('nyq')));
+$('#zout').addEventListener('click',()=>zzoom('nyq',1.5,...zcenter('nyq')));
+$('#zreset').addEventListener('click',()=>zreset('nyq'));
+
+// ---------- drawing
+const RED='red';
+function pct(arr,q){const a=[...arr].filter(isFinite).sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(q*a.length))]:1}
+function forbidden(k1,k2){ // the critical region of the circle criterion
+  const p1=k1!==0?-1/k1:NaN,p2=isFinite(k2)&&k2!==0?-1/k2:0;
+  if(k1>0)return {type:'disc',c:(p1+p2)/2,r:Math.abs(p1-p2)/2};
+  if(k1===0)return {type:'half',x:isFinite(k2)?-1/k2:0};
+  return {type:'outside',c:(p1+p2)/2,r:Math.abs(p1-p2)/2}}
+function circleMargin(q,k1,k2){const d=cadd([1,0],[k1*q[0],k1*q[1]]);return isFinite(k2)?cdiv(cadd([1,0],[k2*q[0],k2*q[1]]),d)[0]:cdiv(q,d)[0]}
+function drawNyquist(){
+  const cv=$('#nyq');if(!AN){zdone('nyq',null);plot(cv,{title:'Nyquist plot of G(jω)',xlim:[-1,1],ylim:[-1,1],equal:true});return}
+  const k1=num('k1'),k2=num('k2'),mg=[];for(let i=0;i<AN.W.length;i++)mg.push(Math.hypot(AN.GR[i],AN.GI[i]));
+  let R=1.15*pct(mg,0.985);const extra=[];if(k1!==0)extra.push(-1/k1);if(isFinite(k2)&&k2!==0)extra.push(-1/k2);
+  let x0=-R,x1=R;for(const e of extra)if(Math.abs(e)<4*R){x0=Math.min(x0,e-0.15*R);x1=Math.max(x1,e+0.15*R)}
+  let xmin=Infinity,xmax=-Infinity;for(let i=0;i<AN.W.length;i++)if(mg[i]<=R){xmin=Math.min(xmin,AN.GR[i]);xmax=Math.max(xmax,AN.GR[i])}
+  x0=Math.min(x0,xmin-0.1*R,-0.2*R);x1=Math.max(Math.min(x1,xmax+0.25*R),0.25*R);
+  const g=plot(cv,{title:'Nyquist plot of G(jω) and the critical region',xlabel:'Re',ylabel:'Im',...zview('nyq',[x0,x1],[-R,R]),equal:true,zero:true});zdone('nyq',g);if(!g)return;
+  const c=g.c,sx=g.pw/(g.x1-g.x0),fb=forbidden(k1,k2);c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();
+  c.fillStyle=COL.red;c.globalAlpha=0.13;c.beginPath();
+  if(fb.type==='disc')c.arc(g.X(fb.c),g.Y(0),fb.r*sx,0,2*Math.PI);
+  else if(fb.type==='half')c.rect(g.L,g.T,g.X(fb.x)-g.L,g.ph);
+  else{c.rect(g.L,g.T,g.pw,g.ph);c.moveTo(g.X(fb.c)+fb.r*sx,g.Y(0));c.arc(g.X(fb.c),g.Y(0),fb.r*sx,0,2*Math.PI,true)}
+  c.fill('evenodd');c.globalAlpha=1;c.strokeStyle=COL.red;c.lineWidth=1.2;c.beginPath();
+  if(fb.type==='half'){c.moveTo(g.X(fb.x),g.T);c.lineTo(g.X(fb.x),g.T+g.ph)}else c.arc(g.X(fb.c),g.Y(0),Math.max(fb.r*sx,0.5),0,2*Math.PI);c.stroke();
+  // the curve; violating points red
+  for(const sgn of [1,-1]){c.lineWidth=sgn>0?1.8:1.3;c.setLineDash(sgn>0?[]:[6,4]);let prevBad=null;
+    for(let i=0;i<AN.W.length;i++){const xr=AN.GR[i],xi=sgn*AN.GI[i];if(!isFinite(xr)||!isFinite(xi)){prevBad=null;continue}
+      const bad=circleMargin([xr,xi],k1,k2)<=0||(k1>k2);const px=g.X(xr),py=g.Y(xi);
+      if(bad!==prevBad){if(prevBad!==null){c.lineTo(px,py);c.stroke()}c.strokeStyle=bad?COL.red:COL.blue;c.beginPath();c.moveTo(px,py);prevBad=bad}else c.lineTo(px,py)}
+    c.stroke()}
+  c.setLineDash([]);
+  for(const sgn of [1,-1])nyqArrow(g,sgn,k1,k2);   // direction of increasing ω
+  c.restore();
+  for(const [v,lab] of [[k1!==0?-1/k1:NaN,'−1/k₁'],[isFinite(k2)&&k2!==0?-1/k2:NaN,'−1/k₂']])if(isFinite(v)&&v>g.x0&&v<g.x1){mark(g,v,0,{r:4,fill:COL.red,stroke:COL.red});
+    c.fillStyle=COL.red;c.font=`13px ${FONT}`;c.textAlign='center';c.textBaseline='bottom';c.fillText(lab,g.X(v),g.Y(0)-7)}
+}
+// arrowhead in the direction of increasing ω, in the middle of the visible part of a branch (sgn = 1: ω ≥ 0, sgn = −1: ω ≤ 0)
+function nyqArrow(g,sgn,k1,k2){
+  const N=AN.W.length,P=[];
+  for(let k=0;k<N;k++){const i=sgn>0?k:N-1-k,xr=AN.GR[i],xi=sgn*AN.GI[i];
+    if(!isFinite(xr)||!isFinite(xi)){P.push(null);continue}
+    const px=g.X(xr),py=g.Y(xi);P.push(px>=g.L&&px<=g.L+g.pw&&py>=g.T&&py<=g.T+g.ph?[px,py,i]:null)}
+  let tot=0;for(let k=1;k<N;k++)if(P[k]&&P[k-1])tot+=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]);
+  if(tot<30)return;
+  let acc=0;
+  for(let k=1;k<N;k++){if(!P[k]||!P[k-1])continue;
+    const dx=P[k][0]-P[k-1][0],dy=P[k][1]-P[k-1][1],d=Math.hypot(dx,dy);
+    if(d>0&&acc+d>=tot/2){const s=(tot/2-acc)/d,i=P[k][2],bad=circleMargin([AN.GR[i],sgn*AN.GI[i]],k1,k2)<=0||(k1>k2);
+      arrowHead(g.c,P[k-1][0]+s*dx,P[k-1][1]+s*dy,dx/d,dy/d,bad?COL.red:COL.blue);return}
+    acc+=d}}
+function arrowHead(c,x,y,ux,uy,col){const a=13,b=5.5,nx=-uy,ny=ux;
+  c.fillStyle=col;c.beginPath();c.moveTo(x+0.6*a*ux,y+0.6*a*uy);
+  c.lineTo(x-0.4*a*ux+b*nx,y-0.4*a*uy+b*ny);c.lineTo(x-0.12*a*ux,y-0.12*a*uy);c.lineTo(x-0.4*a*ux-b*nx,y-0.4*a*uy-b*ny);c.closePath();c.fill()}
+function clipHalf(poly,a,b,cst){ // keep a*x + b*y <= cst
+  const out=[];for(let i=0;i<poly.length;i++){const P=poly[i],Q=poly[(i+1)%poly.length],fp=a*P[0]+b*P[1]-cst,fq=a*Q[0]+b*Q[1]-cst;
+    if(fp<=0)out.push(P);if((fp<0)!==(fq<0)&&fp!==fq){const s=fp/(fp-fq);out.push([P[0]+s*(Q[0]-P[0]),P[1]+s*(Q[1]-P[1])])}}return out}
+function drawPopov(){
+  const cv=$('#pop');if(!AN||!AN.stable){zdone('pop',null);plot(cv,{title:'Popov plot (needs G Hurwitz)',xlim:[-1,1],ylim:[-1,1]});return}
+  const X=[],Yv=[];for(let i=0;i<AN.W.length;i++){X.push(AN.GR[i]);Yv.push(AN.W[i]*AN.GI[i])}
+  const k2=num('k2'),eta=num('eta'),cst=isFinite(k2)&&k2>0?-1/k2:0;
+  let xa=pct(X,0.005),xb=pct(X,0.995),ya=pct(Yv,0.005),yb=pct(Yv,0.995);xa=Math.min(xa,cst,0);xb=Math.max(xb,0);ya=Math.min(ya,0);yb=Math.max(yb,0);
+  const dx=(xb-xa)||1,dy=(yb-ya)||1;xa-=0.12*dx;xb+=0.12*dx;ya-=0.15*dy;yb+=0.15*dy;
+  const g=plot(cv,{title:'Popov plot (Re G, ω Im G) and the Popov line',xlabel:'Re G(jω)',ylabel:'ω Im G(jω)',...zview('pop',[xa,xb],[ya,yb]),zero:true});zdone('pop',g);if(!g)return;
+  const c=g.c;c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();
+  // forbidden side: x - eta y < cst
+  const box=[[g.x0,g.y0],[g.x1,g.y0],[g.x1,g.y1],[g.x0,g.y1]],poly=clipHalf(box,1,-eta,cst);
+  if(poly.length>2){c.fillStyle=COL.red;c.globalAlpha=0.1;c.beginPath();poly.forEach((p,i)=>i?c.lineTo(g.X(p[0]),g.Y(p[1])):c.moveTo(g.X(p[0]),g.Y(p[1])));c.closePath();c.fill();c.globalAlpha=1}
+  c.strokeStyle=COL.purple;c.lineWidth=1.8;c.beginPath();
+  if(eta>0){c.moveTo(g.X(g.y0*eta+cst),g.Y(g.y0));c.lineTo(g.X(g.y1*eta+cst),g.Y(g.y1))}else{c.moveTo(g.X(cst),g.T);c.lineTo(g.X(cst),g.T+g.ph)}c.stroke();
+  let prev=null;c.lineWidth=1.8;for(let i=0;i<X.length;i++){if(!isFinite(X[i])||!isFinite(Yv[i])){prev=null;continue}const bad=X[i]-eta*Yv[i]<=cst,px=g.X(X[i]),py=g.Y(Yv[i]);
+    if(bad!==prev){if(prev!==null){c.lineTo(px,py);c.stroke()}c.strokeStyle=bad?COL.red:COL.blue;c.beginPath();c.moveTo(px,py);prev=bad}else c.lineTo(px,py)}
+  c.stroke();c.restore();
+  if(isFinite(k2)&&k2>0)mark(g,cst,0,{r:4,fill:COL.purple,stroke:COL.purple});
+  legend(g,[{label:`slope 1/η = ${eta>0?fmt(1/eta,3):'∞'}`,color:COL.purple}]);
+}
+function staticPsi(type,y,P){switch(type){case 'lin':return P.kl*y;case 'sat':return clamp(P.k2*y,-P.L,P.L);case 'dz':return Math.abs(y)<=P.dz?0:P.k2*(y-Math.sign(y)*P.dz);case 'smooth':return P.k1*y+(P.k2-P.k1)*y**3/(1+y*y);default:return NaN}}
+function drawSector(){
+  const cv=$('#sec'),k1=num('k1'),k2r=num('k2'),type=nlSel.value;
+  let Ym=Math.max(1,2*Math.abs(num('y0')));   // automatic range of yif(type==='sat'&&isFinite(k2r))Ym=Math.max(Ym,2.5*num('L')/k2r);if(type==='dz')Ym=Math.max(Ym,3*num('dz'));
+  const k2=isFinite(k2r)?k2r:(SIM?SIM.k2used:Math.max(k1,num('kl'))),P={kl:num('kl'),k1,k2,L:num('L'),dz:num('dz')};
+  const lines=[k1*Ym,k2*Ym,-k1*Ym,-k2*Ym];let pm=Math.max(...lines.map(Math.abs),1e-3);
+  const g=plot(cv,{title:'Nonlinearity ψ(y) in the sector [k₁, k₂]',xlabel:'y',ylabel:'ψ',...zview('sec',[-Ym,Ym],[-1.08*pm,1.08*pm]),zero:true});zdone('sec',g);if(!g)return;
+  const ya=g.x0,yb=g.x1;Ym=Math.max(Ym,Math.abs(ya),Math.abs(yb));   // the visible range of y
+  const c=g.c;c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();
+  c.fillStyle=COL.green;c.globalAlpha=0.12;c.beginPath();c.moveTo(g.X(0),g.Y(0));c.lineTo(g.X(Ym),g.Y(k1*Ym));c.lineTo(g.X(Ym),g.Y(k2*Ym));c.closePath();
+  c.moveTo(g.X(0),g.Y(0));c.lineTo(g.X(-Ym),g.Y(-k1*Ym));c.lineTo(g.X(-Ym),g.Y(-k2*Ym));c.closePath();c.fill();c.globalAlpha=1;
+  c.strokeStyle=COL.green;c.lineWidth=1;c.setLineDash([5,4]);c.beginPath();for(const k of [k1,k2]){c.moveTo(g.X(-Ym),g.Y(-k*Ym));c.lineTo(g.X(Ym),g.Y(k*Ym))}c.stroke();c.setLineDash([]);
+  if(SIM&&!['lin','sat','dz','smooth'].includes(type)){c.fillStyle=COL.purple;const n=SIM.t.length,st=Math.max(1,Math.floor(n/2500));
+    for(let i=0;i<n;i+=st){const y=SIM.y[i],p=SIM.p[i];if(y>=ya&&y<=yb)c.fillRect(g.X(y)-1,g.Y(p)-1,2,2)}}
+  else{c.strokeStyle=COL.purple;c.lineWidth=2;c.beginPath();for(let i=0;i<=400;i++){const y=ya+(yb-ya)*i/400,p=staticPsi(type,y,P);i?c.lineTo(g.X(y),g.Y(p)):c.moveTo(g.X(y),g.Y(p))}c.stroke()}
+  c.restore();legend(g,[{label:'sector',color:COL.green,dash:[5,4]},{label:['lin','sat','dz','smooth'].includes(type)?'ψ(y)':'(y(t), ψ(t))',color:COL.purple}]);
+}
+function drawY(){
+  const cv=$('#ty');if(!SIM){zdone('ty',null);plot(cv,{title:'Output y(t)',xlim:[0,1],ylim:[-1,1]});return}
+  const r=rangeOf([SIM.y],0,SIM.y.length);
+  zdone('ty',plot(cv,{title:'Output y(t) of the loop',xlabel:'t [s]',...zview('ty',[0,num('T')],limits(r[0],r[1])),zero:true,series:[{x:SIM.t,y:SIM.y,color:COL.blue,sorted:true}]}));
+}
+const yes=t=>['yes','✓ '+t],no=t=>['no','✗ '+t],na=t=>['na',t];
+function status(){
+  const st=$('#status');st.innerHTML='';const add=(cls,txt)=>{const p=document.createElement('p');if(cls)p.className=cls;p.textContent=txt;st.appendChild(p)};
+  if(!G){add('msg',tfMsg||'Enter G(s).');return}
+  const k1=num('k1'),k2=num('k2'),eta=num('eta'),poles=G.poles.map(p=>Math.abs(p[1])<1e-9?fmt(p[0],4):`${fmt(p[0],4)} ${p[1]<0?'−':'+'} ${fmt(Math.abs(p[1]),4)}j`);
+  add('',`Poles of G: ${poles.join(', ')}${AN.stable?' (Hurwitz)':` (${AN.unstable} not in the open left half-plane)`}`);
+  if(k1>k2){add('msg','The sector needs k₁ ≤ k₂.');return}
+  const iv=AN.lin.map(([a,b])=>`(${isFinite(a)?fmt(a,4):'−∞'}, ${isFinite(b)?fmt(b,4):'∞'})`).join(' ∪ ')||'none';
+  const sgK=AN.stable?1/AN.hinf:NaN,c1=circleMax(G,k1,AN.W),pop=AN.pop;
+  const rows=[];
+  const linOK=AN.lin.some(([a,b])=>a<k1&&(k2<b||(k2===Infinity&&b===Infinity)));
+  rows.push(['Linear gains ψ = ky (Nyquist)',`k ∈ ${iv}`,linOK?yes('[k₁, k₂] inside'):no('[k₁, k₂] not inside')]);
+  rows.push(['Small-gain theorem',AN.stable?`[−k, k], k < 1/‖G‖∞ = ${fmt(sgK,4)}`:'G not stable',AN.stable?(Math.max(Math.abs(k1),Math.abs(k2))<sgK?yes('holds'):no('fails')):na('n/a')]);
+  rows.push(['Circle, k₁ = 0 (passivity)',AN.circ0.ok?`[0, ${fmt(AN.circ0.k2,4)}${isFinite(AN.circ0.k2)?')':']'}`:'G not stable',na('')]);
+  const cOK=c1.ok&&(k2<c1.k2||(!isFinite(k2)&&!isFinite(c1.k2)&&c1.m>0));
+  rows.push([`Circle, k₁ = ${fmt(k1,4)}`,c1.ok?`k₂ < ${fmt(c1.k2,4)}`:'closed loop with k₁ unstable',cOK?yes('holds'):no('fails')]);
+  if(pop){const m=popovM(G,AN.W,eta),pOK=k1>=0&&(isFinite(k2)?m>-1/k2:m>0);
+    rows.push(['Popov (time-invariant ψ)',`best η = ${fmt(pop.eta,3)}: [0, ${isFinite(pop.k2)?fmt(pop.k2,4)+')':'∞)'}`,k1<0?na('needs k₁ ≥ 0'):pOK?yes(`holds, η = ${fmt(eta,3)}`):no(`fails, η = ${fmt(eta,3)}`)])}
+  else rows.push(['Popov (time-invariant ψ)','needs G Hurwitz',na('n/a')]);
+  const grid=document.createElement('div');grid.className='verdict';
+  for(const [a,b,[cls,txt]] of rows){const s1=document.createElement('span'),s2=document.createElement('span'),s3=document.createElement('span');s1.textContent=a;s2.textContent=b;s3.textContent=txt;s3.className=cls;grid.append(s1,s2,s3)}
+  st.appendChild(grid);
+  if(SIM){const type=nlSel.value,tv=['sw','sin','worst'].includes(type);let inSector=true;
+    if(type==='lin')inSector=num('kl')>=k1-1e-12&&num('kl')<=k2+1e-12;else if(['sat','dz'].includes(type))inSector=k1<=0;
+    const txt=isFinite(SIM.div)?`|y| exceeds 10⁶·|y(0)| at t = ${fmt(SIM.div,3)} s: unstable.`:SIM.tail<1e-3*Math.abs(SIM.y0)?`y(t) → 0 (|y| < ${fmt(Math.max(SIM.tail,1e-300),2)} at the end).`:
+      SIM.tail>2*Math.abs(SIM.y0)?`|y| grows to ${fmt(SIM.tail,3)} within ${fmt(SIM.tEnd,3)} s.`:`|y| is still ${fmt(SIM.tail,3)} at the end of the horizon.`;
+    add(isFinite(SIM.div)||SIM.tail>2*Math.abs(SIM.y0)?'msg':SIM.tail<1e-3*Math.abs(SIM.y0)?'ok':'',`Simulation: ${txt}`);
+    const notes=[];if(!inSector)notes.push('this ψ is not in the sector [k₁, k₂]');if(tv)notes.push('ψ is time-varying: the Popov criterion does not apply');if(SIM.k2inf)notes.push(`k₂ = Inf: the simulation uses ${fmt(SIM.k2used,3)} as upper gain`);
+    if(notes.length)add('',`Note: ${notes.join('; ')}.`)}
+  if(sayText)add('msg',sayText);
+}
+sayHook=status;
+function legendNyq(){$('#nyqLeg').innerHTML=`<li><i style="color:${COL.blue}"></i>G(jω), ω ≥ 0</li><li><i class="dash" style="color:${COL.blue}"></i>ω ≤ 0</li><li><svg class="arr" viewBox="0 0 14 10" aria-hidden="true"><path d="M14 5 L0 0 L4 5 L0 10 Z" fill="${COL.blue}"/></svg>increasing ω</li><li><i class="dot" style="background:color-mix(in srgb,${COL.red} 30%,transparent)"></i>critical region</li><li><i style="color:${COL.red}"></i>violation</li>`}
+function drawAll(){drawNyquist();drawPopov();drawSector();drawY();status();legendNyq()}
+redrawHooks.push(drawAll);
+const ro=new ResizeObserver(()=>{drawNyquist();drawPopov();drawSector();drawY()});for(const id of ['nyq','pop','sec','ty'])ro.observe($('#'+id));
+
+// ---------- updates and controls
+const HINTS={lin:'Static and linear: covered by all criteria if k is in the sector.',sat:'Static, sector [0, k₂]: slope k₂ up to the limit L.',dz:'Static, sector [0, k₂]: zero for |y| ≤ δ.',
+  smooth:'Static, sector [k₁, k₂): the gain ψ/y grows from k₁ to k₂ with |y|.',sw:'Time-varying gain: k₂ in the first half of every period, k₁ in the second.',
+  sin:'Time-varying gain (k₁ + k₂)/2 + (k₂ − k₁)/2 · sin(Ωt).',worst:'Time-varying gain that pumps energy: k₂ while |y| decreases, k₁ while it grows.'};
+function updNl(){const t=nlSel.value;document.querySelectorAll('.ctrl .row[data-n]').forEach(r=>{r.hidden=r.dataset.n!==t});$('#nlHint').textContent=HINTS[t];saveState()}
+let pendingTF=true;
+function update(){
+  if(pendingTF){G=readTF();AN=G?analyze(G):null;pendingTF=false;ZV.nyq.z=ZV.pop.z=null}
+  SIM=null;if(G&&num('k1')<=num('k2')){try{SIM=simulate(G)}catch(e){say('Simulation failed: '+e.message)}}
+  drawAll();
+}
+for(const id of ['num','den'])$('#'+id).addEventListener('change',()=>{saveTF();pendingTF=true;update()});
+nlSel.addEventListener('change',()=>{updNl();update()});
+$('#bestEta').addEventListener('click',()=>{if(!AN||!AN.pop){say('The Popov criterion needs a Hurwitz G.');return}setNum('eta',AN.pop.eta);saveState();update()});
+$('#export').addEventListener('click',()=>{if(!SIM){say('No simulation to export.');return}const rows=[];for(let i=0;i<SIM.t.length;i++)rows.push([SIM.t[i],SIM.y[i],SIM.p[i]].map(v=>+v.toPrecision(10)).join(','));
+  exportText('lure_loop.csv','t,y,psi\n'+rows.join('\n')+'\n',SIM.t.length)});
+const PRESETS={
+  f5a:{num:'2',den:'[1 2 1]',v:{k1:0,k2:3,eta:0.5,L:1,y0:2,T:20},nl:'sat',hint:'G = 2/(s+1)²: small gain [−0.5, 0.5], circle [0, 4), Popov [0, ∞) with η = 1/2 (Examples 9.8 and F.5). The saturation in [0, 3] passes all but the small-gain test.'},
+  f5b:{num:'2',den:'[1 2 1]',v:{k1:0,k2:10,eta:0.5,y0:2,T:20},nl:'smooth',hint:'k₂ = 10 > 4: the circle criterion fails, but the Popov plot lies right of the line through −1/10 with slope 1/η = 2, so every time-invariant ψ in [0, 10] is stabilizing.'},
+  f5c:{num:'2',den:'[1 2 1]',v:{k1:0,k2:12,eta:0.5,y0:0.1,T:60},nl:'worst',hint:'Popov guarantees stability for every time-invariant ψ in [0, ∞), but this time-varying gain in [0, 12] makes |y| grow: for time-varying ψ, the circle bound k₂ < 4 cannot be replaced by Popov\'s.'},
+  ex112:{num:'1',den:'[1 1 1]',v:{k1:0,k2:10,eta:2,dz:0.2,y0:2,T:25},nl:'dz',hint:'Example 11.1: the Popov plot lies below the line through −1/10 with slope 1/2 (η = 2); any η > 0.44 works for k₂ = 10, η ≥ 1 for every k₂ (Example 11.2).'},
+  light:{num:'1',den:'[1 0.2 1]',v:{k1:0,k2:2,eta:5,y0:0.1,T:40},nl:'worst',hint:'G = 1/(s² + 0.2s + 1): Popov holds for all time-invariant ψ in [0, ∞) (η = 5), the circle criterion only for [0, 0.44). A gain switching in [0, 2] with the motion destabilizes the loop.'},
+  unstable:{num:'1',den:'conv([1 -1],[1 2])',v:{k1:3,k2:5.9,eta:0,y0:1,T:20},nl:'smooth',hint:'G has the pole s = 1; linear gains stabilize for k > 2. With k₁ = 3 the circle criterion allows k₂ < 6 (Theorem 11.2); Popov and small gain need a stable G.'},
+  sym:{num:'2',den:'[1 2 1]',v:{k1:-0.45,k2:0.45,eta:0.5,Om:1.5,y0:2,T:30},nl:'sin',hint:'For the sector [−k, k], the critical disc is the disc of radius 1/k around the origin: the circle criterion reduces to the small-gain theorem, k < 1/‖G‖∞ = 0.5.'}};
+$('#preset').addEventListener('change',e=>{const P=PRESETS[e.target.value];if(!P)return;$('#num').value=P.num;$('#den').value=P.den;saveTF();for(const id in ZV)ZV[id].z=null;
+  for(const k in P.v)setNum(k,P.v[k]);nlSel.value=P.nl;updNl();$('#presetHint').textContent=P.hint;saveState();pendingTF=true;update()});
+updNl();update();
+
+// ---------- self-test (for checking the numerics; not used by the page)
+window.ncSelfTest=()=>{
+  const out=[];const g=makeTF([2],[1,2,1]),a=analyze(g);
+  out.push(['F.5: Hinf, circle k1=0, Popov best eta and k2',a.hinf,a.circ0.k2,a.pop.eta,a.pop.k2]);
+  out.push(['F.5: linear gains',a.lin.map(iv=>iv.map(v=>isFinite(v)?+v.toFixed(6):String(v)))]);
+  const g2=makeTF([1],[1,1,1]),a2=analyze(g2),m10=popovM(g2,a2.W,0.43),m10b=popovM(g2,a2.W,0.44);
+  out.push(['Ex. 11.1/11.2: circle k1=0, Popov eta_min, m(0.43) + 0.1, m(0.44) + 0.1',a2.circ0.k2,a2.pop.eta,m10+0.1,m10b+0.1]);
+  const g3=makeTF([1],[1,1,-2]),a3=analyze(g3),c3=circleMax(g3,3,a3.W);
+  out.push(['unstable G: linear gains, circle k1=3',a3.lin.map(iv=>iv.map(v=>isFinite(v)?+v.toFixed(6):String(v))),c3.k2]);
+  const g4=makeTF([1],[1,3,3,1]),a4=analyze(g4);out.push(['1/(s+1)^3: linear gains, circle, Popov',a4.lin.map(iv=>iv.map(v=>isFinite(v)?+v.toFixed(6):String(v))),a4.circ0.k2,a4.pop.k2]);
+  const ok=Math.abs(a.hinf-2)<1e-6&&Math.abs(a.circ0.k2-4)<1e-6&&Math.abs(a.pop.eta-0.5)<2e-3&&!isFinite(a.pop.k2)&&Math.abs(a.lin[0][0]+0.5)<1e-6&&!isFinite(a.lin[0][1])
+    &&Math.abs(a2.circ0.k2-3)<1e-6&&Math.abs(a2.pop.eta-1)<2e-3&&m10<-0.1&&m10b>-0.1&&Math.abs(c3.k2-6)<1e-6&&Math.abs(a3.lin[0][0]-2)<1e-6
+    &&Math.abs(a4.lin[0][0]+1)<1e-6&&Math.abs(a4.lin[0][1]-8)<1e-6&&Math.abs(a4.circ0.k2-4)<1e-6&&Math.abs(a4.pop.k2-8)<1e-3;
+  out.push(['passed',ok]);return out;
+};
+
+}
+</script>
+</body>
+</html>

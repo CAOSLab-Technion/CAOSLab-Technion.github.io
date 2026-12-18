@@ -1,0 +1,202 @@
+% !TeX program = pdflatex
+% ---------------------------------------------------------------------------
+% Lines starting with %! are read by the website (LaTeX ignores them).
+%! key: lr
+%! title: Sparse and low-rank optimization
+%! summary: Convex relaxations that find optimal low-rank solutions with a certificate, and checkable guarantees, inspired by optimal control, for when relaxations miss the sparsest solution.
+%! order: 3
+%! thumbnail: lowrank-balls
+%! software: lripy; lrinorm
+%! collaborators: Anders Rantzer; Pontus Giselsson; Armin Zare; Mihailo R. Jovanović; Maya V. Marmary; Qiu Qiqian; Yide Wang
+% ---------------------------------------------------------------------------
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\input{../macros}
+
+\title{Sparse and low-rank optimization}
+\author{CAOSLab, Technion -- Israel Institute of Technology}
+\date{}
+
+\begin{document}
+\maketitle
+
+\lead{Many problems in control, data analysis and machine learning ask for the
+simplest object that satisfies the constraints: a sparse vector, such as an input
+that acts as rarely as possible, or a low-rank matrix, such as a reduced-order
+model or a completed data matrix. Both problems are NP-hard in general, and convex
+relaxations are the standard remedy. We develop low-rank inducing norms, which
+find optimal low-rank solutions with a certificate and without a regularization
+parameter, and we identify structured problems in which the $\ell_1$ relaxation
+provably misses the sparsest solution.}
+
+\section{Motivation}\label{sec:motivation}
+
+Low-rank matrices appear in principal component analysis with constraints,
+low-rank linear regression, system identification and model order reduction, and
+in low-rank matrix completion, made famous by the Netflix challenge. Sparse
+vectors appear in fuel-optimal control, sensor selection and identification.
+Finding the sparsest solution of a system of linear equations is NP-hard
+\cite{natarajan1995sparse}, and so is its matrix counterpart, rank minimization.
+The usual remedies are convex: the $\ell_1$ norm, known as basis pursuit
+\cite{chen1998atomic}, and its matrix analogue, the nuclear norm
+\cite{recht2010guaranteed}.
+
+The guarantees for these relaxations are largely probabilistic: if the data are
+drawn at random, they recover sparse or low-rank solutions with high probability
+\cite{candes2005decoding,recht2010guaranteed}. In engineering, the data are rarely
+random. They come from a model, for instance from the dynamics of the system to
+be controlled, and they are highly structured. Probabilistic guarantees then say
+little about the problem at hand, and the deterministic conditions behind them,
+such as the restricted isometry and nullspace properties, are themselves
+computationally hard to verify \cite{tillmann2014computational}. We therefore look
+for relaxations and guarantees that work for a given structured problem.
+
+\section{Low-rank optimization with convex constraints}\label{sec:lowrank}
+
+\begin{figure}[ht]
+  \centering
+  \visual{lowrank-balls}
+  \caption{Unit balls of the low-rank inducing Frobenius and spectral norms,
+  restricted to diagonal matrices $\diag(x_1, x_2, x_3)$. Each ball is the convex
+  hull of the matrices of rank at most $r$ and unit norm. For $r = 1$ both are the
+  nuclear norm ball; for $r = 3$ they are the Frobenius and the spectral norm
+  ball. The highlighted points are extreme points; all of them have rank at most
+  $r$. Drag to rotate.}
+  \label{fig:balls}
+\end{figure}
+
+\subsection{The problem}\label{sec:problem}
+
+Given a matrix $M$, a rank bound $r$ and a closed convex set $\mathcal{C}$, consider
+\begin{equation}\label{eq:lr}
+  \min_{X \in \mathcal{C}} \ \norm{M - X}_F^2
+  \quad \text{subject to} \quad \rank(X) \le r .
+\end{equation}
+Without the constraint $X \in \mathcal{C}$, a truncated singular value
+decomposition solves \eqref{eq:lr} \cite{eckart1936approximation}. Constraints
+such as nonnegativity or Hankel structure destroy this closed form, and the
+problem becomes non-convex. The prevailing convex surrogate, the nuclear norm,
+shrinks all singular values when used as a regularizer, needs a regularization
+parameter, and its approximations can be far from optimal
+\cite{grussler2018convex}.
+
+\subsection{Low-rank inducing norms}\label{sec:norms}
+
+The relaxation in \cite{grussler2018convex} replaces
+$\norm{X}_F^2 + \chi_{\rank(\cdot) \le r}(X)$ in \eqref{eq:lr} by its convex
+envelope. The squared Frobenius norm is thereby replaced by the square of the
+low-rank inducing Frobenius norm, which coincides with $\norm{X}_F$ exactly when
+$\rank(X) \le r$. Whenever the convex relaxation returns a solution of rank at
+most $r$, that solution therefore also solves the non-convex problem
+\eqref{eq:lr}: the certificate is a rank check.
+
+The same construction applies to every unitarily invariant norm
+\cite{grussler2018inducing}: the unit ball of the resulting low-rank inducing
+norm is the convex hull of all matrices of rank at most $r$ in the original unit
+ball (Figure~\ref{fig:balls}). The nuclear norm is the special case $r = 1$. In
+matrix completion examples, other members of the family recover matrices for
+which the nuclear norm fails \cite{grussler2018inducing}, and the same ideas carry
+over to atomic norms \cite{grussler2019atomic}.
+
+\subsection{Computation and applications}\label{sec:computation}
+
+Low-rank inducing norms are SDP-representable, but large problems call for
+first-order methods. Their proximal mappings reduce to a nested binary search in
+which each step is a much simpler problem, solved analytically for the
+low-rank inducing Frobenius and spectral norms \cite{grussler2022efficient}.
+Proximal splitting can also be applied to the non-convex problem directly: it
+converges locally whenever the convex relaxation can be expected to solve the
+non-convex problem \cite{grussler2017local}. Both approaches are implemented in
+our MATLAB and Python packages.
+
+Applications include optimal low-rank Hankel approximation for model order
+reduction, where the relaxation performs consistently better than nuclear norm
+regularization and may outperform balanced truncation \cite{grussler2018convex};
+covariance completion \cite{grussler2016covariance}; and low-rank approximation of
+nonnegative matrices \cite{grussler2015nonnegative}. My PhD thesis
+\cite{grussler2017rank} collects the early results.
+
+\section{When basis pursuit fails}\label{sec:basis-pursuit}
+
+In continuous time, $L^1$ minimization recovers the sparsest solution: for normal
+problems, the minimum-fuel control, which minimizes the $L^1$ norm of the input, is
+also the $L^0$-optimal control that is zero for the longest time
+\cite{nagahara2016maximum}. In discrete time this is no longer true, and basis
+pursuit, which minimizes the $\ell_1$ norm, can miss the sparsest input. Numerical
+computations work with discretized problems, which should still reproduce the
+continuous-time results, and this gap is what motivated our study
+\cite{marmary2026tractable}.
+
+Guarantees of failure are as useful as guarantees of success: they tell in
+advance which parts of a problem a relaxation cannot handle, so that the problem
+can be designed differently. Consider finding the sparsest $u$ with $Vu = y$,
+where $V$ has $r$ rows and $N$ columns, and its first $r$ columns are linearly
+independent. In the notation of \cite{marmary2026tractable}, $V_{(:,1:r)}$ is the
+submatrix of $V$ formed by all rows (the colon) and the columns $1$ to $r$, so it
+is square and invertible, and $V_{(:,r+k)}$ is column $r + k$ of $V$. The vector
+$V_{(:,1:r)}^{-1} V_{(:,r+k)}$ holds the coefficients that write column $r + k$ as
+a combination of the first $r$ columns. If these coefficients have $\ell_1$ norm
+less than one, then using that column is never optimal in $\ell_1$ norm:
+replacing it by the combination keeps $Vu = y$ and lowers $\norm{u}_1$. In terms
+of
+\begin{equation}\label{eq:certificate}
+  p_k = \bigl\lVert V_{(:,1:r)}^{-1}\, V_{(:,r+k)} \bigr\rVert_1 ,
+  \qquad k = 1, \dots, N - r,
+\end{equation}
+a sparsest solution with a nonzero entry in a column $r + k$ with $p_k < 1$ cannot
+be found by basis pursuit \cite{marmary2026tractable}. The condition is
+sufficient for failure, not necessary.
+
+The structure that makes this useful appears naturally in control. For the
+extended controllability matrix $V = [\,b,\ Ab,\ \dots,\ A^{N-1}b\,]$, the
+condition holds for every column beyond $r$ as soon as the coefficients of the
+characteristic polynomial of the controllable dynamics have absolute values
+summing to less than one, independently of $N$. If all minors of order $r$ of the
+controllability matrix share one sign, the sequence $p_k$ is log-concave and hence
+unimodal, so the unrecoverable columns form a tail that is found by bisection. The
+theory also decides when the sparsest solution is unique
+\cite{marmary2026tractable}.
+
+\begin{figure}[ht]
+  \centering
+  \visual{bpfail}
+  \caption{Minimum-fuel control of $x(t+1) = Ax(t) + b\,u(t)$ with
+  $A = \diag(a)$ and $b = (1, \dots, 1)$, from $x(0) = 0$ to the state that a
+  single input pulse $u^\star$ at the chosen time reaches after $N = 20$ steps.
+  This pulse is the unique sparsest input. Basis pursuit minimizes
+  $\norm{u}_1$ instead. Column $j$ of $V$ belongs to the input at time
+  $t = N - j$, and $p_k$ is plotted at the time of column $r + k$. In the shaded
+  region $p_k < 1$, so the certificate \eqref{eq:certificate} predicts failure;
+  the dots and crosses show where basis pursuit actually recovers a pulse.}
+  \label{fig:bp}
+\end{figure}
+
+In fuel-optimal control, the sparsest input reaches a target with the fewest
+actuations, and its convex relaxation minimizes the total fuel. In the example of
+Figure~\ref{fig:bp}, a pulse applied early in the horizon cannot be recovered: the
+relaxation prefers to spread the same effect over inputs applied later, at a
+smaller $\ell_1$ cost. The same kind of matrix appears whenever a signal is
+sampled from a dictionary of basis functions, such as real exponentials or
+polynomials, which connects these results to compressed sensing and to the basis
+functions of geometric modelling, such as Bernstein polynomials and B-splines
+\cite{marmary2026tractable}. The sign structure behind the certificate is the
+subject of the page on \href{variation-diminishing.html}{variation diminishing
+systems}.
+
+\section{Ongoing applications}\label{sec:applications}
+
+We are now taking these methods to applications. Qiu Qiqian uses them for the
+inverse problems of DiffusionCam, and Yide Wang applies them in control and
+neuroscience.
+
+\section{Software}\label{sec:software}
+
+\software{lripy}
+\software{lrinorm}
+
+\publications
+
+\bibliographystyle{plain}
+\bibliography{../publications,../references}
+\end{document}

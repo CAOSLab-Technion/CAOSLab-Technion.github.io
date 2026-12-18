@@ -1,0 +1,71 @@
+# ---------------------------------------------------------------------------
+# Websites of co-authors and collaborators.  Their names are linked wherever
+# they appear: author lists of publications, project collaborator lists.
+# Lab members (people.toml) are linked to the People page automatically.
+# Names are matched by first initial and last name, so "C. Mostajeran" and
+# "Cyrus Mostajeran" both match.  Links checked in December 2026.
+# ---------------------------------------------------------------------------
+
+[[person]]
+name = "Rodolphe Sepulchre"
+url  = "https://sites.google.com/site/rsepulchre"
+
+[[person]]
+name = "Tobias Damm"
+url  = "https://math.rptu.de/ags/techno/personen/leitung/damm"
+
+[[person]]
+name = "Thiago B. Burghi"
+url  = "http://www-control.eng.cam.ac.uk/Main/TBB29"
+
+[[person]]
+name = "Somayeh Sojoudi"
+url  = "https://www2.eecs.berkeley.edu/Faculty/Homepages/sojoudi.html"
+
+[[person]]
+name = "Anders Rantzer"
+url  = "https://portal.research.lu.se/en/persons/anders-rantzer"
+
+[[person]]
+name = "Pontus Giselsson"
+url  = "https://portal.research.lu.se/en/persons/pontus-giselsson"
+
+[[person]]
+name = "Armin Zare"
+url  = "https://personal.utdallas.edu/~armin.zare/"
+
+[[person]]
+name = "Mihailo R. Jovanović"
+url  = "https://viterbi.usc.edu/directory/faculty/Jovanovic/Mihailo"
+
+[[person]]
+name = "Jack Umenberger"
+url  = "https://umenberger.github.io/"
+
+[[person]]
+name = "Ian R. Manchester"
+url  = "https://profiles.sydney.edu.au/ian.manchester"
+
+[[person]]
+name = "Michelle S. Chong"
+url  = "https://www.michellestchong.com/"
+
+[[person]]
+name = "Cyrus Mostajeran"
+url  = "https://www.fitz.cam.ac.uk/person/dr-cyrus-mostajeran"
+
+[[person]]
+name = "Sribalaji C. Anand"
+url  = "https://sites.google.com/view/sribalajianand"
+
+[[person]]
+name = "André M. H. Teixeira"
+url  = "https://www.andre-teixeira.eu/"
+
+[[person]]
+name = "René van Hout"
+url  = "https://meeng.technion.ac.il/en/member/rene-van-hout/"
+
+[[person]]
+name = "Anna Clarke"
+url  = "https://aerospace.technion.ac.il/person/anna-clarke/"

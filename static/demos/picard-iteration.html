@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picard iteration demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a lecture-room instrument, calm and exact
+   IDEA the textbook figure of Picard iterates, drawn live: each iterate hugs the solution a little further along the time axis
+   PICTURE the solution x(t) in blue with the iterates x_0, ..., x_k in red (older ones paler), beside the error in the sup norm with the bound of Theorem 7.48
+   COLOUR white ground, notes blue #1e4696 for the solution, notes red #be1e1e for the iterates, purple #80288c for the bound; night #0d1220
+   TYPE STIX Two Text for titles and math, Source Sans 3 for controls and text
+   LAYOUT laptop: title and live figures across the top, iterates (wide) beside the error plot, controls below; phone: title, iterates, controls, error plot */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1220);--ink:light-dark(#141a26,#e8ecf5);--muted:light-dark(#596173,#9aa4b8);--rule:light-dark(#d8dde8,#2a3350);--panel:light-dark(#f5f7fb,#141b2e);--blue:light-dark(#1e4696,#86a9ff);--red:light-dark(#be1e1e,#ff6f6f);--purple:light-dark(#80288c,#dc93ea);--grid:light-dark(#edf0f6,#1c2540)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;padding-bottom:8px}
+.tag{display:inline-block;border:1.5px solid var(--purple);color:var(--purple);background:color-mix(in srgb,var(--purple) 8%,transparent);border-radius:3px;padding:1px 10px;font:700 13px/1.6 "Source Sans 3",sans-serif;margin-bottom:10px}
+h1{font:600 clamp(32px,4.4vw,46px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.lede{margin:0;max-width:66ch;color:var(--muted)}
+.boxes{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:4px}
+.thm{margin:0;padding:10px 14px;border-left:3px solid var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent);border-radius:0 6px 6px 0}
+.thm b{font:600 17px "STIX Two Text",Georgia,serif}
+.m{font-family:"STIX Two Text",Georgia,serif;font-style:italic}
+.figs{display:flex;gap:28px;flex-wrap:wrap}
+.big{min-width:7.5em}
+.big b{display:block;font:600 clamp(30px,3.8vw,42px)/1 "STIX Two Text",Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big>span{display:block;font-size:14px;color:var(--muted);margin-top:4px;max-width:15em}
+#eOut{color:var(--red)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+button{font:600 15px "Source Sans 3",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.eq{margin:14px 0 4px;font-size:17px}
+.keys{display:flex;gap:22px;flex-wrap:wrap;font-size:15px;margin:2px 0 6px;color:var(--muted)}
+.keys i{display:inline-block;width:22px;height:3px;border-radius:2px;vertical-align:middle;margin-right:8px}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#main{height:clamp(300px,38vw,440px)}
+.card{border:1px solid var(--rule);border-radius:8px;padding:14px 16px 8px;display:flex;flex-direction:column}
+.card h2{font:600 19px/1.3 "STIX Two Text",Georgia,serif;margin:0 0 2px}
+.card p{margin:0 0 6px;font-size:14px;color:var(--muted)}
+#err{flex:1;min-height:240px}
+svg text{font:13px "Source Sans 3",sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;align-items:center;padding:16px 20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;margin-top:16px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.ctl label{font:italic 500 18px "STIX Two Text",serif;white-space:nowrap}
+.ctl output{font:600 16px "Source Sans 3",sans-serif;min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
+.ctl.steps{grid-template-columns:auto 44px minmax(0,1fr) 44px auto}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--rule)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--bg);border:3px solid var(--red);margin-top:-9px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--bg);border:3px solid var(--red)}
+.note{grid-column:1/-1;margin:0;font-size:15px;color:var(--muted)}
+.foot{font-size:14px;color:var(--muted);max-width:92ch}
+.fx{margin-top:16px}
+.fx .fxl{font:500 19px/1.75 "STIX Two Text",Georgia,serif;color:var(--ink);margin:2px 0;overflow-wrap:anywhere}
+.fx .fxl i{font-style:italic}
+.fx .lab{color:var(--ink)}
+.fx .ok{color:var(--blue)}.fx .no{color:var(--red)}.fx .nx{color:color-mix(in srgb,var(--muted) 70%,var(--bg))}
+.fx #fxCap{margin:6px 0 4px;font-size:15px;color:var(--muted)}
+@media(max-width:900px){.top{grid-template-columns:1fr}.boxes{grid-template-columns:1fr}.stage{grid-template-columns:1fr}.controls{grid-template-columns:1fr}}
+@media(max-width:600px){.figs{gap:18px}.big{min-width:0}#main{height:300px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <div class="tag">Lecture 6 · §7.8</div>
+    <h1>Picard iteration</h1>
+    <p class="lede">The initial value problem <span class="m">ẋ</span> = <span class="m">g</span>(<span class="m">t</span>, <span class="m">x</span>), <span class="m">x</span>(0) = <span class="m">x</span><sub>0</sub> is the fixed-point equation <span class="m">x</span> = <span class="m">Φ</span>(<span class="m">x</span>) with (<span class="m">Φx</span>)(<span class="m">t</span>) = <span class="m">x</span><sub>0</sub> + ∫<sub>0</sub><sup><span class="m">t</span></sup> <span class="m">g</span>(<span class="m">s</span>, <span class="m">x</span>(<span class="m">s</span>)) d<span class="m">s</span>. We choose a time interval [0, <span class="m">T</span>] and look for <span class="m">x</span> in the Banach space <span class="m">C</span>([0, <span class="m">T</span>]) with ‖·‖<sub>∞</sub> (Example 7.27).</p>
+  </div>
+  <div class="figs" aria-live="polite">
+    <div class="big"><b id="kOut">k = 5</b><span>iterations</span></div>
+    <div class="big"><b id="eOut">–</b><span>error ‖<span class="m">x<sub>k</sub></span> − <span class="m">x</span>‖<sub>∞</sub></span></div>
+    <div class="big"><b id="lOut">L = 0.80</b><span id="lNote"></span></div>
+  </div>
+  <div class="boxes">
+    <p class="thm"><b>Existence and uniqueness.</b> If <span class="m">g</span> is Lipschitz in <span class="m">x</span> with constant <span class="m">K</span>, then |(<span class="m">Φx</span>)(<span class="m">t</span>) − (<span class="m">Φy</span>)(<span class="m">t</span>)| ≤ ∫<sub>0</sub><sup><span class="m">t</span></sup> <span class="m">K</span> |<span class="m">x</span>(<span class="m">s</span>) − <span class="m">y</span>(<span class="m">s</span>)| d<span class="m">s</span> ≤ <span class="m">KT</span> ‖<span class="m">x</span> − <span class="m">y</span>‖<sub>∞</sub>, since the integral runs over at most <span class="m">T</span>. For <span class="m">T</span> &lt; 1/<span class="m">K</span>, <span class="m">Φ</span> is a contraction, and the Banach fixed-point theorem (Theorem 7.48) proves that the initial value problem has a solution on [0, <span class="m">T</span>] and that this solution is unique (Picard–Lindelöf, Theorem 7.49). The iterates <span class="m">x</span><sub><span class="m">k</span>+1</sub> = <span class="m">Φ</span>(<span class="m">x<sub>k</sub></span>), starting from the constant function <span class="m">x</span><sub>0</sub>, converge to it.</p>
+    <p class="thm"><b>Longer intervals, piece by piece.</b> Apply the theorem on [0, <span class="m">h</span>] with <span class="m">h</span> &lt; 1/<span class="m">K</span>, then on [<span class="m">h</span>, 2<span class="m">h</span>] with the value <span class="m">x</span>(<span class="m">h</span>) as new initial value, and so on; the pieces fit together. If <span class="m">K</span> holds for all values of <span class="m">x</span>, as for <span class="m">ẋ</span> = <span class="m">x</span>, <span class="m">ẋ</span> = 2<span class="m">t</span>·<span class="m">x</span> and the pendulum, all pieces can have the same length, so the solution exists and is unique on every interval [0, <span class="m">T</span>]. The plot shades these pieces when <span class="m">KT</span> ≥ 1.</p>
+  </div>
+</header>
+
+<main class="band" style="padding-top:8px">
+  <div class="seg" role="group" aria-label="Example">
+    <button data-p="exp" aria-pressed="true"><span class="m">ẋ</span> = <span class="m">x</span></button>
+    <button data-p="lec" aria-pressed="false"><span class="m">ẋ</span> = 2<span class="m">t</span>·<span class="m">x</span> (lecture)</button>
+    <button data-p="pend" aria-pressed="false">Pendulum</button>
+    <button data-p="blow" aria-pressed="false"><span class="m">ẋ</span> = <span class="m">x</span>²</button>
+  </div>
+  <p class="eq" id="eq"></p>
+  <div class="keys"><span><i style="background:var(--blue)"></i>solution <span class="m">x</span></span><span><i style="background:var(--red)"></i><span class="m">x<sub>k</sub></span></span><span><i style="background:color-mix(in srgb,var(--red) 35%,transparent)"></i><span class="m">x</span><sub>0</sub>, …, <span class="m">x</span><sub><span class="m">k</span>−1</sub></span></div>
+  <section class="stage">
+    <div class="fig" id="main" role="img" aria-label="Solution and Picard iterates"><svg id="mainSvg"></svg></div>
+    <div class="card">
+      <h2>Error versus <span class="m">k</span></h2>
+      <p id="errNote"></p>
+      <div class="fig" id="err"><svg id="errSvg"></svg></div>
+    </div>
+  </section>
+
+  <section class="card fx" aria-live="polite" aria-label="The iterates as formulas">
+    <h2>The iterates as formulas: Picard iteration builds the Taylor series</h2>
+    <p class="fxl" id="fxIt"></p>
+    <p class="fxl" id="fxSol"></p>
+    <p id="fxCap"></p>
+  </section>
+
+  <section class="controls" aria-label="Controls">
+    <div class="ctl"><label for="T">T</label><input id="T" type="range"><output id="TOut"></output></div>
+    <div class="ctl steps"><label for="k">k</label><button id="minus" aria-label="one iteration less">−</button><input id="k" type="range" min="0" max="40" step="1" value="5"><button id="plus" aria-label="one iteration more">+</button><output id="kOut2"></output></div>
+    <p class="note" id="note"></p>
+  </section>
+
+  <p class="foot">The integrals are computed with the trapezoidal rule on 801 points of [0, <span class="m">T</span>]; the solution shown is the fixed point of this discretised <span class="m">Φ</span> (for <span class="m">ẋ</span> = <span class="m">x</span> it differs from e<sup><span class="m">t</span></sup> by less than 10<sup>−5</sup>). The dashed line is the bound <span class="m">L<sup>k</sup></span>/(1 − <span class="m">L</span>) · ‖<span class="m">x</span><sub>1</sub> − <span class="m">x</span><sub>0</sub>‖<sub>∞</sub> from the proof of the fixed-point theorem (as in Theorem 3.16).</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const KMAX = 40, M = 801;
+const P = {
+  exp: {
+    d: 1, x0: [1], g: (t, x) => [x[0]], K: () => 1, h: 0.5, T: { min: 0.1, max: 3, step: 0.05, val: 0.8 }, kDef: 5,
+    eq: '<span class="m">ẋ</span> = <span class="m">x</span>, <span class="m">x</span>(0) = 1, solution <span class="m">x</span>(<span class="m">t</span>) = e<sup><span class="m">t</span></sup>, Lipschitz constant <span class="m">K</span> = 1',
+    note: 'The iterates are the Taylor polynomials <span class="m">x<sub>k</sub></span>(<span class="m">t</span>) = Σ<sub><span class="m">j</span>≤<span class="m">k</span></sub> <span class="m">t<sup>j</sup></span>/<span class="m">j</span>! of e<sup><span class="m">t</span></sup> (Section 5.6). For <span class="m">T</span> &lt; 1, <span class="m">Φ</span> is a contraction; for larger <span class="m">T</span> it is not, yet the iterates still converge, with error about <span class="m">T</span><sup><span class="m">k</span>+1</sup>e<sup><span class="m">T</span></sup>/(<span class="m">k</span>+1)!.',
+    ylim: T => [0, Math.exp(T) * 1.12]
+  },
+  lec: {
+    d: 1, x0: [1], g: (t, x) => [2 * t * x[0]], K: T => 2 * T, h: T => 1 / (4 * T), T: { min: 0.1, max: 2, step: 0.05, val: 1.5 }, kDef: 3,
+    eq: '<span class="m">ẋ</span> = 2<span class="m">t</span>·<span class="m">x</span>, <span class="m">x</span>(0) = <span class="m">x</span><sub>0</sub> (Example 7.50; plotted for <span class="m">x</span><sub>0</sub> = 1), solution <span class="m">x</span>(<span class="m">t</span>) = <span class="m">x</span><sub>0</sub>e<sup><span class="m">t</span>²</sup>, Lipschitz constant <span class="m">K</span> = 2<span class="m">T</span> on [0, <span class="m">T</span>]',
+    note: 'The example of the lecture: the iterates are the Taylor polynomials <span class="m">x<sub>k</sub></span>(<span class="m">t</span>) = <span class="m">x</span><sub>0</sub> Σ<sub><span class="m">j</span>≤<span class="m">k</span></sub> <span class="m">t</span><sup>2<span class="m">j</span></sup>/<span class="m">j</span>! of <span class="m">x</span><sub>0</sub>e<sup><span class="m">t</span>²</sup>. Here <span class="m">L</span> = <span class="m">KT</span> = 2<span class="m">T</span>² &lt; 1 only for <span class="m">T</span> &lt; 1/√2 ≈ 0.71; for larger <span class="m">T</span> the theorem works piece by piece (shaded, pieces of length 1/(4<span class="m">T</span>)), and the iterates still converge.',
+    ylim: T => [0, Math.exp(T * T) * 1.12]
+  },
+  pend: {
+    d: 2, x0: [2, 0], g: (t, x) => [x[1], -Math.sin(x[0])], K: () => 1, h: 0.5, T: { min: 0.5, max: 10, step: 0.1, val: 6 }, kDef: 8,
+    eq: 'Pendulum <span class="m">θ̈</span> = −sin <span class="m">θ</span>, <span class="m">θ</span>(0) = 2, <span class="m">θ̇</span>(0) = 0, as a system for <span class="m">x</span> = (<span class="m">θ</span>, <span class="m">θ̇</span>): <span class="m">g</span>(<span class="m">x</span>) = (<span class="m">θ̇</span>, −sin <span class="m">θ</span>), <span class="m">K</span> = 1 in the max norm; shown: <span class="m">θ</span>',
+    note: 'No formula for the solution, but the iteration constructs it: each iterate agrees with the solution on a longer time interval, so the convergence spreads from <span class="m">t</span> = 0 to the right. <span class="m">Φ</span> is a contraction only for <span class="m">T</span> &lt; 1.',
+    ylim: () => [-3.2, 3.2]
+  },
+  blow: {
+    d: 1, x0: [1], g: (t, x) => [x[0] * x[0]], K: T => (T < 1 ? 2 / (1 - T) : Infinity), T: { min: 0.05, max: 1.5, step: 0.05, val: 0.25 }, kDef: 5,
+    eq: '<span class="m">ẋ</span> = <span class="m">x</span>², <span class="m">x</span>(0) = 1, solution <span class="m">x</span>(<span class="m">t</span>) = 1/(1 − <span class="m">t</span>) for <span class="m">t</span> &lt; 1 only',
+    note: '<span class="m">g</span>(<span class="m">x</span>) = <span class="m">x</span>² is not globally Lipschitz. On the closed set of functions <span class="m">y</span> with 1 ≤ <span class="m">y</span> ≤ <span class="m">x</span>, which <span class="m">Φ</span> maps into itself, <span class="m">K</span> = 2/(1 − <span class="m">T</span>): <span class="m">L</span> = 2<span class="m">T</span>/(1 − <span class="m">T</span>) &lt; 1 only for <span class="m">T</span> &lt; 1/3. Piece by piece the theorem still works for <span class="m">T</span> &lt; 1, but the pieces must get shorter as <span class="m">x</span> grows, and they never pass <span class="m">t</span> = 1. For <span class="m">T</span> ≥ 1 there is no solution on [0, <span class="m">T</span>] and the iterates diverge.',
+    ylim: T => [0.8, Math.min(T < 1 ? 1 / (1 - T) : 20, 20) * 1.12]
+  }
+};
+const st = { p: 'exp', T: 0.8, k: 5 };
+let C = null;   // computed iterates for the current preset and T
+
+function el(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)), f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function fmt(v) { return Math.abs(v) < 1e-12 ? '0' : (+v.toPrecision(3)).toString().replace('-', '−'); }
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+function sci(v) {
+  if (v === 0) return '0';
+  if (v >= 1e-3 && v < 1e4) return (+v.toPrecision(3)).toString();
+  const e = Math.floor(Math.log10(v)), m = v / 10 ** e;
+  return m.toFixed(1) + ' · 10' + String(e).split('').map(c => SUP[c]).join('');
+}
+
+// ---------- Picard operator on a grid: (Phi x)(t) = x0 + int_0^t g(s, x(s)) ds, trapezoidal rule ----------
+function compute() {
+  const pr = P[st.p], T = st.T, h = T / (M - 1), d = pr.d;
+  const t = Float64Array.from({ length: M }, (_, i) => i * h);
+  const phi = x => {
+    const G = Array.from({ length: d }, () => new Float64Array(M));
+    for (let i = 0; i < M; i++) { const gi = pr.g(t[i], x.map(a => a[i])); for (let c = 0; c < d; c++) G[c][i] = gi[c]; }
+    return G.map((Gc, c) => { const y = new Float64Array(M); y[0] = pr.x0[c]; for (let i = 1; i < M; i++) y[i] = y[i - 1] + h / 2 * (Gc[i - 1] + Gc[i]); return y; });
+  };
+  const bad = x => x.some(a => a.some(v => !isFinite(v) || Math.abs(v) > 1e6));
+  const xs = [pr.x0.map(v => new Float64Array(M).fill(v))];
+  for (let k = 0; k < KMAX; k++) { const y = phi(xs[k]); if (bad(y)) break; xs.push(y); }
+  // reference: fixed point of the discretised Phi
+  let ref = xs[xs.length - 1], ok = xs.length === KMAX + 1;
+  for (let k = 0; ok && k < 6000; k++) {
+    const y = phi(ref);
+    if (bad(y)) { ok = false; break; }
+    let dmax = 0, s = 0;
+    for (let c = 0; c < d; c++) for (let i = 0; i < M; i++) { dmax = Math.max(dmax, Math.abs(y[c][i] - ref[c][i])); s = Math.max(s, Math.abs(y[c][i])); }
+    ref = y;
+    if (dmax <= 1e-14 * Math.max(1, s)) break;
+    if (k === 5999) ok = false;
+  }
+  const sup = (a, b) => { let m = 0; for (let c = 0; c < d; c++) for (let i = 0; i < M; i++) m = Math.max(m, Math.abs(a[c][i] - b[c][i])); return m; };
+  const err = ok ? xs.map(x => sup(x, ref)) : null;
+  const K = pr.K(T), L = K * T, step1 = sup(xs[1] || xs[0], xs[0]);
+  C = { t, xs, ref: ok ? ref : null, err, L, step1 };
+}
+
+// ---------- the iterates as power series in t (first component) ----------
+// exact rationals (BigInt) for the polynomial examples, floating point for the pendulum
+const gcdB = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+const Q = (n, d = 1n) => { if (d < 0n) { n = -n; d = -d; } const g = gcdB(n, d) || 1n; return [n / g, d / g]; };
+const Qadd = (a, b) => Q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
+const Qmul = (a, b) => Q(a[0] * b[0], a[1] * b[1]);
+const Q0 = [0n, 1n], Q1 = [1n, 1n];
+const SER = {};
+function exactSeries(p) {   // x_j exact up to degree j + 4 (2j + 6 for the lecture example)
+  let X = [Q1]; const its = [X];
+  for (let j = 1; j <= KMAX; j++) {
+    const D = p === 'lec' ? 2 * j + 6 : j + 4, get = (A, i) => (i < A.length ? A[i] : Q0), G = [];
+    for (let n = 0; n < D; n++) {
+      if (p === 'exp') G.push(get(X, n));
+      else if (p === 'lec') G.push(n === 0 ? Q0 : Qmul([2n, 1n], get(X, n - 1)));
+      else { let sum = Q0; for (let i = 0; i <= n; i++) { const a = get(X, i), b = get(X, n - i); if (a[0] && b[0]) sum = Qadd(sum, Qmul(a, b)); } G.push(sum); }
+    }
+    const Y = [Q1]; for (let n = 1; n <= D; n++) Y.push(Q(G[n - 1][0], G[n - 1][1] * BigInt(n)));
+    X = Y; its.push(X);
+  }
+  return its;
+}
+function pendSeries() {   // theta_j and omega_j as power series up to degree D (pendulum, theta(0) = 2)
+  const D = 2 * KMAX + 4, z = () => new Array(D + 1).fill(0);
+  const mul = (a, b) => { const c = z(); for (let i = 0; i <= D; i++) if (a[i]) for (let j = 0; i + j <= D; j++) c[i + j] += a[i] * b[j]; return c; };
+  const sinS = th => {   // sin(th(0) + u) = sin th(0) cos u + cos th(0) sin u
+    const u = th.slice(); u[0] = 0; let P = z(); P[0] = 1; const Sn = z(), Cs = z(); let fac = 1;
+    for (let m = 0; m <= D; m++) {
+      if (m) { P = mul(P, u); fac *= m; }
+      if (P.every(v => v === 0)) break;
+      const sg = m % 4 < 2 ? 1 : -1;
+      for (let i = 0; i <= D; i++) if (m % 2) Sn[i] += sg * P[i] / fac; else Cs[i] += sg * P[i] / fac;
+    }
+    return Sn.map((v, i) => Math.sin(th[0]) * Cs[i] + Math.cos(th[0]) * v);
+  };
+  let th = z(), om = z(); th[0] = 2; const its = [th];
+  for (let j = 1; j <= KMAX + 20; j++) {
+    const s2 = sinS(th), nth = z(), nom = z(); nth[0] = 2;
+    for (let n = 1; n <= D; n++) { nth[n] = om[n - 1] / n; nom[n] = -s2[n - 1] / n; }
+    th = nth; om = nom; its.push(th);
+  }
+  return { its: its.slice(0, KMAX + 1), sol: its[its.length - 1], D };
+}
+function series(p) { if (!SER[p]) SER[p] = p === 'pend' ? pendSeries() : { its: exactSeries(p) }; return SER[p]; }
+
+// ---------- formatting of the formulas ----------
+const TT = '<i>t</i>';
+const powT = n => (n === 0 ? '' : n === 1 ? TT : TT + '<sup>' + n + '</sup>');
+const SUPS = n => String(n).split('').map(c => SUP[c]).join('');
+function decimal(v, dig = 4) {   // dig significant digits, small numbers as a · 10^e
+  const a = Math.abs(v);
+  if (a >= 1e-3) return (+a.toPrecision(dig)).toString();
+  const e = Math.floor(Math.log10(a)); return (a / 10 ** e).toFixed(dig - 1) + '·10' + SUPS(e);
+}
+function qTerm(q, n) {   // |q| t^n: a fraction if its denominator is small, else a decimal
+  const a = q[0] < 0n ? -q[0] : q[0], b = q[1];
+  if (b <= 9999n) return (a === 1n && n > 0 ? '' : a.toString()) + powT(n) + (b === 1n ? '' : '/' + b);
+  const d = Number(b - a) / Number(b);   // close to 1 for the iterates of x' = x^2
+  if (d > 0 && d < 1e-4) return '(1 − ' + decimal(d) + ')' + powT(n);
+  return decimal(Number(a) / Number(b)) + powT(n);
+}
+const factTerm = (n, j) => (j === 0 ? '1' : j === 1 ? powT(n) : powT(n) + '/' + j + '!');   // t^n/j!
+function join(terms) {   // terms: [{ neg, html, cls }] or '…'
+  let h = '';
+  terms.forEach((x, i) => {
+    if (x === '…') { h += (i ? ' + ' : '') + '…'; return; }
+    h += (i ? (x.neg ? ' − ' : ' + ') : (x.neg ? '−' : '')) + '<span class="' + x.cls + '">' + x.html + '</span>';
+  });
+  return h;
+}
+function shorten(list) { return list.length > 7 ? list.slice(0, 4).concat(['…'], list.slice(-1)) : list; }
+const xk = (k, sym = 'x') => '<span class="lab"><i>' + sym + '</i><sub>' + k + '</sub>(<i>t</i>) = </span>';
+
+function drawFx() {
+  const p = st.p, S = series(p), k = Math.min(st.k, S.its.length - 1);
+  let it = '', so = '', cap = '';
+  if (p === 'exp' || p === 'lec') {
+    const step = p === 'lec' ? 2 : 1, own = [], next = [];
+    for (let j = 0; j <= k; j++) own.push({ html: factTerm(step * j, j), cls: 'ok' });
+    for (let j = k + 1; j <= k + 2; j++) next.push({ html: factTerm(step * j, j), cls: 'nx' });
+    if (p === 'exp') {
+      it = xk(k) + join(shorten(own));
+      so = '<span class="lab">e<sup><i>t</i></sup> = </span>' + join(shorten(own).concat(next, ['…']));
+      cap = '<span class="m">x<sub>k</sub></span> is exactly the Taylor polynomial of degree <span class="m">k</span> of e<sup><span class="m">t</span></sup> (blue). The first missing term is <span class="m">t</span><sup><span class="m">k</span>+1</sup>/(<span class="m">k</span>+1)!, so on [0, <span class="m">T</span>] the error is about <span class="m">T</span><sup><span class="m">k</span>+1</sup>e<sup><span class="m">T</span></sup>/(<span class="m">k</span>+1)! (Taylor remainder).';
+    } else {
+      it = xk(k) + '<i>x</i><sub>0</sub>' + (k ? '(' + join(shorten(own)) + ')' : '');
+      so = '<span class="lab"><i>x</i><sub>0</sub>e<sup><i>t</i>²</sup> = </span><i>x</i><sub>0</sub>(' + join(shorten(own).concat(next, ['…'])) + ')';
+      cap = 'As in Example 7.50 (where the iterates are called <span class="m">φ<sub>k</sub></span>): starting from the constant <span class="m">x</span><sub>0</sub>, each iteration adds the next Taylor term <span class="m">x</span><sub>0</sub><span class="m">t</span><sup>2<span class="m">k</span></sup>/<span class="m">k</span>! of <span class="m">x</span><sub>0</sub>e<sup><span class="m">t</span>²</sup>, so <span class="m">x<sub>k</sub></span> is its Taylor polynomial of degree 2<span class="m">k</span> (blue), and the limit is the whole Taylor series.';
+    }
+  } else if (p === 'blow') {
+    const X = S.its[k], deg = k === 0 ? 0 : 2 ** k - 1, own = [], extra = [], next = [];
+    for (let n = 0; n <= k; n++) own.push({ html: qTerm(X[n], n), cls: 'ok' });
+    for (let n = k + 1; n <= Math.min(deg, k + 3); n++) extra.push({ html: qTerm(X[n], n), cls: 'no' });
+    for (let n = k + 1; n <= k + 2; n++) next.push({ html: powT(n), cls: 'nx' });
+    it = xk(k) + join(shorten(own).concat(extra, deg > k + 3 ? ['…'] : []));
+    so = '<span class="lab">1/(1 − <i>t</i>) = </span>' + join(shorten(own).concat(next, ['…']));
+    cap = '<span class="m">x<sub>k</sub></span> agrees with the Taylor series 1 + <span class="m">t</span> + <span class="m">t</span>² + … of the solution up to <span class="m">t<sup>k</sup></span> (blue); the red coefficients are not yet right' + (k > 1 ? ', and <span class="m">x<sub>k</sub></span> has degree 2<sup><span class="m">k</span></sup> − 1' + (k <= 10 ? ' = ' + deg : '') : '') + '. Each iteration fixes one more coefficient. The Taylor series converges only for |<span class="m">t</span>| &lt; 1, and for <span class="m">T</span> ≥ 1 the iterates diverge.';
+  } else {   // pendulum: Taylor expansion of theta_k, compared with that of the solution
+    // theta_k agrees with the Taylor series of the solution up to degree k + 1 (k even) or k (k odd): by induction,
+    // theta_{k+1} = 2 + int omega_k gains one degree from omega_k, and omega_{k+1} = -int sin theta_k one from theta_k
+    const X = S.its[k], sol = S.sol, D = S.D, agree = Math.min(D, k % 2 ? k : k + 1);
+    let top = 0; for (let n = 0; n <= agree; n++) if (sol[n] !== 0) top = n;   // highest nonzero agreeing degree
+    const nz = (A, from, cnt) => { const out = []; for (let n = from; n <= D && out.length < cnt; n++) if (A[n] !== 0) out.push(n); return out; };
+    // digits: enough to show where a coefficient of theta_k still differs from that of the solution
+    const dig = n => { const r = Math.abs(X[n] - sol[n]) / Math.abs(sol[n] || 1); return r > 0 ? Math.min(9, Math.max(4, Math.ceil(-Math.log10(r)) + 1)) : 4; };
+    const term = (v, n, cls, d = 4) => ({ neg: v < 0, html: decimal(v, d) + powT(n), cls });
+    const own = []; for (let n = 0; n <= agree; n++) if (X[n] !== 0) own.push(term(X[n], n, 'ok'));
+    const ownS = own.length > 6 ? own.slice(0, 3).concat(['…'], own.slice(-1)) : own;
+    const extra = nz(X, agree + 1, 2).map(n => term(X[n], n, 'no', dig(n))), more = nz(X, agree + 1, 3).length > 2;
+    const next = nz(sol, agree + 1, 2).map(n => term(sol[n], n, 'nx', dig(n)));
+    it = xk(k, 'θ') + join(ownS.concat(extra, more ? ['…'] : []));
+    so = '<span class="lab"><i>θ</i>(<i>t</i>) = </span>' + join(ownS.concat(next, ['…']));
+    cap = (k < 4 ? '' : 'From <span class="m">k</span> = 4 on, <span class="m">θ<sub>k</sub></span> contains integrals of sin of polynomials and has no closed form; shown is its Taylor expansion. ')
+      + 'Blue: the coefficients that already agree with the Taylor series of the solution (here up to <span class="m">t</span><sup>' + top + '</sup>); red: the next ones, not yet exact (but getting close fast). Every second iteration fixes one more coefficient, although the solution itself has no formula.';
+  }
+  $('fxIt').innerHTML = it; $('fxSol').innerHTML = so; $('fxCap').innerHTML = cap;
+}
+
+// ---------- drawing ----------
+function drawMain() {
+  const svg = $('mainSvg'), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H || !C) return;
+  const pr = P[st.p], T = st.T, [ylo, yhi] = pr.ylim(T), m = { l: 46, r: 26, t: 12, b: 32 };
+  if (W < m.l + m.r + 20 || H < m.t + m.b + 20) return;   // not laid out yet
+  const X = v => m.l + v / T * (W - m.l - m.r), Y = v => H - m.b - (v - ylo) / (yhi - ylo) * (H - m.t - m.b);
+  svg.replaceChildren();
+  const cp = el('clipPath', { id: 'mc' }); cp.append(el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b })); svg.append(cp);
+  const xst = niceStep(T / (W < 500 ? 4 : 8)), yst = niceStep((yhi - ylo) / 6);
+  for (let v = 0; v <= T + 1e-9; v += xst) { svg.append(el('line', { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: 'var(--grid)' })); svg.append(el('text', { x: X(v), y: H - m.b + 18, 'text-anchor': 'middle' }, fmt(v))); }
+  for (let v = Math.ceil(ylo / yst) * yst; v <= yhi + 1e-9; v += yst) { svg.append(el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: 'var(--grid)' })); svg.append(el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' }, fmt(v))); }
+  svg.append(el('text', { x: W - m.r + 8, y: H - m.b + 4, 'text-anchor': 'start', style: 'font-style:italic' }, 't'));
+  const g = el('g', { 'clip-path': 'url(#mc)' });
+  const hp = typeof pr.h === 'function' ? pr.h(T) : pr.h;
+  if (hp && C.L >= 1) for (let j = 0; j * hp < T; j += 2)   // pieces [jh, (j+1)h] of length h < 1/K
+    g.append(el('rect', { x: X(j * hp), y: m.t, width: X(Math.min(T, (j + 1) * hp)) - X(j * hp), height: H - m.t - m.b, style: 'fill:color-mix(in srgb, var(--purple) 7%, transparent)' }));
+  const stride = Math.max(1, Math.floor(M / Math.min(M, 2 * W)));
+  const path = a => { let d = ''; for (let i = 0; i < M; i += stride) d += (i ? 'L' : 'M') + X(C.t[i]).toFixed(1) + ' ' + Y(Math.max(ylo - 50, Math.min(yhi + 50, a[i]))).toFixed(1); return d; };
+  if (C.ref) g.append(el('path', { d: path(C.ref[0]), fill: 'none', stroke: 'var(--blue)', 'stroke-width': 3 }));
+  else if (st.p === 'blow') { // the true solution up to the blow-up
+    let d = ''; for (let i = 0; i < M; i++) { const tt = C.t[i]; if (tt >= 0.999) break; d += (i ? 'L' : 'M') + X(tt).toFixed(1) + ' ' + Y(Math.min(yhi + 50, 1 / (1 - tt))).toFixed(1); }
+    g.append(el('path', { d, fill: 'none', stroke: 'var(--blue)', 'stroke-width': 3 }));
+  }
+  const K = Math.min(st.k, C.xs.length - 1);
+  for (let k = 0; k <= K; k++) {
+    const last = k === K;
+    g.append(el('path', { d: path(C.xs[k][0]), fill: 'none', stroke: 'var(--red)', 'stroke-width': last ? 2.4 : 1.3, opacity: last ? 1 : 0.18 + 0.4 * k / Math.max(1, K) }));
+  }
+  svg.append(g);
+  svg.append(el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'none', stroke: 'var(--rule)' }));
+  if (st.p === 'blow' && T >= 1) svg.append(el('line', { x1: X(1), x2: X(1), y1: m.t, y2: H - m.b, stroke: 'var(--blue)', 'stroke-dasharray': '5 4' }));
+  if (C.xs.length - 1 < st.k) svg.append(el('text', { x: (m.l + W - m.r) / 2, y: m.t + 22, 'text-anchor': 'middle', style: 'fill:var(--red);font-weight:600' }, 'the iterates blow up'));
+}
+
+function drawErr() {
+  const svg = $('errSvg'), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H || !C) return;
+  svg.replaceChildren();
+  const m = { l: 52, r: 12, t: 10, b: 30 }, K = st.k;
+  if (W < m.l + m.r + 20 || H < m.t + m.b + 20) return;   // not laid out yet
+  if (!C.err) { svg.append(el('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', style: 'fill:var(--red);font-weight:600' }, 'the iterates do not converge')); return; }
+  const e = C.err.slice(0, K + 1).map(v => Math.max(v, 1e-17));
+  const b = C.L < 1 ? e.map((_, k) => C.L ** k / (1 - C.L) * C.step1) : [];
+  const all = e.concat(b);
+  let top = Math.ceil(Math.log10(Math.max(...all))), bot = Math.floor(Math.log10(Math.min(...e)));
+  bot = Math.max(bot, -17); if (top - bot < 2) bot = top - 2;
+  const X = k => m.l + k / Math.max(K, 1) * (W - m.l - m.r), Y = v => m.t + (top - Math.log10(v)) / (top - bot) * (H - m.t - m.b);
+  const dy = top - bot > 8 ? 4 : top - bot > 4 ? 2 : 1;
+  for (let v = top; v >= bot; v -= dy) {
+    svg.append(el('line', { x1: m.l, x2: W - m.r, y1: Y(10 ** v), y2: Y(10 ** v), stroke: 'var(--grid)' }));
+    svg.append(el('text', { x: m.l - 8, y: Y(10 ** v) + 4, 'text-anchor': 'end' }, v === 0 ? '1' : '10' + String(v).split('').map(c => SUP[c]).join('')));
+  }
+  const ks = Math.max(1, niceStep(Math.max(K, 1) / (W < 420 ? 4 : 8)));
+  for (let k = 0; k <= K; k += ks) { svg.append(el('line', { x1: X(k), x2: X(k), y1: m.t, y2: H - m.b, stroke: 'var(--grid)' })); svg.append(el('text', { x: X(k), y: H - m.b + 18, 'text-anchor': 'middle' }, String(k))); }
+  svg.append(el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'none', stroke: 'var(--rule)' }));
+  if (b.length) {
+    svg.append(el('path', { d: b.map((v, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), fill: 'none', stroke: 'var(--purple)', 'stroke-width': 1.8, 'stroke-dasharray': '6 4' }));
+    svg.append(el('text', { x: W - m.r - 6, y: Y(b[K]) - 8, 'text-anchor': 'end', style: 'fill:var(--purple)' }, 'bound, L = ' + C.L.toFixed(2)));
+  }
+  svg.append(el('path', { d: e.map((v, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), fill: 'none', stroke: 'var(--red)', 'stroke-width': 1.6, opacity: 0.6 }));
+  e.forEach((v, k) => svg.append(el('circle', { cx: X(k), cy: Y(v), r: 3.5, style: 'fill:var(--red)' })));
+}
+
+function update(recompute) {
+  const pr = P[st.p];
+  if (recompute) compute();
+  document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === st.p));
+  $('eq').innerHTML = pr.eq; $('note').innerHTML = pr.note;
+  $('T').value = st.T; $('TOut').textContent = st.T.toFixed(2);
+  $('k').value = st.k; $('kOut2').textContent = st.k; $('kOut').textContent = 'k = ' + st.k;
+  const K = Math.min(st.k, C.xs.length - 1);
+  $('eOut').textContent = C.err ? sci(C.err[K]) : '–';
+  $('lOut').textContent = 'L = ' + (isFinite(C.L) ? (C.L > 99 ? '> 99' : C.L.toFixed(2)) : '∞');
+  $('lNote').textContent = C.L < 1 ? 'L = KT < 1: the solution exists and is unique on [0, T] (Theorem 7.48)'
+    : pr.h ? 'L = KT ≥ 1: no contraction on C([0, T]), but piece by piece (shaded) the solution exists and is unique'
+    : isFinite(C.L) ? 'L = KT ≥ 1: piece by piece, with pieces that get shorter as x grows'
+    : 'no solution on [0, T]: x blows up at t = 1';
+  $('errNote').innerHTML = C.err ? 'Red: ‖<span class="m">x<sub>k</sub></span> − <span class="m">x</span>‖<sub>∞</sub> on [0, <span class="m">T</span>].' + (C.L < 1 ? ' Dashed: bound of the fixed-point theorem.' : ' No bound: <span class="m">L</span> ≥ 1.') : '';
+  drawMain(); drawErr(); drawFx();
+}
+function setPreset(p) {
+  st.p = p; const pr = P[p], r = $('T');
+  r.min = pr.T.min; r.max = pr.T.max; r.step = pr.T.step; st.T = pr.T.val; st.k = pr.kDef;
+  update(true);
+}
+
+// ---------- events ----------
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.p)));
+let raf = null;
+$('T').addEventListener('input', e => { st.T = +e.target.value; if (raf) cancelAnimationFrame(raf); raf = requestAnimationFrame(() => update(true)); });
+$('k').addEventListener('input', e => { st.k = +e.target.value; update(false); });
+$('minus').addEventListener('click', () => { st.k = Math.max(0, st.k - 1); update(false); });
+$('plus').addEventListener('click', () => { st.k = Math.min(KMAX, st.k + 1); update(false); });
+const ro = new ResizeObserver(() => { drawMain(); drawErr(); });
+ro.observe($('mainSvg')); ro.observe($('errSvg'));
+setPreset('exp');
+}
+</script>
+</body>
+</html>

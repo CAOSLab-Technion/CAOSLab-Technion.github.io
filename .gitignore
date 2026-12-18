@@ -1,0 +1,16 @@
+_site/
+__pycache__/
+*.pyc
+.DS_Store
+
+# LaTeX build products (project files compiled to PDF)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+content/**/*.pdf
+!content/**/figures/*.pdf

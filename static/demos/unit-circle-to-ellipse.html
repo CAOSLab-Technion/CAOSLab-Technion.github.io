@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit circle to ellipse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a lecture-room instrument, calm and exact
+   IDEA Fig. 11.1 of the notes come alive: domain with the unit circle, the matrix T on the arrow between, image with the ellipse
+   PICTURE two square planes, x on the left, y = Tx on the right; the matrix in the middle is the control
+   COLOUR white ground, notes blue #1e4696 for circle and ellipse, notes red for v1 -> sigma1 u1, notes green for v2 -> sigma2 u2, purple for eigenvectors,
+          teal for det T > 0 and orange for det T < 0 (square and parallelogram); night #0d1220
+   TYPE STIX Two Text for titles, matrix and math, Source Sans 3 for text
+   LAYOUT laptop: title with live figures, then domain | matrix | image in one row, presets and the key below; phone: title, matrix, image, domain, key */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1220);--ink:light-dark(#141a26,#e8ecf5);--muted:light-dark(#596173,#9aa4b8);--rule:light-dark(#d8dde8,#2a3350);--panel:light-dark(#f5f7fb,#141b2e);--blue:light-dark(#1e4696,#86a9ff);--red:light-dark(#be1e1e,#ff6f6f);--green:light-dark(#147846,#5fd394);--purple:light-dark(#80288c,#dc93ea);--grid:light-dark(#edf0f6,#1c2540);--grey:light-dark(#8a92a3,#7d869b);--pos:light-dark(#08838a,#49c6cf);--neg:light-dark(#c75a00,#ff9a4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;padding-bottom:8px}
+.tag{display:inline-block;border:1.5px solid var(--purple);color:var(--purple);background:color-mix(in srgb,var(--purple) 8%,transparent);border-radius:3px;padding:1px 10px;font:700 13px/1.6 "Source Sans 3",sans-serif;margin-bottom:10px}
+h1{font:600 clamp(32px,4.4vw,46px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.lede{margin:0;max-width:64ch;color:var(--muted)}
+.m{font-family:"STIX Two Text",Georgia,serif;font-style:italic}
+.figs{display:flex;gap:26px;flex-wrap:wrap}
+.big b{display:block;font:600 clamp(28px,3.4vw,40px)/1 "STIX Two Text",Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big>span{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+#s1Out{color:var(--red)}#s2Out{color:var(--green)}
+#dOut.pos{color:var(--pos)}#dOut.neg{color:var(--neg)}#dOut.zero{color:var(--grey)}
+[hidden]{display:none!important}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:center;margin-top:8px}
+.plane h2{font:600 18px/1.3 "STIX Two Text",Georgia,serif;margin:0 0 4px;text-align:center}
+.fig{position:relative;aspect-ratio:1/1;touch-action:none;user-select:none}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#dom{cursor:crosshair}#img{cursor:grab}
+svg text{font:13px "Source Sans 3",sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .mt{font:italic 500 16px "STIX Two Text",Georgia,serif}
+.mid{display:grid;justify-items:center;gap:10px;padding:0 4px}
+.arrow{display:grid;justify-items:center;color:var(--muted);font:italic 500 22px "STIX Two Text",serif;line-height:1}
+.arrow svg{width:96px;height:14px}
+.mat{display:grid;grid-template-columns:auto auto auto auto;align-items:center;gap:0 4px}
+.brk{width:10px;height:112px;border:2.5px solid var(--ink)}
+.brk.l{border-right:0}.brk.r{border-left:0}
+.cells{display:grid;grid-template-columns:repeat(2,76px);gap:8px 10px}
+.cells input{font:500 26px "STIX Two Text",Georgia,serif;width:100%;text-align:center;border:1px dashed transparent;border-radius:6px;background:transparent;color:var(--ink);padding:4px 0;cursor:ew-resize;font-variant-numeric:tabular-nums}
+.cells input:hover{border-color:var(--rule);background:var(--panel)}
+.cells input:focus{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);cursor:text}
+.cells input.c1{color:var(--ink)}
+.hint{font-size:13px;color:var(--muted);text-align:center;max-width:15em}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+button{font:600 15px "Source Sans 3",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.note{margin:10px 0 0;font-size:15px;color:var(--muted);min-height:1.5em}
+.layers{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:14px}
+.layers>b{font-weight:600;color:var(--muted);margin-right:4px}
+.layers label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:6px;cursor:pointer;font-weight:600;font-size:15px;user-select:none}
+.layers label:hover{border-color:var(--blue)}
+.layers label:has(input:not(:checked)){color:var(--muted)}
+.layers input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+.layers label:has(input:focus-visible){outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.sw{display:inline-block;width:20px;height:4px;border-radius:2px}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:10px 24px;margin:18px 0 0;padding:16px 20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}
+.key div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;font-size:15px}
+.key i{display:block;height:3px;border-radius:2px;margin-top:11px}
+.key b{font-weight:600}
+.foot{font-size:14px;color:var(--muted);max-width:92ch}
+@media(max-width:860px){.top{grid-template-columns:1fr}.stage{grid-template-columns:1fr}.mid{order:-1}.arrow{display:none}}
+@media(max-width:600px){.figs{gap:16px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <div class="tag">Lecture 10 · §10.3, §11.1</div>
+    <h1>Unit circle → ellipse</h1>
+    <p class="lede">A 2 × 2 matrix <span class="m">T</span> maps the unit circle onto an ellipse with semi-axes <span class="m">σ</span><sub>1</sub><span class="m">u</span><sub>1</sub> and <span class="m">σ</span><sub>2</sub><span class="m">u</span><sub>2</sub>, the images of the right singular vectors <span class="m">v</span><sub>1</sub>, <span class="m">v</span><sub>2</sub> (Example 11.3, Fig. 11.1). Drag the entries of <span class="m">T</span>, or the columns <span class="m">t</span><sub>1</sub> = <span class="m">Te</span><sub>1</sub> and <span class="m">t</span><sub>2</sub> = <span class="m">Te</span><sub>2</sub> in the right picture.</p>
+  </div>
+  <div class="figs" aria-live="polite">
+    <div class="big" id="s1Big"><b id="s1Out">1.65</b><span>‖<span class="m">T</span>‖<sub>2</sub> = <span class="m">σ</span><sub>1</sub></span></div>
+    <div class="big" id="s2Big"><b id="s2Out">0.51</b><span><span class="m">σ</span><sub>2</sub></span></div>
+    <div class="big" id="dBig"><b id="dOut" class="pos">0.84</b><span id="dNote">det <span class="m">T</span> &gt; 0: orientation kept</span></div>
+  </div>
+</header>
+
+<main class="band" style="padding-top:8px">
+  <section class="stage">
+    <div class="plane"><h2>Domain: ‖<span class="m">x</span>‖<sub>2</sub> ≤ 1</h2><div class="fig" id="dom" role="img" aria-label="Unit circle with the right singular vectors; drag to move x"><svg id="domSvg"></svg></div></div>
+    <div class="mid">
+      <div class="arrow" aria-hidden="true"><span>T</span><svg viewBox="0 0 96 14"><line x1="2" y1="7" x2="86" y2="7" stroke="currentColor" stroke-width="2"/><path d="M84 1L95 7L84 13z" fill="currentColor"/></svg></div>
+      <div class="mat" aria-label="Matrix T">
+        <div class="brk l"></div>
+        <div class="cells">
+          <input id="a" aria-label="t11" inputmode="decimal"><input id="b" aria-label="t12" inputmode="decimal">
+          <input id="c" aria-label="t21" inputmode="decimal"><input id="d" aria-label="t22" inputmode="decimal">
+        </div>
+        <div class="brk r"></div>
+      </div>
+      <p class="hint">Drag a number sideways, or click it and type; arrow keys change it by 0.05.</p>
+    </div>
+    <div class="plane"><h2>Image: <span class="m">y</span> = <span class="m">Tx</span></h2><div class="fig" id="img" role="img" aria-label="Ellipse T of the unit circle; drag t1 or t2"><svg id="imgSvg"></svg></div></div>
+  </section>
+
+  <div class="seg" id="presets" role="group" aria-label="Examples"></div>
+  <p class="note" id="note"></p>
+  <div class="layers" role="group" aria-label="Show">
+    <b>Show:</b>
+    <label><input type="checkbox" id="lSv" checked><i class="sw" style="background:var(--blue)"></i>Ellipse and singular vectors</label>
+    <label><input type="checkbox" id="lDet" checked><i class="sw" style="background:linear-gradient(90deg,var(--pos) 50%,var(--neg) 50%)"></i>Determinant</label>
+    <label><input type="checkbox" id="lEig" checked><i class="sw" style="background:repeating-linear-gradient(90deg,var(--purple) 0 6px,transparent 6px 9px)"></i>Eigenvectors</label>
+    <label><input type="checkbox" id="lX" checked><i class="sw" style="background:var(--ink)"></i><span><span class="m">x</span> ↦ <span class="m">Tx</span></span></label>
+  </div>
+
+  <section class="key" aria-label="Key">
+    <div data-layer="sv"><i style="background:var(--blue)"></i><span>Unit circle and its image, the ellipse: area π · |det <span class="m">T</span>| (π for the disk).</span></div>
+    <div data-layer="sv"><i style="background:var(--red)"></i><span><span class="m">v</span><sub>1</sub> ↦ <span class="m">Tv</span><sub>1</sub> = <span class="m">σ</span><sub>1</sub><span class="m">u</span><sub>1</sub>: the longest semi-axis, ‖<span class="m">T</span>‖<sub>2</sub> = max<sub>‖<span class="m">x</span>‖=1</sub> ‖<span class="m">Tx</span>‖<sub>2</sub> = <span class="m">σ</span><sub>1</sub>.</span></div>
+    <div data-layer="sv"><i style="background:var(--green)"></i><span><span class="m">v</span><sub>2</sub> ↦ <span class="m">Tv</span><sub>2</sub> = <span class="m">σ</span><sub>2</sub><span class="m">u</span><sub>2</sub>: the shortest semi-axis.</span></div>
+    <div data-layer="eig"><i style="background:repeating-linear-gradient(90deg,var(--purple) 0 6px,transparent 6px 10px)"></i><span id="eigKey">Eigenvector lines: <span class="m">Tv</span> = <span class="m">λv</span>, the direction is kept.</span></div>
+    <div data-layer="det"><i style="background:linear-gradient(90deg,var(--pos) 50%,var(--neg) 50%)"></i><span>Unit square <span class="m">S</span> ↦ parallelogram <span class="m">T</span>(<span class="m">S</span>) spanned by <span class="m">t</span><sub>1</sub>, <span class="m">t</span><sub>2</sub>: area |det <span class="m">T</span>| (Fig. 10.1). <b style="color:var(--pos)">Teal</b>: det <span class="m">T</span> &gt; 0, the turn from <span class="m">t</span><sub>1</sub> to <span class="m">t</span><sub>2</sub> is anticlockwise as from <span class="m">e</span><sub>1</sub> to <span class="m">e</span><sub>2</sub>. <b style="color:var(--neg)">Orange</b>: det <span class="m">T</span> &lt; 0, the orientation is reversed.</span></div>
+    <div data-layer="x"><i style="background:var(--ink)"></i><span id="xKey">Drag <span class="m">x</span> on the circle: ‖<span class="m">Tx</span>‖<sub>2</sub> ≤ <span class="m">σ</span><sub>1</sub>, with equality for <span class="m">x</span> = ±<span class="m">v</span><sub>1</sub>.</span></div>
+  </section>
+
+  <p class="foot">The right singular vectors <span class="m">v</span><sub>1</sub>, <span class="m">v</span><sub>2</sub> are orthonormal, and so are <span class="m">u</span><sub>1</sub>, <span class="m">u</span><sub>2</sub>. Eigenvectors are orthogonal and coincide with singular vectors when <span class="m">T</span> is symmetric; then <span class="m">σ<sub>i</sub></span> = |<span class="m">λ<sub>i</sub></span>|. In general |det <span class="m">T</span>| = <span class="m">σ</span><sub>1</sub><span class="m">σ</span><sub>2</sub> = |<span class="m">λ</span><sub>1</sub><span class="m">λ</span><sub>2</sub>|, but the <span class="m">σ<sub>i</sub></span> and |<span class="m">λ<sub>i</sub></span>| can differ a lot. Entries range from −3 to 3.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const LIM = 3;
+const PRESETS = [
+  { name: 'General', T: [1.2, 0.8, 0.3, 0.9], note: 'Eigenvectors (purple) and singular vectors (red, green) point in different directions; σ₁ = 1.65 is larger than the largest eigenvalue 1.56.' },
+  { name: 'Symmetric', T: [2, 1, 1, 1.5], note: 'T = Tᵀ: the eigenvectors are orthogonal and are the singular vectors, σᵢ = |λᵢ|.' },
+  { name: 'Rotation', T: [Math.cos(Math.PI / 6), -0.5, 0.5, Math.cos(Math.PI / 6)], note: 'A rotation by 30°: the circle is mapped onto itself, σ₁ = σ₂ = 1 = |det T|, and the eigenvalues are complex: no direction is kept.' },
+  { name: 'Shear', T: [1, 1, 0, 1], note: 'det T = 1, so the area is kept, yet ‖T‖₂ = 1.62: lengths are stretched. Only one eigen direction (λ = 1, twice).' },
+  { name: 'Reflection', T: [0, 1, 1, 0], note: 'det T = −1: the orientation is reversed (t₁ and t₂ swap their order), the areas are kept, σ₁ = σ₂ = 1.' },
+  { name: 'Singular', T: [1, 2, 0.5, 1], note: 'det T = 0: t₁ and t₂ are linearly dependent, the ellipse collapses to a segment (σ₂ = 0), and v₂ spans ker T.' },
+  { name: 'Non-normal', T: [1, 2, 0, 0.5], note: 'The eigenvalues are 1 and 0.5, but ‖T‖₂ = σ₁ = 2.28: a matrix can stretch much more than its eigenvalues suggest.' }
+];
+let T = PRESETS[0].T.slice(), preset = 0, phi = 2.2, Rimg = 2;
+const L = { sv: true, det: true, eig: true, x: true };   // parts that are shown
+
+function el(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function fmt(v, n = 2) { const s = (Math.abs(v) < 5e-13 ? 0 : v).toFixed(n); return s.replace('-', '−'); }
+function fmtCell(v) { return fmt(v).replace(/\.?0+$/, '') || '0'; }
+
+// ---------- SVD and eigenvalues of a 2x2 matrix ----------
+function analyse() {
+  const [a, b, c, d] = T;
+  const p = a * a + c * c, q = b * b + d * d, r = a * b + c * d;          // T^T T
+  const mean = (p + q) / 2, rad = Math.hypot((p - q) / 2, r);
+  const s1 = Math.sqrt(mean + rad), s2 = Math.sqrt(Math.max(mean - rad, 0));
+  const th = 0.5 * Math.atan2(2 * r, p - q);
+  const v1 = [Math.cos(th), Math.sin(th)], v2 = [-Math.sin(th), Math.cos(th)];
+  const Tv = v => [a * v[0] + b * v[1], c * v[0] + d * v[1]];
+  const det = a * d - b * c, tr = a + d, disc = tr * tr - 4 * det;
+  let eig = null;
+  if (disc >= -1e-12) {
+    const sq = Math.sqrt(Math.max(disc, 0)), l1 = (tr + sq) / 2, l2 = (tr - sq) / 2;
+    const vec = l => { let v = Math.abs(b) > 1e-12 || Math.abs(l - a) > 1e-12 ? [b, l - a] : [l - d, c]; if (Math.hypot(...v) < 1e-12) v = [l - d, c]; const n = Math.hypot(...v); return n < 1e-12 ? null : [v[0] / n, v[1] / n]; };
+    const scalar = Math.abs(b) < 1e-12 && Math.abs(c) < 1e-12 && Math.abs(a - d) < 1e-12;
+    eig = { l: [l1, l2], v: scalar ? [] : [vec(l1), vec(l2)].filter(Boolean), scalar };
+    if (eig.v.length === 2 && Math.abs(eig.v[0][0] * eig.v[1][1] - eig.v[0][1] * eig.v[1][0]) < 1e-9) eig.v.pop();   // one direction only
+  }
+  return { s1, s2, v1, v2, u1: Tv(v1), u2: Tv(v2), det, tr, disc, eig, Tv };
+}
+
+// ---------- drawing ----------
+function frame(svg, R) {
+  const W = svg.clientWidth, H = svg.clientHeight, S = Math.min(W, H), pad = 26;
+  const X = v => (W - S) / 2 + pad + (v + R) / (2 * R) * (S - 2 * pad), Y = v => (H - S) / 2 + pad + (R - v) / (2 * R) * (S - 2 * pad);
+  svg.replaceChildren();
+  const defs = el('defs');
+  for (const [id, col] of [['ar', 'red'], ['ag', 'green'], ['ak', 'ink'], ['ab', 'grey'], ['ap', 'pos'], ['an', 'neg']]) {
+    const mk = el('marker', { id: id + svg.id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    mk.append(el('path', { d: 'M0 0L10 5L0 10z', style: 'fill:var(--' + col + ')' })); defs.append(mk);
+  }
+  svg.append(defs);
+  const step = R > 4.5 ? 2 : R > 2 ? 1 : 0.5;
+  for (let v = -Math.floor(R / step) * step; v <= R + 1e-9; v += step) {
+    svg.append(el('line', { x1: X(v), x2: X(v), y1: Y(-R), y2: Y(R), stroke: 'var(--grid)' }));
+    svg.append(el('line', { x1: X(-R), x2: X(R), y1: Y(v), y2: Y(v), stroke: 'var(--grid)' }));
+    if (Math.abs(v) > 1e-9 && Math.abs(v - Math.round(v)) < 1e-9) svg.append(el('text', { x: X(v), y: Y(0) + 16, 'text-anchor': 'middle' }, fmt(v, 0)));
+    if (Math.abs(v) > 1e-9 && Math.abs(v - Math.round(v)) < 1e-9) svg.append(el('text', { x: X(0) - 6, y: Y(v) + 4, 'text-anchor': 'end' }, fmt(v, 0)));
+  }
+  svg.append(el('line', { x1: X(-R), x2: X(R), y1: Y(0), y2: Y(0), stroke: 'var(--muted)', opacity: 0.5 }));
+  svg.append(el('line', { x1: X(0), x2: X(0), y1: Y(-R), y2: Y(R), stroke: 'var(--muted)', opacity: 0.5 }));
+  return { X, Y, W, H, R, id: svg.id };
+}
+function arrow(svg, f, p, q, col, w, mk) { svg.append(el('line', { x1: f.X(p[0]), y1: f.Y(p[1]), x2: f.X(q[0]), y2: f.Y(q[1]), style: 'stroke:var(--' + col + ')', 'stroke-width': w, 'marker-end': mk ? 'url(#' + mk + f.id + ')' : '' })); }
+function label(svg, f, p, txt, col) {   // placed beyond the tip, along the direction of p
+  const n = Math.hypot(p[0], p[1]) || 1, ux = p[0] / n, uy = p[1] / n;
+  svg.append(el('text', { x: f.X(p[0]) + 16 * ux, y: f.Y(p[1]) - 16 * uy + 5, 'text-anchor': ux > 0.3 ? 'start' : ux < -0.3 ? 'end' : 'middle', class: 'mt', style: 'fill:var(--' + col + ')' }, txt));
+}
+function eigLines(svg, f, A) {
+  if (!A.eig || A.eig.scalar) return;
+  A.eig.v.forEach(v => svg.append(el('line', { x1: f.X(-f.R * 2 * v[0]), y1: f.Y(-f.R * 2 * v[1]), x2: f.X(f.R * 2 * v[0]), y2: f.Y(f.R * 2 * v[1]), style: 'stroke:var(--purple)', 'stroke-width': 1.6, 'stroke-dasharray': '7 5' })));
+}
+// sign of det T: teal (> 0), orange (< 0), grey (= 0)
+const sgn = det => det > 1e-9 ? 'pos' : det < -1e-9 ? 'neg' : 'grey';
+// arc from the direction of p to the direction of q (the shorter way), radius r: anticlockwise iff det(p, q) > 0
+function orientArc(svg, f, p, q, r, col) {
+  const a1 = Math.atan2(p[1], p[0]), th = Math.atan2(p[0] * q[1] - p[1] * q[0], p[0] * q[0] + p[1] * q[1]);
+  if (Math.abs(Math.sin(th)) < 1e-3 || Math.hypot(...p) < 1e-9 || Math.hypot(...q) < 1e-9) return;
+  let d = '';
+  for (let i = 0; i <= 30; i++) { const t = a1 + th * i / 30; d += (i ? 'L' : 'M') + f.X(r * Math.cos(t)).toFixed(1) + ' ' + f.Y(r * Math.sin(t)).toFixed(1); }
+  svg.append(el('path', { d, fill: 'none', style: 'stroke:var(--' + col + ')', 'stroke-width': 1.8, 'marker-end': 'url(#' + (col === 'pos' ? 'ap' : col === 'neg' ? 'an' : 'ab') + f.id + ')' }));
+}
+function colLabel(svg, f, p, q, txt, col) {
+  const n = Math.hypot(p[0], p[1]) || 1, u = [p[0] / n, p[1] / n];
+  let w = [u[1], -u[0]]; if (w[0] * q[0] + w[1] * q[1] > 0) w = [-w[0], -w[1]];   // normal pointing away from q
+  const o = [0.45 * u[0] + 0.9 * w[0], 0.45 * u[1] + 0.9 * w[1]], m = Math.hypot(...o);
+  svg.append(el('text', { x: f.X(p[0]) + 19 * o[0] / m, y: f.Y(p[1]) - 19 * o[1] / m + 5, 'text-anchor': o[0] / m > 0.35 ? 'start' : o[0] / m < -0.35 ? 'end' : 'middle', class: 'mt', style: 'fill:var(--' + col + ')' }, txt));
+}
+function text(svg, f, p, txt, col) { svg.append(el('text', { x: f.X(p[0]), y: f.Y(p[1]) + 5, 'text-anchor': 'middle', class: 'mt', style: 'fill:var(--' + col + ')' }, txt)); }
+function clip(svg, f) { const id = 'c' + f.id, cp = el('clipPath', { id }); cp.append(el('rect', { x: f.X(-f.R), y: f.Y(f.R), width: f.X(f.R) - f.X(-f.R), height: f.Y(-f.R) - f.Y(f.R) })); svg.append(cp); const g = el('g', { 'clip-path': 'url(#' + id + ')' }); svg.append(g); return g; }
+
+function drawDom(A) {
+  const svg = $('domSvg'); if (svg.clientWidth < 80 || svg.clientHeight < 80) return;   // not laid out yet
+  const f = frame(svg, 1.5), g = clip(svg, f);
+  if (L.eig) eigLines(g, f, A);
+  if (L.det) {   // the unit square is positively oriented: det I = 1
+    svg.append(el('polygon', { points: [[0, 0], [1, 0], [1, 1], [0, 1]].map(p => f.X(p[0]) + ',' + f.Y(p[1])).join(' '), style: 'fill:color-mix(in srgb,var(--pos) 14%,transparent);stroke:var(--pos)', 'stroke-width': 1.4 }));
+    orientArc(svg, f, [1, 0], [0, 1], 0.3, 'pos');
+  }
+  if (L.sv) {
+    svg.append(el('circle', { cx: f.X(0), cy: f.Y(0), r: f.X(1) - f.X(0), style: 'fill:color-mix(in srgb,var(--blue) 10%,transparent);stroke:var(--blue)', 'stroke-width': 2.2 }));
+    arrow(svg, f, [0, 0], A.v1, 'red', 2.6, 'ar'); label(svg, f, A.v1, 'v₁', 'red');
+    arrow(svg, f, [0, 0], A.v2, 'green', 2.6, 'ag'); label(svg, f, A.v2, 'v₂', 'green');
+  } else if (L.x) svg.append(el('circle', { cx: f.X(0), cy: f.Y(0), r: f.X(1) - f.X(0), fill: 'none', style: 'stroke:var(--grey)', 'stroke-width': 1.2, 'stroke-dasharray': '4 4' }));
+  if (L.x) {
+    const x = [Math.cos(phi), Math.sin(phi)];
+    arrow(svg, f, [0, 0], x, 'ink', 1.8, 'ak');
+    svg.append(el('circle', { cx: f.X(x[0]), cy: f.Y(x[1]), r: 8, style: 'fill:var(--bg);stroke:var(--ink)', 'stroke-width': 2.5 }));
+    label(svg, f, x, 'x', 'ink');
+  }
+  if (L.det) { colLabel(svg, f, [1, 0], [0, 1], 'e₁', 'pos'); colLabel(svg, f, [0, 1], [1, 0], 'e₂', 'pos'); text(svg, f, [0.5, 0.5], 'S', 'pos'); }
+}
+function drawImg(A) {
+  const svg = $('imgSvg'); if (svg.clientWidth < 80 || svg.clientHeight < 80) return;   // not laid out yet
+  if (dragCol === null) {
+    const [a0, b0, c0, d0] = T, m = Math.max(1, A.s1, Math.hypot(a0, c0), Math.hypot(b0, d0), 0.9 * Math.hypot(a0 + b0, c0 + d0));
+    Rimg = Math.max(1.6, Math.ceil(m * 1.12 * 2) / 2);
+  }
+  const f = frame(svg, Rimg), g = clip(svg, f);
+  if (L.eig) eigLines(g, f, A);
+  const [a, b, c, d] = T, sg = sgn(A.det);
+  if (L.det) {   // parallelogram T(S), coloured by the sign of det T, and the turn from t1 to t2
+    g.append(el('polygon', { points: [[0, 0], [a, c], [a + b, c + d], [b, d]].map(p => f.X(p[0]) + ',' + f.Y(p[1])).join(' '), style: 'fill:color-mix(in srgb,var(--' + sg + ') 16%,transparent);stroke:var(--' + sg + ')', 'stroke-width': 1.6 }));
+    const unit = f.X(1) - f.X(0), r = Math.min(Math.max(0.38 * Math.min(Math.hypot(a, c), Math.hypot(b, d)) * unit, 16), 40) / unit;
+    orientArc(svg, f, [a, c], [b, d], r, sg);
+  }
+  if (L.sv) {
+    g.append(el('circle', { cx: f.X(0), cy: f.Y(0), r: f.X(1) - f.X(0), fill: 'none', style: 'stroke:var(--blue)', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', opacity: 0.6 }));
+    let dpath = '';
+    for (let i = 0; i <= 180; i++) { const t = 2 * Math.PI * i / 180, y = A.Tv([Math.cos(t), Math.sin(t)]); dpath += (i ? 'L' : 'M') + f.X(y[0]).toFixed(1) + ' ' + f.Y(y[1]).toFixed(1); }
+    g.append(el('path', { d: dpath + 'Z', style: 'fill:color-mix(in srgb,var(--blue) 12%,transparent);stroke:var(--blue)', 'stroke-width': 2.4 }));
+    arrow(svg, f, [0, 0], A.u1, 'red', 2.8, 'ar'); label(svg, f, A.u1, 'σ₁u₁', 'red');
+    if (A.s2 > 1e-9) { arrow(svg, f, [0, 0], A.u2, 'green', 2.8, 'ag'); label(svg, f, A.u2, 'σ₂u₂', 'green'); }
+  }
+  if (L.x) { const x = [Math.cos(phi), Math.sin(phi)], y = A.Tv(x); arrow(svg, f, [0, 0], y, 'ink', 1.8, 'ak'); label(svg, f, y, 'Tx', 'ink'); }
+  for (const [k, p] of [[1, [a, c]], [2, [b, d]]]) {
+    svg.append(el('circle', { cx: f.X(p[0]), cy: f.Y(p[1]), r: 9, style: 'fill:var(--bg);stroke:var(--' + (L.det ? sg : 'grey') + ')', 'stroke-width': 3 }));
+    colLabel(svg, f, p, k === 1 ? [b, d] : [a, c], 't' + (k === 1 ? '₁' : '₂'), L.det ? sg : 'grey');
+  }
+  const unit = f.X(1) - f.X(0);
+  if (L.det && Math.abs(A.det) * unit * unit > 900) text(svg, f, [(a + b) / 2, (c + d) / 2], 'T(S)', sg);
+}
+
+function update() {
+  ['a', 'b', 'c', 'd'].forEach((id, i) => { if (document.activeElement !== $(id)) $(id).value = fmtCell(T[i]); });
+  const A = analyse();
+  $('s1Out').textContent = fmt(A.s1); $('s2Out').textContent = fmt(A.s2);
+  const sg = sgn(A.det), dT = 'det <span class="m">T</span>';
+  $('dOut').textContent = fmt(A.det); $('dOut').className = sg === 'grey' ? 'zero' : sg;
+  $('dNote').innerHTML = (sg === 'pos' ? dT + ' &gt; 0: orientation kept' : sg === 'neg' ? dT + ' &lt; 0: orientation reversed' : dT + ' = 0: <span class="m">T</span> is singular')
+    + (L.sv ? '<br>|' + dT + '| = <span class="m">σ</span><sub>1</sub><span class="m">σ</span><sub>2</sub>' : '');
+  $('s1Big').hidden = $('s2Big').hidden = !L.sv; $('dBig').hidden = !L.det;
+  document.querySelectorAll('.key [data-layer]').forEach(k => { k.hidden = !L[k.dataset.layer]; });
+  $('domSvg').style.cursor = L.x ? '' : 'default';
+  const ev = A.eig;
+  $('eigKey').innerHTML = !ev ? 'Eigenvalues ' + fmt(A.tr / 2) + ' ± ' + fmt(Math.sqrt(-A.disc) / 2) + 'j are complex: no real direction is kept.'
+    : ev.scalar ? 'T = λI with λ = ' + fmt(ev.l[0]) + ': every direction is an eigenvector.'
+    : 'Eigenvector lines, <span class="m">Tv</span> = <span class="m">λv</span>: λ = ' + (ev.v.length === 1 ? fmt(ev.l[0]) + ' (one direction only)' : fmt(ev.l[0]) + ' and ' + fmt(ev.l[1])) + '.';
+  const x = [Math.cos(phi), Math.sin(phi)], y = A.Tv(x);
+  $('xKey').innerHTML = 'Drag <span class="m">x</span> on the circle: ‖<span class="m">Tx</span>‖<sub>2</sub> = ' + fmt(Math.hypot(...y)) + ' ≤ <span class="m">σ</span><sub>1</sub> = ' + fmt(A.s1) + ', with equality for <span class="m">x</span> = ±<span class="m">v</span><sub>1</sub>.';
+  document.querySelectorAll('#presets button').forEach((bt, i) => bt.setAttribute('aria-pressed', i === preset));
+  $('note').textContent = preset >= 0 ? PRESETS[preset].note : '';
+  drawDom(A); drawImg(A);
+}
+function setEntry(i, v) { T[i] = Math.max(-LIM, Math.min(LIM, Math.round(v * 20) / 20)); preset = -1; update(); }
+
+// ---------- matrix entries: drag sideways, type, or arrow keys ----------
+['a', 'b', 'c', 'd'].forEach((id, i) => {
+  const inp = $(id);
+  let sx = null, sv = 0, moved = false;
+  inp.addEventListener('pointerdown', e => { if (document.activeElement === inp) return; sx = e.clientX; sv = T[i]; moved = false; inp.setPointerCapture(e.pointerId); e.preventDefault(); });
+  inp.addEventListener('pointermove', e => { if (sx === null) return; const dx = e.clientX - sx; if (Math.abs(dx) > 3) moved = true; if (moved) setEntry(i, sv + dx * 0.01); });
+  inp.addEventListener('pointerup', () => { if (sx !== null && !moved) { inp.focus(); inp.select(); } sx = null; });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); setEntry(i, T[i] + (e.shiftKey ? 0.5 : 0.05)); inp.value = fmtCell(T[i]); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setEntry(i, T[i] - (e.shiftKey ? 0.5 : 0.05)); inp.value = fmtCell(T[i]); }
+    else if (e.key === 'Enter') inp.blur();
+  });
+  inp.addEventListener('change', () => { const v = parseFloat(inp.value.replace('−', '-').replace(',', '.')); if (isFinite(v)) setEntry(i, v); else update(); });
+  inp.addEventListener('blur', () => update());
+});
+
+// ---------- dragging t1, t2 in the image and x in the domain ----------
+function toPlane(svg, R, e) {
+  const r = svg.getBoundingClientRect(), S = Math.min(r.width, r.height), pad = 26;
+  const px = e.clientX - r.left - (r.width - S) / 2 - pad, py = e.clientY - r.top - (r.height - S) / 2 - pad;
+  return [px / (S - 2 * pad) * 2 * R - R, R - py / (S - 2 * pad) * 2 * R];
+}
+let dragCol = null;
+const imgSvg = $('imgSvg');
+imgSvg.addEventListener('pointerdown', e => {
+  const p = toPlane(imgSvg, Rimg, e), d1 = Math.hypot(p[0] - T[0], p[1] - T[2]), d2 = Math.hypot(p[0] - T[1], p[1] - T[3]);
+  const tol = 0.11 * Rimg;
+  dragCol = d1 <= d2 ? (d1 < tol ? 0 : null) : (d2 < tol ? 1 : null);
+  if (dragCol !== null) { imgSvg.setPointerCapture(e.pointerId); imgSvg.style.cursor = 'grabbing'; }
+});
+imgSvg.addEventListener('pointermove', e => {
+  if (dragCol === null) return;
+  const p = toPlane(imgSvg, Rimg, e);
+  T[dragCol] = Math.max(-LIM, Math.min(LIM, Math.round(p[0] * 20) / 20));
+  T[dragCol + 2] = Math.max(-LIM, Math.min(LIM, Math.round(p[1] * 20) / 20));
+  preset = -1; update();
+});
+const endCol = () => { if (dragCol === null) return; dragCol = null; imgSvg.style.cursor = ''; update(); };
+imgSvg.addEventListener('pointerup', endCol); imgSvg.addEventListener('pointercancel', endCol);
+let dragX = false;
+const domSvg = $('domSvg');
+const setPhi = e => { const p = toPlane(domSvg, 1.5, e); if (Math.hypot(...p) > 1e-6) { phi = Math.atan2(p[1], p[0]); update(); } };
+domSvg.addEventListener('pointerdown', e => { if (!L.x) return; dragX = true; domSvg.setPointerCapture(e.pointerId); setPhi(e); });
+domSvg.addEventListener('pointermove', e => { if (dragX) setPhi(e); });
+domSvg.addEventListener('pointerup', () => { dragX = false; });
+domSvg.addEventListener('pointercancel', () => { dragX = false; });
+
+// ---------- parts shown ----------
+for (const [id, key] of [['lSv', 'sv'], ['lDet', 'det'], ['lEig', 'eig'], ['lX', 'x']]) $(id).addEventListener('change', e => { L[key] = e.target.checked; update(); });
+
+// ---------- presets ----------
+$('presets').replaceChildren(...PRESETS.map((p, i) => { const bt = document.createElement('button'); bt.textContent = p.name; bt.addEventListener('click', () => { T = p.T.slice(); preset = i; update(); }); return bt; }));
+const ro = new ResizeObserver(() => { const A = analyse(); drawDom(A); drawImg(A); });
+ro.observe($('domSvg')); ro.observe($('imgSvg'));
+update();
+}
+</script>
+</body>
+</html>

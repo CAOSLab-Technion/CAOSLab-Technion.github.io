@@ -83,9 +83,24 @@ parameter, and its approximations can be far from optimal
 
 \subsection{Low-rank inducing norms}\label{sec:norms}
 
-The relaxation in \cite{grussler2018convex} replaces
-$\norm{X}_F^2 + \chi_{\rank(\cdot) \le r}(X)$ in \eqref{eq:lr} by its convex
-envelope. The squared Frobenius norm is thereby replaced by the square of the
+The rank constraint can be moved into the cost with the indicator function of
+the matrices of rank at most $r$,
+\begin{equation*}
+  \chi_{\rank(\cdot) \le r}(X) =
+  \begin{cases}
+    0, & \rank(X) \le r,\\
+    \infty, & \text{otherwise}.
+  \end{cases}
+\end{equation*}
+Expanding the square in \eqref{eq:lr} then gives the equivalent problem
+\begin{equation*}
+  \min_{X \in \mathcal{C}} \
+  \underbrace{\norm{X}_F^2 + \chi_{\rank(\cdot) \le r}(X)}_{f(X)}
+  - 2\trace(M^\top X) + \norm{M}_F^2 ,
+\end{equation*}
+whose only non-convex part is $f$. The relaxation in \cite{grussler2018convex}
+replaces $f$ by its convex envelope, the largest convex function below it. The
+squared Frobenius norm is thereby replaced by the square of the
 low-rank inducing Frobenius norm, which coincides with $\norm{X}_F$ exactly when
 $\rank(X) \le r$. Whenever the convex relaxation returns a solution of rank at
 most $r$, that solution therefore also solves the non-convex problem

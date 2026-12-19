@@ -164,6 +164,12 @@ objects, for example `['Input ', { tex: 'u' }]`.
 * `lowrank-balls.js`: unit balls of the low-rank inducing Frobenius and spectral
   norms on diagonal 3x3 matrices, drawn exactly through their gauge functions
   (WebGL).
+* `envelope.js`: the convex envelope of `f(X) = ||X||_F^2 + chi_{rank <= r}(X)` for
+  `r = 1` on diagonal 2x2 matrices. The graph of `f` is two parabolas over the axes;
+  its envelope, `(|x1| + |x2|)^2`, is the surface of horizontal chords between them,
+  and `||X||_F^2` sags below each chord. Sliders move `X = lam A + (1 - lam) B` along a
+  chord. Drawn on a 2D canvas (no WebGL). `tests/test_envelope.mjs` checks the
+  formulas.
 * `positivity-bt.js`: positivity destroyed by model order reduction. Balanced
   truncation of a series interconnection of ten first-order lags without its dead
   time, `G(z) = 0.4^9 z^9/(z-0.6)^10`, in discrete time. Ten compartments in a
@@ -272,6 +278,7 @@ node tests/test_bt.mjs        # the three truncation figures
 node tests/test_contour.mjs   # periodic monotonicity preservation
 node tests/test_vbound.mjs    # variation bounding of the thermal chain
 node tests/test_mfdoom.mjs runs.json   # data-driven control; writes the runs
+node tests/test_envelope.mjs  # the convex envelope figure
 ```
 
 `python3 tests/pcbt_design.py` (the design of the cone-balanced models) needs

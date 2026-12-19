@@ -99,12 +99,29 @@ Expanding the square in \eqref{eq:lr} then gives the equivalent problem
   - 2\trace(M^\top X) + \norm{M}_F^2 ,
 \end{equation*}
 whose only non-convex part is $f$. The relaxation in \cite{grussler2018convex}
-replaces $f$ by its convex envelope, the largest convex function below it. The
+replaces $f$ by its convex envelope, the largest convex function below it
+(Figure~\ref{fig:envelope}). The
 squared Frobenius norm is thereby replaced by the square of the
 low-rank inducing Frobenius norm, which coincides with $\norm{X}_F$ exactly when
 $\rank(X) \le r$. Whenever the convex relaxation returns a solution of rank at
 most $r$, that solution therefore also solves the non-convex problem
 \eqref{eq:lr}: the certificate is a rank check.
+
+\begin{figure}[t]
+  \centering
+  \visual{envelope}
+  \caption{The convex envelope of $f$ for $r = 1$, restricted to diagonal
+  matrices $X = \diag(x_1, x_2)$. There $f$ is finite only on the two axes,
+  where $\rank(X) \le 1$ and $f(X) = \norm{X}_F^2$, so its graph is two parabolas.
+  Its convex envelope is $(\lvert x_1\rvert + \lvert x_2\rvert)^2$, the square
+  of the nuclear norm, which is the low-rank inducing Frobenius norm for $r = 1$.
+  Its graph consists of the chords between the two parabolas: at
+  $X = \lambda A + (1-\lambda) B$, with $A = \diag(c, 0)$ and $B = \diag(0, c)$
+  of rank one, no convex function below $f$ exceeds
+  $\lambda f(A) + (1-\lambda) f(B) = c^2$. The squared Frobenius norm sags below
+  each chord and meets it only at rank one. Drag to rotate.}
+  \label{fig:envelope}
+\end{figure}
 
 The same construction applies to every unitarily invariant norm
 \cite{grussler2018inducing}: the unit ball of the resulting low-rank inducing

@@ -1,60 +1,76 @@
-// The convex envelope of f(X) = ||X||_F^2 + chi_{rank <= r}(X), drawn for r = 1 on
-// diagonal 2x2 matrices X = diag(x1, x2).
+// The convex envelope of a non-convex function of one variable,
+//   g(x) = x^4 - 2 x^2 + 0.4 x,
+// and why a convex relaxation can still solve a non-convex problem.
 //
-// There f is finite only on the two axes (rank <= 1), where it is x1^2 or x2^2: its
-// graph is two parabolas.  Its convex envelope is the squared low-rank inducing
-// Frobenius norm, which for r = 1 is the squared nuclear norm, (|x1| + |x2|)^2.
-// Restricting to diagonal matrices commutes with taking the envelope, because f is
-// unitarily invariant.
-//
-// Every X with |x1| + |x2| = c is the convex combination X = lam A + (1 - lam) B of
-// the rank-one matrices A = diag(c sgn x1, 0) and B = diag(0, c sgn x2), lam = |x1|/c.
-// Any convex function below f is at most lam f(A) + (1 - lam) f(B) = c^2 at X, and
-// (|x1| + |x2|)^2 attains this: the graph of the envelope is the union of the
-// horizontal chords between the parabolas.  ||X||_F^2 = c^2 (lam^2 + (1 - lam)^2)
-// sags below each chord and meets it only at lam = 0 or 1, that is, at rank one.
+// g has two wells; its tangent at x = -1 and at x = 1 is the same line, of slope 0.4
+// (g'(+-1) = 0.4 and g(1) - g(-1) = 0.8), and g is convex for |x| >= 1/sqrt(3). So its
+// convex envelope, the largest convex function below g, is
+//   g**(x) = g(x) for |x| >= 1,   g**(x) = -1 + 0.4 x for |x| <= 1   (the chord).
+// g** is also the supremum of the affine functions below g. The highest line of slope m
+// below g touches g at the minimizers of g(x) - m x, and these also minimize the convex
+// problem g**(x) - m x: wherever that minimizer has g(x) = g**(x), it solves the
+// non-convex problem. Only at the chord's slope, m = 0.4, does the convex problem have
+// other minimizers (the whole chord), of which only the two ends minimize g(x) - m x.
 
 import {
-  palette, rgba, sizeCanvas, onResize, onThemeChange, onVisible, LabelLayer, setMath,
+  SERIF, palette, rgba, sizeCanvas, onResize, onThemeChange, LabelLayer, setMath,
 } from './_common.js';
 
-export const envelope = (x1, x2) => (Math.abs(x1) + Math.abs(x2)) ** 2;
-export const frob2 = (x1, x2) => x1 * x1 + x2 * x2;
-/** f on diagonal 2x2 matrices with r = 1: finite only where x1 x2 = 0. */
-export const f = (x1, x2) => (x1 === 0 || x2 === 0 ? frob2(x1, x2) : Infinity);
+export const g = (x) => x ** 4 - 2 * x * x + 0.4 * x;
+export const CHORD = { a: -1, b: 1, slope: 0.4 };
+export const envelope = (x) => (Math.abs(x) >= 1 ? g(x) : -1 + 0.4 * x);
 
-/** X = lam A + (1 - lam) B with A = diag(c s1, 0), B = diag(0, c s2). */
-export function chordPoint(c, lam, s1 = 1, s2 = 1) {
-  return [s1 * lam * c, s2 * (1 - lam) * c];
+const XMIN = -1.55; const XMAX = 1.55;
+const SLOPE_MIN = -4; const SLOPE_MAX = 4;
+const SNAP = 0.03; // the slider snaps to the chord's slope within this distance
+
+/** Local minima of g(x) - m x in [XMIN, XMAX]: roots of 4x^3 - 4x + 0.4 - m with g'' > 0. */
+function localMinima(m) {
+  const d = (x) => 4 * x ** 3 - 4 * x + 0.4 - m;
+  const out = [];
+  const N = 400;
+  let x0 = XMIN - 0.05; let d0 = d(x0);
+  for (let i = 1; i <= N; i++) {
+    const x1 = XMIN - 0.05 + ((XMAX - XMIN + 0.1) * i) / N; const d1 = d(x1);
+    if (d0 < 0 && d1 >= 0) {             // h' crosses from - to +: a local minimum
+      let lo = x0; let hi = x1;
+      for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; if (d(mid) < 0) lo = mid; else hi = mid; }
+      const x = (lo + hi) / 2;
+      out.push({ x, h: g(x) - m * x });
+    }
+    x0 = x1; d0 = d1;
+  }
+  return out;
 }
 
-/** The rank-one matrices whose chord carries X (diagonals), and the weight of A. */
-export function decompose(x1, x2) {
-  const c = Math.abs(x1) + Math.abs(x2);
-  if (c === 0) return { c: 0, lam: 1, A: [0, 0], B: [0, 0] };
-  return { c, lam: Math.abs(x1) / c, A: [Math.sign(x1 || 1) * c, 0], B: [0, Math.sign(x2 || 1) * c] };
+/** The highest line y = m x + b below g, and where it touches g. */
+export function support(m) {
+  const mins = localMinima(m);
+  const b = Math.min(...mins.map((p) => p.h));
+  const touch = mins.filter((p) => p.h - b < 1e-9).map((p) => p.x);
+  return { b, touch, tie: touch.length > 1 };
 }
 
-const QUADRANTS = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
-const fmt = (v) => (Math.abs(v) < 5e-5 ? '0' : v.toFixed(2));
-const fmt4 = (v) => (Math.abs(v) < 5e-5 ? '0' : v.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''));
+const fmt = (v) => {
+  const s = v.toFixed(2);
+  return s === '-0.00' ? '0.00' : s;
+};
 
-export function mount(root, { mode = 'full', reduceMotion = false } = {}) {
+export function mount(root, { mode = 'full' } = {}) {
   const thumb = mode === 'thumb';
-  const st = {
-    c: 0.8, lam: 0.6, yaw: 4.3, pitch: 0.5, width: 0, height: 0, colors: palette(root), auto: !thumb && !reduceMotion,
-  };
+  const st = { m: 0, width: 0, height: 0, colors: palette(root) };
 
-  let legend = null;
   if (!thumb) {
-    legend = document.createElement('div');
+    const legend = document.createElement('div');
     legend.className = 'viz-legend';
-    legend.innerHTML = '<span class="lg-item"><span class="lg-line lg-ink"></span><span class="lg-f"></span></span>'
+    legend.innerHTML = '<span class="lg-item"><span class="lg-line lg-ink"></span><span class="lg-g"></span></span>'
       + '<span class="lg-item"><span class="lg-line"></span><span class="lg-env"></span></span>'
-      + '<span class="lg-item"><span class="lg-dash lg-ochre"></span><span class="lg-fro"></span></span>';
-    setMath(legend.querySelector('.lg-f'), ['graph of ', { tex: 'f' }, ', finite only at rank ', { tex: '\\le 1' }]);
-    setMath(legend.querySelector('.lg-env'), ['convex envelope of ', { tex: 'f' }]);
-    setMath(legend.querySelector('.lg-fro'), [{ tex: '\\norm{X}_F^2' }]);
+      + '<span class="lg-item"><span class="lg-gap"></span><span class="lg-gp"></span></span>'
+      + '<span class="lg-item"><span class="lg-dash lg-ochre"></span><span class="lg-l"></span></span>';
+    setMath(legend.querySelector('.lg-g'), ['non-convex function ', { tex: 'g' }]);
+    setMath(legend.querySelector('.lg-env'), ['convex envelope ', { tex: 'g^{**}' }]);
+    setMath(legend.querySelector('.lg-gp'), ['where ', { tex: 'g^{**} < g' }]);
+    setMath(legend.querySelector('.lg-l'), ['highest line of slope ', { tex: 'm' }, ' below ', { tex: 'g' }]);
     root.appendChild(legend);
   }
   const canvas = document.createElement('canvas');
@@ -62,31 +78,30 @@ export function mount(root, { mode = 'full', reduceMotion = false } = {}) {
   root.appendChild(canvas);
   const labels = thumb ? null : new LabelLayer(canvas);
 
-  let status = null; let outs = null;
+  let status = null; let out = null; let input = null;
   if (!thumb) {
     const controls = document.createElement('div');
     controls.className = 'viz-controls';
-    const slider = (key, tex, min, max, step) => {
-      const l = document.createElement('label');
-      l.className = 'viz-range';
-      const name = document.createElement('span');
-      name.className = 'viz-group-label';
-      setMath(name, tex);
-      const input = document.createElement('input');
-      Object.assign(input, { type: 'range', min: String(min), max: String(max), step: String(step), value: String(st[key]) });
-      const out = document.createElement('output');
-      input.addEventListener('input', () => { st[key] = Number(input.value); st.auto = false; draw(); });
-      l.append(name, input, out);
-      controls.appendChild(l);
-      return out;
-    };
-    outs = {
-      c: slider('c', ['Size ', { tex: 'c' }, ' of ', { tex: 'A' }, ' and ', { tex: 'B' }], 0.1, 1, 0.01),
-      lam: slider('lam', ['Weight ', { tex: '\\lambda' }, ' of ', { tex: 'A' }], 0, 1, 0.01),
-    };
-    const hint = document.createElement('span');
-    hint.textContent = 'Drag to rotate.';
-    controls.appendChild(hint);
+    const l = document.createElement('label');
+    l.className = 'viz-range';
+    const name = document.createElement('span');
+    name.className = 'viz-group-label';
+    setMath(name, ['Slope ', { tex: 'm' }]);
+    input = document.createElement('input');
+    Object.assign(input, { type: 'range', min: String(SLOPE_MIN), max: String(SLOPE_MAX), step: '0.01', value: String(st.m) });
+    out = document.createElement('output');
+    input.addEventListener('input', () => {
+      let m = Number(input.value);
+      if (Math.abs(m - CHORD.slope) < SNAP) m = CHORD.slope;
+      st.m = m; draw();
+    });
+    l.append(name, input, out);
+    const chord = document.createElement('button');
+    chord.type = 'button';
+    chord.className = 'viz-btn';
+    chord.textContent = 'Slope of the chord';
+    chord.addEventListener('click', () => { st.m = CHORD.slope; input.value = String(CHORD.slope); draw(); });
+    controls.append(l, chord);
     root.appendChild(controls);
     status = document.createElement('p');
     status.className = 'viz-status';
@@ -94,226 +109,108 @@ export function mount(root, { mode = 'full', reduceMotion = false } = {}) {
     root.appendChild(status);
   }
 
-  // ------------------------------------------------------------ projection
-  const AX = 1.22; // drawn length of the coordinate axes
-  function view() {
-    const W = st.width; const H = st.height;
-    const cp = Math.cos(st.pitch); const sp = Math.sin(st.pitch);
-    const top = thumb ? 6 : 18; const bottom = thumb ? 6 : 14;
-    const sW = (W / 2 - (thumb ? 6 : 24)) / AX;
-    const sH = (H - top - bottom) / (1.08 * cp + 2 * AX * sp);
-    const s = Math.min(sW, sH);
-    return { cx: W / 2, cy: top + s * (1.08 * cp + AX * sp), s, cp, sp };
-  }
-  function project(p, v) {
-    const cy = Math.cos(st.yaw); const sy = Math.sin(st.yaw);
-    const u = cy * p[0] - sy * p[1];
-    const d0 = sy * p[0] + cy * p[1];                // away from the viewer
-    const up = p[2] * v.cp + d0 * v.sp;
-    return { x: v.cx + v.s * u, y: v.cy - v.s * up, d: d0 * v.cp - p[2] * v.sp };
-  }
-
-  // ------------------------------------------------------------ drawing
   function draw() {
     if (!st.width) return;
     const c = st.colors;
     const W = st.width; const H = st.height;
     const ctx = sizeCanvas(canvas, W, H);
     ctx.clearRect(0, 0, W, H);
-    const v = view();
-    const P = (p) => project(p, v);
-    const items = [];   // painter's algorithm: {d, draw}
-    const BIAS = 0.004; // lines on a face are drawn over it
+    if (labels) labels.begin();
 
-    // the envelope: four ruled faces z = (|x1| + |x2|)^2 over the unit diamond
-    const NC = thumb ? 10 : 16; const NL = thumb ? 6 : 10;
-    const light = [-0.35, -0.55, 0.76];
-    for (const [s1, s2] of QUADRANTS) {
-      for (let i = 0; i < NC; i++) {
-        for (let j = 0; j < NL; j++) {
-          const pts = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => {
-            const cc = a / NC; const lam = b / NL;
-            const [x1, x2] = chordPoint(cc, lam, s1, s2);
-            return [x1, x2, cc * cc];
-          });
-          const e1 = pts[1].map((q, k) => q - pts[0][k]); const e2 = pts[3].map((q, k) => q - pts[0][k]);
-          let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-          const ln = Math.hypot(...n) || 1; n = n.map((q) => q / ln);
-          const shade = Math.abs(n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
-          const q = pts.map(P);
-          const d = (q[0].d + q[1].d + q[2].d + q[3].d) / 4;
-          items.push({ d, draw: () => {
-            ctx.fillStyle = rgba(c.plus, 0.035 + 0.075 * shade);
-            ctx.beginPath(); q.forEach((r, k) => (k ? ctx.lineTo(r.x, r.y) : ctx.moveTo(r.x, r.y))); ctx.closePath(); ctx.fill();
-          } });
-        }
-      }
+    const left = thumb ? 6 : 46; const right = W - (thumb ? 6 : 14);
+    const top = thumb ? 6 : 12; const bottom = H - (thumb ? 6 : 34);
+    const YMIN = -1.75; const YMAX = 1.75;
+    const X = (x) => left + ((x - XMIN) / (XMAX - XMIN)) * (right - left);
+    const Y = (y) => bottom - ((y - YMIN) / (YMAX - YMIN)) * (bottom - top);
+
+    // grid and axes
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = c.rule;
+    for (let y = -1.5; y <= 1.51; y += 0.5) {
+      if (Math.abs(y) < 1e-9) continue;
+      ctx.beginPath(); ctx.moveTo(left, Math.round(Y(y)) + 0.5); ctx.lineTo(right, Math.round(Y(y)) + 0.5); ctx.stroke();
     }
-
-    // polylines split into segments, each sorted by its own depth
-    const polyline = (pts, style, bias = BIAS) => {
-      const q = pts.map(P);
-      for (let k = 1; k < q.length; k++) {
-        const a = q[k - 1]; const b = q[k];
-        items.push({ d: (a.d + b.d) / 2 - bias, draw: () => {
-          ctx.strokeStyle = style.color; ctx.lineWidth = style.width; ctx.setLineDash(style.dash || []);
-          ctx.globalAlpha = style.alpha ?? 1;
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-          ctx.setLineDash([]); ctx.globalAlpha = 1;
-        } });
-      }
-    };
-    const chordPts = (cc, s1, s2, sag, n = 16) => {
-      const pts = [];
-      for (let k = 0; k <= n; k++) {
-        const lam = k / n; const [x1, x2] = chordPoint(cc, lam, s1, s2);
-        pts.push([x1, x2, sag ? frob2(x1, x2) : cc * cc]);
-      }
-      return pts;
-    };
-
-    // coordinate axes in the plane of the matrices, and the value axis
-    polyline([[-AX, 0, 0], [AX, 0, 0]], { color: c.ink3, width: 1 }, 0);
-    polyline([[0, -AX, 0], [0, AX, 0]], { color: c.ink3, width: 1 }, 0);
-
-    // rulings of the envelope and the squared Frobenius norm below them
-    const levels = thumb ? 4 : 6;
-    for (const [s1, s2] of QUADRANTS) {
-      for (let k = 1; k <= levels; k++) {
-        const cc = k / levels;
-        polyline(chordPts(cc, s1, s2, false, 2), { color: c.plus, width: k === levels ? 1.4 : 1, alpha: k === levels ? 0.8 : 0.45 });
-      }
-    }
-
-    // the graph of f: two parabolas over the axes
-    const NP = 48;
-    for (const axis of [0, 1]) {
-      const pts = [];
-      for (let k = 0; k <= NP; k++) {
-        const t = -1 + (2 * k) / NP; const p = [0, 0, t * t]; p[axis] = t; pts.push(p);
-      }
-      polyline(pts, { color: c.ink, width: thumb ? 1.8 : 2.4 }, 2 * BIAS);
-    }
-
-    // the chosen X on its chord
-    const [x1, x2] = chordPoint(st.c, st.lam);
-    const A = [st.c, 0, st.c * st.c]; const B = [0, st.c, st.c * st.c];
-    const Xe = [x1, x2, st.c * st.c]; const Xf = [x1, x2, frob2(x1, x2)];
-    const marks = [];
+    ctx.strokeStyle = c.ink3;
+    ctx.beginPath(); ctx.moveTo(left, Math.round(Y(0)) + 0.5); ctx.lineTo(right, Math.round(Y(0)) + 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(Math.round(X(0)) + 0.5, top); ctx.lineTo(Math.round(X(0)) + 0.5, bottom); ctx.stroke();
     if (!thumb) {
-      polyline(chordPts(st.c, 1, 1, false, 2), { color: c.plus, width: 2.6 }, 3 * BIAS);
-      polyline(chordPts(st.c, 1, 1, true, 32), { color: c.minus, width: 2, dash: [5, 3] }, 3 * BIAS);
-      polyline([[st.c, 0, 0], [0, st.c, 0]], { color: c.ink3, width: 1, dash: [4, 3] }, 3 * BIAS);
-      polyline([[x1, x2, 0], Xf], { color: c.ink3, width: 1, dash: [1.5, 2.5] }, 3 * BIAS);
-      polyline([Xf, Xe], { color: c.ink2, width: 1.2 }, 3 * BIAS);
-      const dot = (p, fill, stroke, r) => {
-        const q = P(p); marks.push(q);
-        items.push({ d: q.d - 5 * BIAS, draw: () => {
-          ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
-          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-          ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
-        } });
-        return q;
-      };
-      dot([x1, x2, 0], c.ink3, c.paper, 3);
-      dot(A, c.ink, c.paper, 4.5);
-      dot(B, c.ink, c.paper, 4.5);
-      dot(Xf, c.paper, c.minus, 4.2);
-      dot(Xe, c.plus, c.paper, 5.2);
+      ctx.fillStyle = c.ink3; ctx.font = `13px ${SERIF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let x = -1.5; x <= 1.51; x += 0.5) ctx.fillText(fmtTick(x), X(x), bottom + 6);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let y = -1.5; y <= 1.51; y += 0.5) ctx.fillText(fmtTick(y), left - 7, Y(y));
+      labels.put('x', 'x', right, bottom + 22, { ax: 1, ay: 0.5, size: 15, color: c.ink2 });
     }
 
-    items.sort((a, b) => b.d - a.d);
-    for (const it of items) it.draw();
+    const clip = () => { ctx.save(); ctx.beginPath(); ctx.rect(left, top, right - left, bottom - top); ctx.clip(); };
+    const curve = (fn, x0, x1, n = 300) => {
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; const p = [X(x), Y(fn(x))]; if (i) ctx.lineTo(...p); else ctx.moveTo(...p); }
+    };
 
-    if (labels) {
-      labels.begin();
-      const put = (key, tex, p, dx, dy, opts) => { const q = P(p); labels.put(key, tex, q.x + dx, q.y + dy, opts); };
-      const lab = { size: 15, color: c.ink2 };
-      for (const [key, tex, p] of [['x1', 'x_1', [AX, 0, 0]], ['x2', 'x_2', [0, AX, 0]]]) {
-        const q = P(p); const o = P([0, 0, 0]); const dx = q.x - o.x; const dy = q.y - o.y; const l = Math.hypot(dx, dy) || 1;
-        labels.put(key, tex, q.x + (12 * dx) / l, q.y + (12 * dy) / l, { ax: 0.5, ay: 0.5, ...lab });
+    clip();
+    // the gap between g and its envelope, over the chord
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) { const x = -1 + (2 * i) / 200; const p = [X(x), Y(g(x))]; if (i) ctx.lineTo(...p); else ctx.moveTo(...p); }
+    ctx.lineTo(X(1), Y(envelope(1))); ctx.lineTo(X(-1), Y(envelope(-1))); ctx.closePath();
+    ctx.fillStyle = rgba(c.plus, 0.15); ctx.fill();
+    // envelope (drawn wider, so it shows as a blue edge where it coincides with g)
+    curve(envelope, XMIN, XMAX, 600);
+    ctx.strokeStyle = c.plus; ctx.lineWidth = thumb ? 3.5 : 5; ctx.lineJoin = 'round'; ctx.stroke();
+    // g
+    curve(g, XMIN, XMAX, 600);
+    ctx.strokeStyle = c.ink; ctx.lineWidth = thumb ? 1.6 : 2; ctx.stroke();
+
+    // the highest line of slope m below g
+    const sp = support(st.m);
+    if (!thumb) {
+      ctx.strokeStyle = c.minus; ctx.lineWidth = 2; ctx.setLineDash([7, 4]);
+      ctx.beginPath(); ctx.moveTo(X(XMIN), Y(st.m * XMIN + sp.b)); ctx.lineTo(X(XMAX), Y(st.m * XMAX + sp.b)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+
+    if (!thumb) {
+      for (const x of sp.touch) {
+        ctx.strokeStyle = c.ink3; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+        ctx.beginPath(); ctx.moveTo(X(x), Y(g(x))); ctx.lineTo(X(x), bottom); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(X(x), Y(g(x)), 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = c.minus; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = c.paper; ctx.stroke();
       }
-      const qa = P(A); const qb = P(B); const qx = P(Xe);
-      const side = (q) => (q.x >= v.cx ? { dx: 9, ax: 0 } : { dx: -9, ax: 1 });
-      const sa = side(qa); const sb = side(qb);
-      // below and outside the dot: the parabola leaves A and B upwards
-      labels.put('A', 'A', qa.x + sa.dx, qa.y + 4, { ax: sa.ax, ay: 0, size: 15, color: c.ink });
-      labels.put('B', 'B', qb.x + sb.dx, qb.y + 4, { ax: sb.ax, ay: 0, size: 15, color: c.ink });
-      labels.put('X', 'X', qx.x, qx.y - 10, { ax: 0.5, ay: 1, size: 15, color: c.plus });
+      // direct labels
+      labels.put('g', 'g', X(1.45) - 9, Y(g(1.45)), { ax: 1, ay: 0.5, size: 16, color: c.ink });
+      labels.put('env', 'g^{**}', X(0.12), Y(envelope(0.12)) + 6, { ax: 0.5, ay: 0, size: 15, color: c.plus });
       labels.end();
     }
 
-    // text
-    const fro = frob2(x1, x2); const env = st.c * st.c;
-    canvas.setAttribute('aria-label', 'For diagonal two-by-two matrices and rank bound one, the graph of f is two parabolas over the axes. '
-      + 'Its convex envelope, the squared sum of the absolute diagonal entries, is the surface of horizontal chords between them; '
-      + `the squared Frobenius norm sags below each chord. Marked: X = diag(${fmt(x1)}, ${fmt(x2)}) on the chord at height ${fmt4(env)}.`);
+    canvas.setAttribute('aria-label', 'The non-convex function g(x) = x^4 - 2x^2 + 0.4x with two wells, and its convex envelope, '
+      + 'which equals g for |x| >= 1 and is the straight chord -1 + 0.4x between x = -1 and x = 1. '
+      + `A dashed line of slope ${fmt(st.m)} lies below g and touches it at x = ${sp.touch.map(fmt).join(' and x = ')}.`);
     if (!status) return;
-    setMath(outs.c, `c = ${st.c.toFixed(2)}`);
-    setMath(outs.lam, `\\lambda = ${st.lam.toFixed(2)}`);
-    const l1 = st.lam.toFixed(2); const l2 = (1 - st.lam).toFixed(2); const cs = st.c.toFixed(2);
-    if (st.lam === 0 || st.lam === 1) {
-      setMath(status, [{ tex: `X = ${st.lam === 1 ? 'A' : 'B'} = \\diag(${fmt(x1)}, ${fmt(x2)})` },
-        ' has rank one: there the convex envelope equals ', { tex: `f(X) = \\norm{X}_F^2 = ${fmt4(env)}` }, '.']);
+    setMath(out, `m = ${fmt(st.m)}`);
+    if (sp.tie) {
+      setMath(status, ['At ', { tex: `m = ${fmt(st.m)}` }, ', the slope of the chord, the line lies on the chord: every ',
+        { tex: 'x' }, ' between ', { tex: '-1' }, ' and ', { tex: '1' }, ' minimizes the convex problem ', { tex: `g^{**}(x) - ${fmt(st.m)}\\,x` },
+        ', but only the ends ', { tex: 'x = \\pm 1' }, ' minimize ', { tex: `g(x) - ${fmt(st.m)}\\,x` },
+        '. In between, ', { tex: 'g(x) > g^{**}(x)' }, ': this tie is the only case in which the certificate can fail.']);
     } else {
-      setMath(status, [{ tex: `X = ${l1} A + ${l2} B = \\diag(${fmt(x1)}, ${fmt(x2)})` }, ' has rank two, so ', { tex: 'f(X) = \\infty' },
-        '. With ', { tex: `A = \\diag(${cs}, 0)` }, ' and ', { tex: `B = \\diag(0, ${cs})` }, ' of rank one, every convex function below ',
-        { tex: 'f' }, ' is at most ', { tex: `${l1}\\, f(A) + ${l2}\\, f(B) = ${fmt4(env)}` }, ' at ', { tex: 'X' },
-        ', and the envelope attains it: ', { tex: `(\\lvert x_1\\rvert + \\lvert x_2\\rvert)^2 = ${fmt4(env)}` },
-        '. The squared Frobenius norm is only ', { tex: `\\norm{X}_F^2 = ${fmt4(fro)}` }, '.']);
+      const x = sp.touch[0]; const mx = st.m === 0 ? '' : ` ${st.m < 0 ? '+' : '-'} ${fmt(Math.abs(st.m))}\\,x`;
+      setMath(status, ['The line touches ', { tex: 'g' }, ' at ', { tex: `x = ${fmt(x)}` }, ', where ', { tex: 'g' },
+        ' and its envelope agree. So ', { tex: `x = ${fmt(x)}` }, ' minimizes both the convex ', { tex: `g^{**}(x)${mx}` },
+        ' and the non-convex ', { tex: `g(x)${mx}` }, ', and ', { tex: `g(x) = g^{**}(x)` }, ' certifies this.']);
     }
-  }
-
-  // ------------------------------------------------------------ motion and rotation
-  let raf = 0; let visible = false; let last = 0; let dragging = false;
-  function frame(now) {
-    raf = 0;
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
-    last = now;
-    if (st.auto && !dragging) st.yaw += dt * 0.16;
-    draw();
-    if (visible && st.auto) raf = requestAnimationFrame(frame);
-  }
-  function kick() { last = 0; if (!raf && st.auto) raf = requestAnimationFrame(frame); }
-  onVisible(root, (vis) => { visible = vis; if (vis) kick(); });
-
-  if (!thumb) {
-    canvas.style.touchAction = 'pan-y';
-    canvas.style.cursor = 'grab';
-    canvas.tabIndex = 0;
-    let x0 = 0; let y0 = 0;
-    canvas.addEventListener('pointerdown', (ev) => {
-      dragging = true; st.auto = false; x0 = ev.clientX; y0 = ev.clientY;
-      canvas.setPointerCapture(ev.pointerId); canvas.style.cursor = 'grabbing';
-    });
-    canvas.addEventListener('pointermove', (ev) => {
-      if (!dragging) return;
-      st.yaw += (ev.clientX - x0) * 0.01;
-      st.pitch = Math.max(0.12, Math.min(1.3, st.pitch + (ev.clientY - y0) * 0.005));
-      x0 = ev.clientX; y0 = ev.clientY;
-      draw();
-    });
-    const end = () => { dragging = false; canvas.style.cursor = 'grab'; };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('keydown', (ev) => {
-      const step = 0.12;
-      if (ev.key === 'ArrowLeft') st.yaw -= step;
-      else if (ev.key === 'ArrowRight') st.yaw += step;
-      else if (ev.key === 'ArrowUp') st.pitch = Math.max(0.12, st.pitch - step);
-      else if (ev.key === 'ArrowDown') st.pitch = Math.min(1.3, st.pitch + step);
-      else return;
-      ev.preventDefault(); st.auto = false; draw();
-    });
   }
 
   function resize(w) {
     st.width = w;
-    st.height = thumb ? Math.round(Math.min(150, Math.max(110, w * 0.55)))
-      : w < 600 ? Math.round(Math.min(420, Math.max(300, w * 0.95))) : Math.round(Math.min(440, Math.max(340, w * 0.5)));
+    st.height = thumb ? Math.round(Math.min(150, Math.max(110, w * 0.55))) : Math.round(Math.min(380, Math.max(260, w * 0.45)));
     draw();
   }
   onResize(root, resize);
   onThemeChange(() => { st.colors = palette(root); draw(); });
   resize(root.clientWidth);
+}
+
+function fmtTick(v) {
+  if (Math.abs(v) < 1e-9) return '0';
+  return (Number.isInteger(v) ? String(v) : v.toFixed(1)).replace('-', '−');
 }

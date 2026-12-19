@@ -110,16 +110,16 @@ most $r$, that solution therefore also solves the non-convex problem
 \begin{figure}[t]
   \centering
   \visual{envelope}
-  \caption{The convex envelope of $f$ for $r = 1$, restricted to diagonal
-  matrices $X = \diag(x_1, x_2)$. There $f$ is finite only on the two axes,
-  where $\rank(X) \le 1$ and $f(X) = \norm{X}_F^2$, so its graph is two parabolas.
-  Its convex envelope is $(\lvert x_1\rvert + \lvert x_2\rvert)^2$, the square
-  of the nuclear norm, which is the low-rank inducing Frobenius norm for $r = 1$.
-  Its graph consists of the chords between the two parabolas: at
-  $X = \lambda A + (1-\lambda) B$, with $A = \diag(c, 0)$ and $B = \diag(0, c)$
-  of rank one, no convex function below $f$ exceeds
-  $\lambda f(A) + (1-\lambda) f(B) = c^2$. The squared Frobenius norm sags below
-  each chord and meets it only at rank one. Drag to rotate.}
+  \caption{The convex envelope of a non-convex function of one variable,
+  $g(x) = x^4 - 2x^2 + 0.4x$: the largest convex function below $g$, written
+  $g^{**}$. Where $g$ is not convex, the envelope bridges the gap with a chord. It
+  is also the supremum of the affine functions below $g$; the dashed line is the
+  highest one with slope $m$. It touches $g$ at the minimizers of $g(x) - mx$, and
+  these also minimize the convex problem $\min_x g^{**}(x) - mx$, in which $-mx$
+  plays the role of $-2\trace(M^\top X)$ above. So when the convex problem returns
+  a point with $g(x) = g^{**}(x)$, that point also solves the non-convex problem,
+  just as a solution of rank at most $r$ does above. Only at the slope of the
+  chord, $m = 0.4$, does the convex problem have other minimizers.}
   \label{fig:envelope}
 \end{figure}
 

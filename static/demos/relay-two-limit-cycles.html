@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay feedback: two limit cycles</title>
+<meta name="claude:search" content="Interactive simulation of a relay feedback loop with the plant (s+10)²/(s+1)³ from a nonlinear control course. It computes the two limit cycles of the loop exactly, draws them in the phase plane, and lets you push the loop off either cycle to watch the oscillation grow to the stable cycle or die out in sliding mode at y = 0. A Nyquist plot compares the result with the describing-function prediction.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f8,#171b23);--line:light-dark(#d9dde5,#2c3342);
+--ink:light-dark(#1b1e25,#e7e9ef);--mute:light-dark(#5a6170,#9ca4b3);--grid:light-dark(#e8ebf0,#222836);
+--blue:light-dark(#1e4696,#8aabf2);--purple:light-dark(#80288c,#d39ad9);--green:light-dark(#147846,#66cf97);
+--accent:light-dark(#c4471b,#ff8f55);--red:light-dark(#c42121,#ff6d6d);--soft:light-dark(#eef2fa,#1a2232)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding:18px max(3vw,14px) 14px;border-bottom:1px solid var(--line)}
+h1{font:600 clamp(28px,3.4vw,40px)/1.05 "Source Serif 4",Georgia,serif;margin:0;text-wrap:balance}
+header h1{flex:1 1 auto}
+h1 small{display:block;text-wrap:pretty;font:400 16px/1.4 "Source Sans 3",system-ui,sans-serif;color:var(--mute);margin-top:6px;max-width:78ch}
+button,select,input{font:inherit;color:var(--ink)}
+button{font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mute)}
+button.primary{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{display:grid;gap:18px;padding:16px max(3vw,14px) 32px;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:0 auto}
+.stage{order:1}.ctrl{order:2}.traces{order:3}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stage{order:1}.traces{order:2}.ctrl{order:3;grid-column:1/-1;columns:2 300px;column-gap:18px}}
+@media(min-width:1180px){main{grid-template-columns:292px minmax(0,1fr) minmax(0,1.05fr)}.ctrl{order:0;grid-column:auto;columns:auto}.stage{order:1}.traces{order:2}}
+.ctrl fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:8px 12px 10px;break-inside:avoid;background:var(--panel)}
+.ctrl legend{font-weight:700;padding:0 6px;font-size:15px}
+.ctrl select{width:100%;min-height:44px;font-size:16px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);margin:4px 0}
+.ctrl input[type=range]{width:100%;min-height:44px;margin:0;accent-color:var(--blue)}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.check input{width:20px;height:20px}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.tl{display:block;font-size:14px;color:var(--mute);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.tl b{color:var(--ink);font-weight:600}
+.seg,.tabs{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg);margin:4px 0}
+.seg label,.tabs label{position:relative;display:flex;flex:1}
+.seg input,.tabs input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span,.tabs span{display:flex;flex:1;align-items:center;justify-content:center;min-height:44px;padding:0 8px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}
+.tabs input:checked+span{background:var(--blue);color:var(--bg)}
+.seg input:focus-visible+span,.tabs input:focus-visible+span{outline:3px solid var(--purple);outline-offset:-3px}
+.btns{display:flex;gap:8px;margin:6px 0 2px}.btns button{flex:1}
+.fig{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.phase{height:clamp(340px,56vh,600px)}
+.trace{height:clamp(170px,22vh,230px)}
+.nyq{height:clamp(220px,28vh,300px)}
+.traces{display:grid;gap:10px;align-content:start}
+.leg{list-style:none;padding:0;margin:6px 2px 4px;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute)}
+.leg i{display:inline-block;width:20px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.leg i.dash{border-top-style:dashed}.leg i.dot2{border-top-style:dotted}
+.leg i.fat{border-top-width:9px;opacity:.3}
+.leg i.dot,.leg i.ring{width:10px;height:10px;border:0;border-radius:50%}
+.leg i.ring{border:2px solid;background:transparent}
+.leg i.plus{width:auto;height:auto;border:0;font-style:normal;font-weight:700;color:var(--ink)}
+.status{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);font-size:15px;font-variant-numeric:tabular-nums;line-height:1.45}
+.status p{margin:0}
+.status .out{font-weight:600;margin-top:4px}
+.status .out.ok{color:var(--green)}.status .out.die{color:var(--blue)}
+.tbl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:3px 12px;margin-top:6px;font-size:15px}
+.tbl .h{font-weight:700}.tbl .s{color:var(--green);font-weight:700}.tbl .u{color:var(--purple);font-weight:700}
+.tbl .r{color:var(--mute)}
+details.about{max-width:1600px;margin:0 auto 28px;padding:12px max(3vw,14px) 0}
+details.about summary{border-top:1px solid var(--line);cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details.about div{max-width:78ch}
+.k{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
+</style>
+<header>
+  <h1>Relay feedback: two limit cycles<small>The loop of Example 12.5 with <span class="k">G</span>(<span class="k">s</span>) = (<span class="k">s</span>+10)²/(<span class="k">s</span>+1)³ and <span class="k">u</span> = sign(<span class="k">e</span>), <span class="k">e</span> = −<span class="k">y</span>. The describing function predicts a stable and an unstable limit cycle. Both exist: here they are computed exactly, and you can push the loop off either one. Section 12.3 of the lecture notes <i>Nonlinear Control</i>.</small></h1>
+</header>
+<main>
+  <section class="ctrl" aria-label="Settings">
+    <fieldset><legend>Start</legend>
+      <label class="tl" for="preset">Example</label>
+      <select id="preset">
+        <option value="0">Unstable cycle, pushed out by 2 %</option>
+        <option value="1">Unstable cycle, pushed in by 2 %</option>
+        <option value="6">Exactly on the unstable cycle (0 %)</option>
+        <option value="2">Stable cycle, enlarged by 40 %</option>
+        <option value="3">Stable cycle, shrunk by 40 %</option>
+        <option value="4">From rest with y(0) = 1.40</option>
+        <option value="5">From rest with y(0) = 1.45</option>
+        <option value="c" hidden>Your own start</option>
+      </select>
+      <span class="tl" id="model">Start near</span>
+      <div class="tabs" role="radiogroup" aria-labelledby="model">
+        <label><input type="radio" name="mode" value="unstable" id="m-u" checked><span>Unstable</span></label>
+        <label><input type="radio" name="mode" value="stable" id="m-s"><span>Stable</span></label>
+        <label><input type="radio" name="mode" value="rest" id="m-r"><span>Rest</span></label>
+      </div>
+      <label class="tl" for="pert" id="pertl">Scale the state by</label>
+      <input type="range" id="pert" min="-20" max="20" step="0.5" value="2">
+      <p class="hint" id="hint"></p>
+    </fieldset>
+    <fieldset><legend>Run</legend>
+      <div class="btns"><button class="primary" id="play">Pause</button><button id="restart">Restart</button></div>
+      <label class="tl" for="time">Time <b id="tval">0.0 s</b> of 40 s</label>
+      <input type="range" id="time" min="0" max="40" step="0.01" value="0">
+      <span class="tl" id="speedl">Speed</span>
+      <div class="seg" role="radiogroup" aria-labelledby="speedl">
+        <label><input type="radio" name="speed" value="0.5" id="s05"><span>½×</span></label>
+        <label><input type="radio" name="speed" value="1" id="s1"><span>1×</span></label>
+        <label><input type="radio" name="speed" value="2" id="s2" checked><span>2×</span></label>
+        <label><input type="radio" name="speed" value="4" id="s4"><span>4×</span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Show</legend>
+      <label class="check"><input type="checkbox" id="showLC" checked> Both limit cycles</label>
+      <label class="check"><input type="checkbox" id="showDF" checked> Describing-function prediction</label>
+    </fieldset>
+  </section>
+
+  <section class="stage" aria-label="Phase portrait and results">
+    <div class="fig phase"><canvas id="ph" aria-label="Phase portrait: output y against its derivative, with the stable and the unstable limit cycle and the simulated trajectory."></canvas></div>
+    <ul class="leg"><li><i style="color:var(--green)"></i>stable limit cycle</li><li><i class="dash" style="color:var(--purple)"></i>unstable limit cycle</li><li><i style="color:var(--blue)"></i>simulation</li><li><i class="dot" style="background:var(--blue)"></i>now</li></ul>
+    <div class="status">
+      <p id="now" aria-live="polite"></p>
+      <p id="out" class="out"></p>
+      <div class="tbl" id="tbl"></div>
+    </div>
+  </section>
+
+  <section class="traces" aria-label="Time response, amplitude and Nyquist plot">
+    <div class="fig trace"><canvas id="ty" aria-label="Output y over time"></canvas></div>
+    <div class="fig trace"><canvas id="ta" aria-label="Peak of |y| in each half period over time"></canvas></div>
+    <ul class="leg"><li><i class="dot" style="background:var(--blue)"></i>peak of |y| per half period</li><li><i style="color:var(--green)"></i>stable cycle</li><li><i class="dash" style="color:var(--purple)"></i>unstable cycle</li><li id="legdf"><i class="dot2" style="color:var(--mute)"></i>describing function</li></ul>
+    <div class="fig nyq"><canvas id="nq" aria-label="Nyquist curve of G with the line of minus one over N of A and the current amplitude"></canvas></div>
+    <ul class="leg"><li><i style="color:var(--blue)"></i>G(jω), ω ≥ 0 (dashed: ω ≤ 0)</li><li><i style="color:var(--red)"></i>−1/N(A) = −πA/4</li><li><i class="fat" style="color:var(--red)"></i>encircled twice</li><li id="legdf2"><i class="plus">+</i>describing function</li><li><i class="ring" style="color:var(--green)"></i><i class="ring" style="color:var(--purple)"></i>exact cycles</li><li><i class="dot" style="background:var(--blue)"></i>A now</li></ul>
+  </section>
+</main>
+
+<details class="about">
+  <summary>How the limit cycles are found, and what the simulation does</summary>
+  <div>
+    <p><b>The loop.</b> With the controllable canonical realization of <span class="k">G</span>, the relay loop is ẋ = <span class="k">Ax</span> + <span class="k">B</span> sign(−<span class="k">Cx</span>). Between two switches the relay output <span class="k">u</span> = ±1 is constant, and the state follows <span class="k">x</span>(<span class="k">t</span>) = e<sup><span class="k">At</span></sup><span class="k">x</span>(0) + <span class="k">A</span><sup>−1</sup>(e<sup><span class="k">At</span></sup> − <span class="k">I</span>)<span class="k">Bu</span> exactly. Since <span class="k">A</span> has the triple eigenvalue −1, e<sup><span class="k">At</span></sup> = e<sup>−<span class="k">t</span></sup>(<span class="k">I</span> + <span class="k">tN</span> + <span class="k">t</span>²<span class="k">N</span>²/2) with <span class="k">N</span> = <span class="k">A</span> + <span class="k">I</span>.</p>
+    <p><b>The limit cycles.</b> A symmetric periodic solution switches every half period <span class="k">h</span> and satisfies <span class="k">x</span>(<span class="k">h</span>) = −<span class="k">x</span>(0). This gives <span class="k">x</span>(0) = −(<span class="k">I</span> + e<sup><span class="k">Ah</span></sup>)<sup>−1</sup><span class="k">A</span><sup>−1</sup>(e<sup><span class="k">Ah</span></sup> − <span class="k">I</span>)<span class="k">B</span>, and the switching condition <span class="k">Cx</span>(0) = 0 is one equation for <span class="k">h</span>. It has exactly two solutions, <span class="k">h</span> = 0.614 s and <span class="k">h</span> = 1.069 s. Both are genuine relay oscillations: <span class="k">y</span> keeps its sign between the switches, and <span class="k">y</span> crosses 0 with ẏ of the same sign before and after each switch.</p>
+    <p><b>Stability.</b> The Poincaré map from one downward crossing of <span class="k">y</span> = 0 to the next is linearized by finite differences. Its multipliers are 1.58 and 0.009 for the fast cycle, which is therefore unstable, and 0.63 and 0.002 for the slow one, which is stable. The describing function gets the stability right but not the numbers. The fast cycle has a 13.5 % lower frequency and a 42 % larger first harmonic than predicted, the slow one a 4 % higher frequency and a 9 % smaller first harmonic: <span class="k">G</span> has relative degree one, so it filters the higher harmonics of the square wave only weakly, least of all at high frequencies.</p>
+    <p><b>Inside the unstable cycle.</b> <span class="k">CB</span> = 1, so ẏ jumps by 2 at every switch (the vertical steps in the phase portrait). When the oscillation has shrunk so far that |<span class="k">CAx</span>| &lt; 1 at a crossing, both relay outputs push <span class="k">y</span> back to 0. The relay then holds <span class="k">y</span> = 0: a sliding mode with the equivalent control −<span class="k">CAx</span>. On <span class="k">y</span> = 0 the state follows the zero dynamics of <span class="k">G</span> (zeros at −10) to the origin. In theory the relay switches infinitely fast there; in practice it chatters. Starting from rest with the output <span class="k">y</span>(0) and zero first and second derivatives of the free plant, the loop reaches the stable cycle for <span class="k">y</span>(0) &gt; 1.421 and ends in sliding for smaller <span class="k">y</span>(0).</p>
+    <p><b>Numerics.</b> Switching times are found on a 1 ms grid and refined by bisection; between switches the solution is exact. The sliding motion is integrated with the Runge–Kutta method (step 1 ms). The whole run of 40 s is computed when you change the start and then played back. The half periods, peaks and multipliers of the cycles were checked against a separate implementation in Python.</p>
+  </div>
+</details>
+
+<script>
+{
+// ---------------------------------------------------------------- kit (shared by the course demos)
+const $=(s,r=document)=>r.querySelector(s);
+const COL={};
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const COLNAMES=['bg','panel','line','ink','mute','grid','blue','purple','green','accent','red','soft'];
+function readColors(){for(const k of COLNAMES){probe.style.color=`var(--${k})`;COL[k]=getComputedStyle(probe).color}}
+readColors();
+const redrawHooks=[];
+function themeChanged(){readColors();for(const f of redrawHooks)f()}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeChanged)}catch(e){}
+const themeObs=new MutationObserver(themeChanged);
+themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const FONT='"Source Sans 3",system-ui,sans-serif';
+function fit(cv){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return {c,W:r.width,H:r.height};
+}
+function ticks(lo,hi,n){
+  const span=hi-lo;if(!(span>0)||!isFinite(span))return [lo];
+  const raw=span/Math.max(1,n),p=10**Math.floor(Math.log10(raw)),m=raw/p;
+  const st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];
+  for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9&&out.length<60;v+=st)out.push(Math.abs(v)<st*1e-9?0:v);
+  return out;
+}
+function fmtTick(v){const a=Math.abs(v);if(a&&(a>=1e5||a<1e-3))return v.toExponential(1).replace('e+','e');return String(+v.toPrecision(6))}
+function fmt(v,d=4){if(!isFinite(v))return v>0?'Inf':v<0?'-Inf':'NaN';const a=Math.abs(v);if(a&&(a>=1e5||a<1e-4))return v.toExponential(d-1).replace('e+','e');return String(+v.toPrecision(d))}
+function plot(cv,o){
+  const {c,W,H}=fit(cv);c.clearRect(0,0,W,H);
+  const narrow=W<420,L=o.ylabel?(narrow?46:56):(narrow?40:50),R=12,T=o.title?26:10,B=o.xlabel?38:24;
+  const pw=W-L-R,ph=H-T-B;if(pw<30||ph<30)return null;
+  let [x0,x1]=o.xlim,[y0,y1]=o.ylim;
+  if(!(x1>x0)){x1=x0+1}if(!(y1>y0)){y0-=1;y1+=1}
+  const X=x=>L+(x-x0)/(x1-x0)*pw,Y=y=>T+(1-(y-y0)/(y1-y0))*ph;
+  const xt=ticks(x0,x1,Math.max(2,Math.floor(pw/(narrow?64:84))));
+  const yt=ticks(y0,y1,Math.max(2,Math.floor(ph/42)));
+  c.lineWidth=1;c.strokeStyle=COL.grid;c.beginPath();
+  for(const v of xt){const p=Math.round(X(v))+.5;c.moveTo(p,T);c.lineTo(p,T+ph)}
+  for(const v of yt){const p=Math.round(Y(v))+.5;c.moveTo(L,p);c.lineTo(L+pw,p)}
+  c.stroke();
+  c.font=`13px ${FONT}`;c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='top';
+  for(const v of xt)c.fillText(fmtTick(v),X(v),T+ph+4);
+  c.textAlign='right';c.textBaseline='middle';for(const v of yt)c.fillText(fmtTick(v),L-6,Y(v));
+  if(o.zero){c.strokeStyle=COL.mute;c.lineWidth=0.8;c.beginPath();
+    if(y0<0&&y1>0){c.moveTo(L,Y(0));c.lineTo(L+pw,Y(0))}if(x0<0&&x1>0){c.moveTo(X(0),T);c.lineTo(X(0),T+ph)}c.stroke()}
+  c.strokeStyle=COL.line;c.lineWidth=1;c.strokeRect(L+.5,T+.5,pw-1,ph-1);
+  if(o.title){c.fillStyle=COL.ink;c.textAlign='left';c.textBaseline='alphabetic';c.font=`600 14px ${FONT}`;c.fillText(o.title,L,T-9)}
+  if(o.xlabel){c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='bottom';c.font=`13px ${FONT}`;c.fillText(o.xlabel,L+pw/2,H-3)}
+  if(o.ylabel){c.save();c.translate(13,T+ph/2);c.rotate(-Math.PI/2);c.fillStyle=COL.mute;c.textAlign='center';c.textBaseline='middle';c.font=`13px ${FONT}`;c.fillText(o.ylabel,0,0);c.restore()}
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  for(const s of o.series||[])drawSeries(c,s,X,Y,x0,x1);
+  c.restore();
+  return {c,X,Y,L,T,pw,ph,x0,x1,y0,y1,W,H};
+}
+function drawSeries(c,s,X,Y,x0,x1){
+  const x=s.x,y=s.y,n=s.n??x.length;let i=s.i0||0;
+  c.strokeStyle=s.color;c.lineWidth=s.width||1.6;c.setLineDash(s.dash||[]);c.lineJoin='round';c.globalAlpha=s.alpha??1;c.beginPath();
+  if(s.sorted&&n-i>1500){
+    let cur=null,mn=0,mx=0,ly=0,first=true;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(xi<x0||!isFinite(yi))continue;const px=Math.floor(X(xi));
+      if(px!==cur){if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}cur=px;mn=mx=yi;if(first){c.moveTo(px,Y(yi));first=false}}
+      else{if(yi<mn)mn=yi;if(yi>mx)mx=yi}ly=yi;if(xi>x1)break}
+    if(cur!==null){c.lineTo(cur,Y(mn));c.lineTo(cur,Y(mx));c.lineTo(cur,Y(ly))}
+  }else{let pen=false;
+    for(;i<n;i++){const xi=x[i],yi=y[i];if(!isFinite(xi)||!isFinite(yi)){pen=false;continue}
+      const px=X(xi),py=Y(yi);if(pen)c.lineTo(px,py);else{c.moveTo(px,py);pen=true}}}
+  c.stroke();c.setLineDash([]);c.globalAlpha=1;
+}
+function mark(g,x,y,o={}){
+  if(!g||!isFinite(x)||!isFinite(y))return;const c=g.c,px=g.X(x),py=g.Y(y),r=o.r||5;
+  c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.lineWidth=o.width||1.5;
+  if(o.shape==='+'){c.strokeStyle=o.stroke||COL.ink;c.beginPath();c.moveTo(px-r,py);c.lineTo(px+r,py);c.moveTo(px,py-r);c.lineTo(px,py+r);c.stroke()}
+  else{c.beginPath();c.arc(px,py,r,0,2*Math.PI);c.fillStyle=o.fill||COL.blue;c.fill();c.strokeStyle=o.stroke||COL.ink;c.stroke()}
+  c.restore();
+}
+function hline(g,v,color,dash,w=1.3){if(!g||v<g.y0||v>g.y1)return;const c=g.c,p=g.Y(v);c.save();c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.moveTo(g.L,p);c.lineTo(g.L+g.pw,p);c.stroke();c.restore()}
+function vline(g,v){if(!g||v<g.x0||v>g.x1)return;const c=g.c,p=g.X(v);c.save();c.strokeStyle=COL.mute;c.globalAlpha=.55;c.lineWidth=1;c.beginPath();c.moveTo(p,g.T);c.lineTo(p,g.T+g.ph);c.stroke();c.restore()}
+function note(g,x,y,text,align='center'){if(!g)return;const c=g.c;c.save();c.font=`13px ${FONT}`;c.fillStyle=COL.mute;c.textAlign=align;c.textBaseline='middle';c.fillText(text,g.X(x),g.Y(y));c.restore()}
+
+// ---------------------------------------------------------------- the loop: u = sign(e), e = -y, G(s) = (s+10)^2/(s+1)^3
+const Am=[[0,1,0],[0,0,1],[-1,-3,-3]],Bv=[0,0,1],Cv=[100,20,1];
+const I3=[[1,0,0],[0,1,0],[0,0,1]];
+const mm=(P,Q)=>P.map((r,i)=>[0,1,2].map(j=>P[i][0]*Q[0][j]+P[i][1]*Q[1][j]+P[i][2]*Q[2][j]));
+const mv=(P,v)=>P.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+const vm=(v,P)=>[0,1,2].map(j=>v[0]*P[0][j]+v[1]*P[1][j]+v[2]*P[2][j]);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const lin=(P,Q,a,b)=>P.map((r,i)=>r.map((v,j)=>a*v+b*Q[i][j]));
+const Nm=lin(Am,I3,1,1),N2=mm(Nm,Nm);                       // A = -I + N, N^3 = 0
+const Ainv=lin(lin(mm(Am,Am),Am,1,3),I3,1,3).map(r=>r.map(v=>-v));  // -(A^2+3A+3I) by Cayley-Hamilton
+const CA=vm(Cv,Am),CA2=vm(CA,Am),CB=dot(Cv,Bv),CN=vm(Cv,Nm),CN2=vm(Cv,N2),CAi=vm(Cv,Ainv);
+const k0=dot(CAi,Bv),k1=dot(CAi,mv(Nm,Bv)),k2=dot(CAi,mv(N2,Bv));
+const As=Am.map((r,i)=>r.map((v,j)=>v-Bv[i]*CA[j]/CB));      // sliding dynamics on y = 0
+function Emat(t){const e=Math.exp(-t),h=t*t/2;return I3.map((r,i)=>r.map((v,j)=>e*(v+t*Nm[i][j]+h*N2[i][j])))}
+function flow(x,u,t){const E=Emat(t),Ex=mv(E,x),EB=mv(E,Bv),w=mv(Ainv,[EB[0]-Bv[0],EB[1]-Bv[1],EB[2]-Bv[2]]);return [Ex[0]+u*w[0],Ex[1]+u*w[1],Ex[2]+u*w[2]]}
+function yFun(x,u){const c0=dot(Cv,x),c1=dot(CN,x),c2=dot(CN2,x);return t=>{const e=Math.exp(-t),h=t*t/2;return e*(c0+t*c1+h*c2)+u*(e*(k0+t*k1+h*k2)-k0)}}
+// first t in (0, tmax] where y (with sign sgn right after the start) reaches 0
+function nextCrossing(x,u,sgn,tmax,dt=1e-3){
+  const y=yFun(x,u);let tp=0;
+  for(let i=1;;i++){const t=Math.min(i*dt,tmax);
+    if(sgn*y(t)<=0){let lo=tp,hi=t;for(let k=0;k<60;k++){const m=(lo+hi)/2;if(sgn*y(m)>0)lo=m;else hi=m}return (lo+hi)/2}
+    if(t>=tmax)return null;tp=t}
+}
+function rk4(x,h){const f=z=>mv(As,z),a=f(x),b=f(x.map((v,i)=>v+h/2*a[i])),c=f(x.map((v,i)=>v+h/2*b[i])),d=f(x.map((v,i)=>v+h*c[i]));
+  return x.map((v,i)=>v+h/6*(a[i]+2*b[i]+2*c[i]+d[i]))}
+// the whole run: relay arcs solved exactly, sliding on y = 0 (Filippov) by RK4
+function simulate(x0,u0,Tend){
+  const T=[],Y=[],YD=[],arcs=[];let x=x0.slice(),u=u0,t0=0,slide=null;const dto=0.004;
+  const push=(t,xs,uu)=>{T.push(t);Y.push(dot(Cv,xs));YD.push(dot(CA,xs)+CB*uu)};
+  while(t0<Tend-1e-9){
+    if(u!==0){
+      const tc=nextCrossing(x,u,-u,Tend-t0),t1=tc===null?Tend-t0:tc,n=Math.max(1,Math.ceil(t1/dto));
+      let pk=0,tpk=t0;
+      for(let i=0;i<=n;i++){const s=i===n?t1:i*dto,xs=flow(x,u,s),y=dot(Cv,xs);push(t0+s,xs,u);if(Math.abs(y)>pk){pk=Math.abs(y);tpk=t0+s}}
+      arcs.push({t0,t1:t0+t1,peak:pk,tpeak:tpk,full:tc!==null});
+      if(tc===null)break;
+      x=flow(x,u,tc);t0+=tc;
+      const un=-u;
+      if(Math.sign(dot(CA,x)+CB*un)===Math.sign(u)){u=un;continue}
+      u=0;if(slide===null)slide=t0;push(t0,x,-dot(CA,x)/CB);
+    }else{
+      const h=1e-3;let k=0;
+      while(t0<Tend-1e-9){
+        const ueq=-dot(CA,x)/CB;
+        if(Math.abs(ueq)>1){u=Math.sign(ueq);break}
+        const st=Math.min(h,Tend-t0);x=rk4(x,st);t0+=st;k++;
+        if(k%4===0||t0>=Tend-1e-9)push(t0,x,-dot(CA,x)/CB);
+      }
+    }
+  }
+  return {T,Y,YD,arcs,slide};
+}
+// symmetric limit cycles: x(h) = -x(0), y(0) = 0, u = +1 on (0, h)
+function solve3(M,b){const a=M.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(a[r][c])>Math.abs(a[p][c]))p=r;[a[c],a[p]]=[a[p],a[c]];
+    for(let r=c+1;r<3;r++){const f=a[r][c]/a[c][c];for(let k=c;k<4;k++)a[r][k]-=f*a[c][k]}}
+  const x=[0,0,0];for(let r=2;r>=0;r--){let s=a[r][3];for(let k=r+1;k<3;k++)s-=a[r][k]*x[k];x[r]=s/a[r][r]}return x}
+function x0OfH(h){const E=Emat(h),r=mv(Ainv,mv(lin(E,I3,1,-1),Bv));return solve3(lin(I3,E,1,1),r.map(v=>-v))}
+const fromRest=a=>solve3([Cv,CA,CA2],[a,0,0]);
+function poincare(x){let z=x;for(const u of [1,-1]){const tc=nextCrossing(z,u,-u,30);if(tc===null)return null;z=flow(z,u,tc)}return z}
+function checkCycle(h,x0){
+  if(!(dot(CA,x0)<-CB))return null;                            // transversal switch, no sliding
+  const y=yFun(x0,1),n=4000;let pk=0,tpk=0;
+  for(let i=1;i<n;i++){const t=h*i/n,v=y(t);if(v>=0)return null;if(-v>pk){pk=-v;tpk=t}}
+  const xe=flow(x0,1,h);if(Math.hypot(xe[0]+x0[0],xe[1]+x0[1],xe[2]+x0[2])>1e-8*(1+Math.hypot(...x0)))return null;
+  let a=Math.max(0,tpk-h/n),b=Math.min(h,tpk+h/n);for(let k=0;k<60;k++){const m1=a+(b-a)*0.382,m2=a+(b-a)*0.618;if(-y(m1)>-y(m2))b=m2;else a=m1}
+  pk=-y((a+b)/2);
+  let a1=0,b1=0,ydm=0;const m=4000,w=Math.PI/h;
+  for(let i=0;i<=m;i++){const t=h*i/m,v=y(t),wt=(i===0||i===m)?.5:1;a1+=wt*v*Math.cos(w*t);b1+=wt*v*Math.sin(w*t);
+    const yd=Math.abs(dot(CA,flow(x0,1,t))+CB);if(yd>ydm)ydm=yd}
+  const A1=Math.hypot(a1,b1)*2/m;
+  const v1=(()=>{const v=[Cv[1],-Cv[0],0],s=Math.hypot(...v);return v.map(e=>e/s)})();
+  const v2=(()=>{const v=[Cv[1]*v1[2]-Cv[2]*v1[1],Cv[2]*v1[0]-Cv[0]*v1[2],Cv[0]*v1[1]-Cv[1]*v1[0]],s=Math.hypot(...v);return v.map(e=>e/s)})();
+  const d=1e-6,J=[v1,v2].map(v=>{const p=poincare(x0.map((e,i)=>e+d*v[i])),q=poincare(x0.map((e,i)=>e-d*v[i]));const df=p.map((e,i)=>(e-q[i])/(2*d));return [dot(df,v1),dot(df,v2)]});
+  const tr=J[0][0]+J[1][1],det=J[0][0]*J[1][1]-J[0][1]*J[1][0],disc=tr*tr/4-det;
+  const mult=disc>=0?[tr/2+Math.sqrt(disc),tr/2-Math.sqrt(disc)].sort((p,q)=>Math.abs(q)-Math.abs(p)):[Math.hypot(tr/2,Math.sqrt(-disc)),Math.hypot(tr/2,Math.sqrt(-disc))];
+  // one period in the (y, ydot) plane, with the jumps of ydot at the switches
+  const Yc=[],YDc=[],q=600;
+  for(const sg of [1,-1])for(let i=0;i<=q;i++){const xs=flow(x0,1,h*i/q);Yc.push(sg*dot(Cv,xs));YDc.push(sg*(dot(CA,xs)+CB))}
+  Yc.push(Yc[0]);YDc.push(YDc[0]);
+  return {h,T:2*h,w:Math.PI/h,x0,peak:pk,A1,ydMax:ydm,mult,Yc,YDc};
+}
+function findCycles(){
+  const f=h=>dot(Cv,x0OfH(h)),out=[];let hp=0.05,fp=f(hp);
+  for(let i=1;i<=4000;i++){const h=0.05+0.002*i,fh=f(h);
+    if(Math.sign(fh)!==Math.sign(fp)){let lo=hp,hi=h,flo=fp;for(let k=0;k<70;k++){const m=(lo+hi)/2,fm=f(m);if(Math.sign(fm)===Math.sign(flo)){lo=m;flo=fm}else hi=m}
+      const c=checkCycle((lo+hi)/2,x0OfH((lo+hi)/2));if(c)out.push(c)}
+    hp=h;fp=fh}
+  return out;
+}
+const cycles=findCycles();
+const cf=cycles.reduce((a,c)=>c.h<a.h?c:a),cs=cycles.reduce((a,c)=>c.h>a.h?c:a);  // fast (unstable), slow (stable)
+// describing function: Im G(jw) = 0 for w^2 = 8 and 35; -1/N(A) = -pi A/4
+const DF=[8,35].map(w2=>{const re=(-17*w2*w2-241*w2+100)/((w2+1)**3);return {w:Math.sqrt(w2),re,A:-4*re/Math.PI}});
+const NYQ=(()=>{const xs=[],ys=[],ym=[],n=3000;for(let i=0;i<=n;i++){const w=10**(-2+5*i/n),w2=w*w,d=(w2+1)**3;xs.push((-17*w2*w2-241*w2+100)/d);const im=(-w2*w2*w+43*w2*w-280*w)/d;ys.push(im);ym.push(-im)}return {xs,ys,ym}})();
+
+// ---------------------------------------------------------------- interface
+const DUR=40;
+const MODES={unstable:{min:-20,max:20,step:0.5},stable:{min:-60,max:60,step:1},rest:{min:0.2,max:8,step:0.01}};
+const PRESETS=[['unstable',2],['unstable',-2],['stable',40],['stable',-40],['rest',1.40],['rest',1.45],['unstable',0]];
+const HINTS={unstable:'Scales the state of the unstable cycle at a switch. Any push outwards grows to the stable cycle; any push inwards ends in sliding at y = 0. At 0 % the loop stays on the unstable cycle.',
+  stable:'Scales the state of the stable cycle at a switch. The loop returns to it from both sides; every period shrinks the deviation by the Poincaré multiplier ≈ 0.63.',
+  rest:'Starts with the output y(0) and zero first and second derivatives of the free plant. Above y(0) ≈ 1.421 the loop reaches the stable cycle, below it ends in sliding at y = 0.'};
+let mode='unstable',speed=2,showLC=true,showDF=true,simT=0,playing=true,sim=null,info=null,lastTs=null,raf=0;
+const pert=$('#pert'),preset=$('#preset'),timeEl=$('#time'),playBtn=$('#play');
+function pertLabel(){const v=+pert.value;$('#pertl').innerHTML=mode==='rest'?`Initial output <b>y(0) = ${v.toFixed(2)}</b>`:`Scale the state by <b>${v>0?'+':v<0?'−':'±'}${Math.abs(v)} %</b>`}
+function setMode(m,v){mode=m;const M=MODES[m];pert.min=M.min;pert.max=M.max;pert.step=M.step;pert.value=v;
+  for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===m;$('#hint').textContent=HINTS[m];pertLabel()}
+function startState(){if(mode==='rest')return {x:fromRest(+pert.value),u:-1};const c=mode==='unstable'?cf:cs,s=1+(+pert.value)/100;return {x:c.x0.map(v=>v*s),u:1}}
+function drift(T){let z=cf.x0,d=0;for(let k=0;k<Math.floor(T/cf.T);k++){z=poincare(z);if(!z)return NaN;d=Math.max(d,Math.hypot(z[0]-cf.x0[0],z[1]-cf.x0[1],z[2]-cf.x0[2])/Math.hypot(...cf.x0))}return d}
+function outcome(s){
+  if(s.slide!==null)return {kind:'die',t:s.slide,text:`The oscillation dies out: from t = ${s.slide.toFixed(2)} s the relay holds y = 0 (sliding mode), and the state slides to the origin.`};
+  const full=s.arcs.filter(a=>a.full);let k=full.length;
+  while(k>0&&Math.abs(full[k-1].peak-cs.peak)<0.01*cs.peak)k--;
+  if(k<full.length-2)return {kind:'ok',t:k<full.length?full[k].t0:DUR,text:`The loop settles on the stable limit cycle: from t ≈ ${(k<full.length?full[k].t0:DUR).toFixed(1)} s every peak of |y| is within 1 % of ${fmt(cs.peak,4)}.`};
+  const last=full.length?full[full.length-1].peak:0;
+  if(Math.abs(last-cf.peak)<0.01*cf.peak){const d=drift(DUR);return {kind:'stay',t:0,text:`The loop stays on the unstable limit cycle: after ${DUR} s its state at the switches differs from the cycle's by ${sci(d)} (relative). That is rounding error, which grows by the multiplier ${fmt(cf.mult[0],3)} per period, i.e. by a factor of about ${sci(Math.pow(cf.mult[0],DUR/cf.T))} in ${DUR} s.`}}
+  return {kind:'run',t:DUR,text:`After 40 s the peak of |y| is ${fmt(last,4)}.`};
+}
+function recompute(){const s=startState();sim=simulate(s.x,s.u,DUR);info=outcome(sim);
+  let ym=cs.peak,ydm=cs.ydMax;for(let i=0;i<sim.Y.length;i++){ym=Math.max(ym,Math.abs(sim.Y[i]));ydm=Math.max(ydm,Math.abs(sim.YD[i]))}
+  sim.ym=ym;sim.ydm=ydm;sim.pm=Math.max(cs.peak,...sim.arcs.map(a=>a.peak));simT=0;draw()}
+function idxAt(t){const T=sim.T;let lo=0,hi=T.length-1;if(t>=T[hi])return hi;while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m}return lo}
+function ampNow(){if(sim.slide!==null&&simT>=sim.slide)return 0;let a=sim.arcs[0]?sim.arcs[0].peak:0;for(const r of sim.arcs){if(r.full&&r.t1<=simT)a=r.peak;else if(r.t0>simT)break}return a}
+function drawPhase(i){
+  const xm=1.12*sim.ym,ym=1.12*sim.ydm,ser=[];
+  ser.push({x:sim.Y,y:sim.YD,n:i+1,color:COL.blue,width:1.3});
+  if(showLC){ser.push({x:cs.Yc,y:cs.YDc,color:COL.green,width:2.6,alpha:.9});ser.push({x:cf.Yc,y:cf.YDc,color:COL.purple,width:2.2,dash:[7,5],alpha:.9})}
+  const g=plot($('#ph'),{xlim:[-xm,xm],ylim:[-ym,ym],zero:true,title:'Phase portrait',xlabel:'output y',ylabel:'dy/dt',series:ser});
+  mark(g,sim.Y[i],sim.YD[i],{r:6,fill:COL.blue,stroke:COL.bg,width:2});
+}
+function drawY(i){
+  const ym=1.1*sim.ym,g=plot($('#ty'),{xlim:[0,DUR],ylim:[-ym,ym],zero:true,title:'Output y(t)',xlabel:'time t (s)',series:[{x:sim.T,y:sim.Y,n:i+1,color:COL.blue,width:1.3,sorted:true}]});
+  if(!g)return;if(showLC){for(const s of [1,-1]){hline(g,s*cs.peak,COL.green,[],1.1);hline(g,s*cf.peak,COL.purple,[6,4],1.1)}}
+  vline(g,simT);
+}
+function drawAmp(){
+  const top=Math.max(1.12*sim.pm,showDF?1.08*DF[0].A:0),g=plot($('#ta'),{xlim:[0,DUR],ylim:[0,top],title:'Peak of |y| per half period',xlabel:'time t (s)'});
+  if(!g)return;hline(g,cs.peak,COL.green,[],1.6);hline(g,cf.peak,COL.purple,[7,5],1.6);
+  if(showDF){hline(g,DF[0].A,COL.mute,[2,3],1.4);hline(g,DF[1].A,COL.mute,[2,3],1.4)}
+  const c=g.c;c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.fillStyle=COL.blue;
+  for(const a of sim.arcs){if(!a.full||a.t1>simT)break;c.beginPath();c.arc(g.X(a.tpeak),g.Y(a.peak),2.6,0,7);c.fill()}
+  c.restore();
+  if(sim.slide!==null&&simT>=sim.slide){vline(g,sim.slide);note(g,Math.min(sim.slide+0.6,DUR-8),(cf.peak+cs.peak)/2,'sliding: y = 0','left')}
+  vline(g,simT);
+}
+function drawNyq(){
+  const g=plot($('#nq'),{xlim:[-6.2,0.8],ylim:[-0.72,0.72],zero:true,title:'Describing function: Nyquist curve and −1/N(A)',xlabel:'Re G(jω)',ylabel:'Im G(jω)',
+    series:[{x:NYQ.xs,y:NYQ.ym,color:COL.blue,width:1.1,dash:[5,4]},{x:NYQ.xs,y:NYQ.ys,color:COL.blue,width:2}]});
+  if(!g)return;const c=g.c;
+  c.save();c.beginPath();c.rect(g.L,g.T,g.pw,g.ph);c.clip();c.strokeStyle=COL.red;c.lineCap='butt';
+  c.globalAlpha=.25;c.lineWidth=11;c.beginPath();c.moveTo(g.X(DF[0].re),g.Y(0));c.lineTo(g.X(DF[1].re),g.Y(0));c.stroke();c.globalAlpha=1;
+  c.lineWidth=2.4;c.beginPath();c.moveTo(g.X(0),g.Y(0));c.lineTo(g.X(g.x0),g.Y(0));c.stroke();
+  const ax=g.X(-5.55),ay=g.Y(0);c.fillStyle=COL.red;c.beginPath();c.moveTo(ax-8,ay);c.lineTo(ax+4,ay-6);c.lineTo(ax+4,ay+6);c.closePath();c.fill();c.restore();
+  note(g,-5.55,0.14,'A grows');
+  if(showDF){const sh=g.pw<420;for(const d of DF){mark(g,d.re,0,{shape:'+',r:8,width:2.2,stroke:COL.ink});note(g,d.re<-2?d.re:-0.15,-0.5,sh?`A = ${d.A.toFixed(2)}`:`DF: A = ${d.A.toFixed(2)}, ω = ${d.w.toFixed(2)}`,d.re<-2?'center':'right')}}
+  if(showLC){mark(g,-Math.PI*cs.peak/4,0,{r:6,fill:COL.bg,stroke:COL.green,width:2.4});mark(g,-Math.PI*cf.peak/4,0,{r:6,fill:COL.bg,stroke:COL.purple,width:2.4})}
+  mark(g,-Math.PI*ampNow()/4,0,{r:6,fill:COL.blue,stroke:COL.bg,width:2});
+}
+const SUPD={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function sci(v){const e=Math.floor(Math.log10(v)),m=Math.round(v/10**e*10)/10;return `${m}·10${String(e).split('').map(ch=>SUPD[ch]).join('')}`}
+let lastSay=0;
+function status(force){
+  const now=performance.now();if(!force&&now-lastSay<200)return;lastSay=now;
+  let s=`t = ${simT.toFixed(1)} s · `;
+  if(sim.slide!==null&&simT>=sim.slide)s+=`sliding on y = 0 since t = ${sim.slide.toFixed(2)} s; the state decays along the zero dynamics (eigenvalue −10).`;
+  else{const a=ampNow();s+=`relay switching · amplitude now ${fmt(a,3)} (peak of |y| in the last half period).`}
+  $('#now').textContent=s;
+  const o=$('#out'),show=simT>=Math.min(info.t,DUR)-1e-9&&info.kind!=='run'||simT>=DUR-1e-9;
+  o.textContent=show?info.text:'';o.className='out '+(info.kind==='ok'?'ok':info.kind==='die'?'die':'');
+}
+function table(){
+  const r=(k,f)=>`<span class="r">${k}</span><span>${f(cs)}</span><span>${f(cf)}</span>`;
+  $('#tbl').innerHTML=`<span class="h">Limit cycles (exact)</span><span class="s">stable</span><span class="u">unstable</span>`+
+    r('period T',c=>`${fmt(c.T,4)} s`)+r('frequency ω',c=>`${fmt(c.w,4)} rad/s`)+r('peak of |y|',c=>fmt(c.peak,4))+r('first harmonic of y',c=>fmt(c.A1,4))+
+    r('Poincaré multipliers',c=>c.mult.map(m=>fmt(m,3)).join(', '))+
+    `<span class="r">describing function</span><span>ω = ${fmt(DF[0].w,4)}, A = ${fmt(DF[0].A,4)}</span><span>ω = ${fmt(DF[1].w,4)}, A = ${fmt(DF[1].A,4)}</span>`;
+}
+function draw(){if(!sim)return;const i=idxAt(simT);drawPhase(i);drawY(i);drawAmp();drawNyq();timeEl.value=simT;$('#tval').textContent=`${simT.toFixed(1)} s`;status(true)}
+function setPlaying(p){playing=p;playBtn.textContent=p?'Pause':simT>=DUR-1e-9?'Play again':'Play';if(p){if(simT>=DUR-1e-9)simT=0;lastTs=null;cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}}
+function frame(ts){if(!playing)return;if(lastTs!==null)simT=Math.min(DUR,simT+(ts-lastTs)/1000*speed);lastTs=ts;
+  const i=idxAt(simT);drawPhase(i);drawY(i);drawAmp();drawNyq();timeEl.value=simT;$('#tval').textContent=`${simT.toFixed(1)} s`;status(false);
+  if(simT>=DUR){status(true);setPlaying(false);return}raf=requestAnimationFrame(frame)}
+function snap(){return {mode,p:+pert.value,preset:preset.value,speed,showLC,showDF,t:simT,playing}}
+function start(d){
+  d=d||{};
+  if(d.mode&&MODES[d.mode]){setMode(d.mode,d.p);preset.value=d.preset??'c'}else{preset.value='0';setMode('unstable',2)}
+  if(d.speed){speed=d.speed;for(const r of document.querySelectorAll('input[name=speed]'))r.checked=+r.value===speed}
+  if(typeof d.showLC==='boolean'){showLC=d.showLC;$('#showLC').checked=showLC}
+  if(typeof d.showDF==='boolean'){showDF=d.showDF;$('#showDF').checked=showDF}
+  table();recompute();if(typeof d.t==='number')simT=Math.min(DUR,Math.max(0,d.t));draw();setPlaying(d.playing!==false);
+}
+preset.addEventListener('change',()=>{const p=PRESETS[+preset.value];if(!p)return;setMode(p[0],p[1]);recompute();setPlaying(true)});
+for(const r of document.querySelectorAll('input[name=mode]'))r.addEventListener('change',()=>{const m=r.value;const v=m==='rest'?1.45:m==='stable'?40:2;setMode(m,v);preset.value='c';recompute();setPlaying(true)});
+pert.addEventListener('input',()=>{pertLabel();preset.value='c'});
+pert.addEventListener('change',()=>{recompute();setPlaying(true)});
+playBtn.addEventListener('click',()=>setPlaying(!playing));
+$('#restart').addEventListener('click',()=>{simT=0;draw();setPlaying(true)});
+timeEl.addEventListener('input',()=>{setPlaying(false);simT=+timeEl.value;draw()});
+for(const r of document.querySelectorAll('input[name=speed]'))r.addEventListener('change',()=>{speed=+r.value});
+$('#showLC').addEventListener('change',e=>{showLC=e.target.checked;draw()});
+$('#showDF').addEventListener('change',e=>{showDF=e.target.checked;$('#legdf').hidden=!showDF;$('#legdf2').hidden=!showDF;draw()});
+const ro=new ResizeObserver(()=>{if(!playing)draw()});for(const id of ['#ph','#ty','#ta','#nq'])ro.observe($(id));
+redrawHooks.push(()=>{if(!playing)draw()});
+// checks against an independent computation (Python): half periods, peaks, multipliers and outcomes
+window.relaySelfTest=function(){
+  const r=[],ok=(name,c,v)=>r.push({name,pass:!!c,value:v}),near=(a,b,t)=>Math.abs(a-b)<=t;
+  ok('two cycles',cycles.length===2,cycles.length);
+  ok('half period, unstable',near(cf.h,0.613875,2e-5),cf.h);ok('half period, stable',near(cs.h,1.068605,2e-5),cs.h);
+  ok('peak, unstable',near(cf.peak,1.109521,2e-4),cf.peak);ok('peak, stable',near(cs.peak,4.530615,2e-4),cs.peak);
+  ok('first harmonic, unstable',near(cf.A1,1.133225,1e-3),cf.A1);ok('first harmonic, stable',near(cs.A1,4.619473,1e-3),cs.A1);
+  ok('multiplier, unstable',near(cf.mult[0],1.57921,3e-3),cf.mult);ok('multiplier, stable',near(cs.mult[0],0.62972,3e-3),cs.mult);
+  ok('describing function',near(DF[0].re,-4,1e-12)&&near(DF[1].re,-0.625,1e-12),DF);
+  const s1=simulate(cf.x0.map(v=>v*1.05),1,40),f1=s1.arcs.filter(a=>a.full);ok('unstable +5 % reaches the stable cycle',s1.slide===null&&near(f1[f1.length-1].peak,cs.peak,0.02),f1[f1.length-1].peak);
+  const s2=simulate(cf.x0.map(v=>v*0.95),1,40);ok('unstable -5 % slides from t = 4.908',s2.slide!==null&&near(s2.slide,4.908,0.01),s2.slide);
+  const s3=simulate(fromRest(1.40),-1,60);ok('rest 1.40 slides',s3.slide!==null,s3.slide);
+  const s4=simulate(fromRest(1.45),-1,60);ok('rest 1.45 reaches the cycle',s4.slide===null,s4.slide);
+  const s5=simulate(cf.x0,1,DUR);let z=cf.x0,d5=0;for(let k=0;k<Math.floor(DUR/cf.T);k++){z=poincare(z);d5=Math.max(d5,Math.hypot(z[0]-cf.x0[0],z[1]-cf.x0[1],z[2]-cf.x0[2])/Math.hypot(...cf.x0))}
+  ok('0 % stays on the unstable cycle (relative drift of the state at the switches)',s5.slide===null&&d5<1e-6,d5);
+  return {pass:r.every(x=>x.pass),results:r};
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(snap);
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>

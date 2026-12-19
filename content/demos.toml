@@ -58,6 +58,14 @@ blurb    = "Which sector nonlinearities keep a Lur’e loop stable? Compare line
 artifact = "https://claude.ai/artifact/GPk5V2ENyQoo7GwtCFV4Qa"
 
 [[demo]]
+slug     = "relay-two-limit-cycles"
+title    = "Relay feedback: two limit cycles"
+course   = "00860312"
+ref      = "Example 12.5"
+blurb    = "The describing function predicts a stable and an unstable limit cycle for this relay loop, and both exist. Push the loop off either one, and it ends on the stable cycle or dies out in a sliding mode."
+artifact = "https://claude.ai/artifact/WrmceDmDqxV8YXJbDLrey6"
+
+[[demo]]
 slug     = "relay-autotuner"
 title    = "Relay autotuner"
 course   = "00860312"

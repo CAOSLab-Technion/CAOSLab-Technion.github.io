@@ -187,9 +187,9 @@ details.about code{font-family:"Source Serif 4",Georgia,serif;font-style:italic}
           <label><input type="radio" name="sig" value="res"><span>x − x̂</span></label>
           <label><input type="radio" name="sig" value="meas"><span>Sensor</span></label>
         </div>
-        <div class="btns"><button id="play" class="primary">▶ Play</button><button id="loop" aria-pressed="false">Loop: off</button></div>
+        <div class="btns"><button id="play" class="primary">▶ Play</button><button id="loop" aria-pressed="false" title="Play the clip over and over">Repeat: off</button></div>
         <div class="row"><label for="vol">Volume</label><input id="vol" value="0.6"></div>
-        <p class="hint">All signals are played with the same gain, so the remainder x − x̂ gets quieter as the canceller adapts. Switching the signal keeps the position.</p>
+        <p class="hint">All signals are played with the same gain, so the remainder x − x̂ gets quieter as the canceller adapts. Switching the signal keeps the position. <b>Repeat</b> only concerns the playback: when on, the clip (12 s, or the first 20 s of your file) plays over and over; every pass replays the same simulation from t = 0, so the remainder is loud again at the start of each pass. When off, playback stops at the end of the clip.</p>
       </fieldset>
     </div>
     <fieldset class="simset"><legend>Simulation and graphs</legend>
@@ -618,7 +618,7 @@ function startAudio(at){if(!ANC)return;const ctx=ensureCtx();if(ctx.state==='sus
 function stopSource(){if(AU.src){const s=AU.src;AU.src=null;try{s.stop()}catch(e){}}}
 function stopAudio(){if(!AU.playing)return;AU.off=position();AU.playing=false;stopSource();$('#play').textContent='▶ Play';drawAll()}
 $('#play').addEventListener('click',()=>{try{if(AU.playing)stopAudio();else{if(!ANC)runANC();if(!ANC){say(ancMsg);return}startAudio(AU.off>=ANC.dur-0.02?0:AU.off)}}catch(e){say(e.message)}});
-$('#loop').addEventListener('click',()=>{AU.loop=!AU.loop;$('#loop').textContent=`Loop: ${AU.loop?'on':'off'}`;$('#loop').setAttribute('aria-pressed',String(AU.loop));if(AU.src)AU.src.loop=AU.loop});
+$('#loop').addEventListener('click',()=>{AU.loop=!AU.loop;$('#loop').textContent=`Repeat: ${AU.loop?'on':'off'}`;$('#loop').setAttribute('aria-pressed',String(AU.loop));if(AU.src)AU.src.loop=AU.loop});
 document.querySelectorAll('input[name=sig]').forEach(r=>r.addEventListener('change',()=>{if(AU.playing)startAudio(position());drawAll()}));
 $('#pick').addEventListener('click',()=>{try{ensureCtx()}catch(e){}$('#file').click()});
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;

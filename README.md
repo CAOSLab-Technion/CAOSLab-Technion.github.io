@@ -165,12 +165,13 @@ objects, for example `['Input ', { tex: 'u' }]`.
   norms on diagonal 3x3 matrices, drawn exactly through their gauge functions
   (WebGL).
 * `envelope.js`: the convex envelope of a non-convex function of one variable,
-  `g(x) = x^4 - 2x^2 + 0.4x`: `g` itself for `|x| >= 1` and the chord `-1 + 0.4x`
-  between the two wells. A slider moves the highest line of slope `m` below `g`; it
-  touches `g` at the minimizers of `g(x) - m x`, which also minimize the convex
-  problem with the envelope, except at the chord's slope `m = 0.4`.
+  `g(x) = x^4 - 2x^2 + 0.4x` (`g` itself for `|x| >= 1`, the chord `-1 + 0.4x`
+  on `[-1, 1]`), through its conjugate `g*(m) = sup_x m x - g(x)`. Top: the
+  highest line of slope `m` below `g`, `y = m x - g*(m)`, for a slope set by a
+  slider. Bottom: the gaps from `g` and from the envelope down to that line, which
+  vanish at the minimizers of `g(x) - m x` and `g**(x) - m x`.
   `tests/test_envelope.mjs` checks the closed form against a numerical lower convex
-  hull and the touching points.
+  hull, the conjugate and the touching points.
 * `positivity-bt.js`: positivity destroyed by model order reduction. Balanced
   truncation of a series interconnection of ten first-order lags without its dead
   time, `G(z) = 0.4^9 z^9/(z-0.6)^10`, in discrete time. Ten compartments in a

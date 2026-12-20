@@ -111,15 +111,18 @@ most $r$, that solution therefore also solves the non-convex problem
   \centering
   \visual{envelope}
   \caption{The convex envelope of a non-convex function of one variable,
-  $g(x) = x^4 - 2x^2 + 0.4x$: the largest convex function below $g$, written
-  $g^{**}$. Where $g$ is not convex, the envelope bridges the gap with a chord. It
-  is also the supremum of the affine functions below $g$; the dashed line is the
-  highest one with slope $m$. It touches $g$ at the minimizers of $g(x) - mx$, and
-  these also minimize the convex problem $\min_x g^{**}(x) - mx$, in which $-mx$
-  plays the role of $-2\trace(M^\top X)$ above. So when the convex problem returns
-  a point with $g(x) = g^{**}(x)$, that point also solves the non-convex problem,
-  just as a solution of rank at most $r$ does above. Only at the slope of the
-  chord, $m = 0.4$, does the convex problem have other minimizers.}
+  $g(x) = x^4 - 2x^2 + 0.4x$, seen through its convex conjugate
+  $g^*(m) = \sup_x\, mx - g(x)$. Top: $g$ and its convex envelope $g^{**}$, the
+  largest convex function below $g$; on $[-1, 1]$, $g^{**}$ is the chord that
+  touches $g$ at both ends. The dashed line $y = mx - g^*(m)$ is the highest line of slope
+  $m$ below $g$ and crosses $x = 0$ at $-g^*(m)$; the supremum of these lines over
+  all slopes is $g^{**}$, the conjugate of $g^*$. Bottom: the gaps
+  $g(x) - mx + g^*(m)$ and $g^{**}(x) - mx + g^*(m)$ between each function and the
+  line. Both are nonnegative and vanish where the line touches, so that point
+  minimizes $g(x) - mx$ and the convex $g^{**}(x) - mx$ alike, just as a solution
+  of rank at most $r$ of the convex relaxation solves \eqref{eq:lr}. Only at the
+  slope of the chord, $m = 0.4$, does the gap of $g^{**}$ vanish elsewhere: on the
+  whole chord.}
   \label{fig:envelope}
 \end{figure}
 

@@ -2,7 +2,7 @@
 // g(x) = x^4 - 2x^2 + 0.4x, its convex envelope (g for |x| >= 1, the chord -1 + 0.4x
 // for |x| <= 1), and the highest line of each slope below g.
 // Run: node tests/test_envelope.mjs
-import { g, envelope, support, CHORD } from '../static/js/visuals/envelope.js';
+import { g, envelope, support, conjugate, CHORD } from '../static/js/visuals/envelope.js';
 
 let failures = 0; let checks = 0;
 const check = (name, ok, detail = '') => { checks++; if (!ok) { failures++; console.log(`FAIL ${name} ${detail}`); } };
@@ -62,6 +62,27 @@ const t = support(CHORD.slope);
 check('at the chord slope the line touches at x = -1 and x = 1', t.tie && t.touch.length === 2
   && Math.abs(t.touch[0] + 1) < 1e-9 && Math.abs(t.touch[1] - 1) < 1e-9, JSON.stringify(t));
 check('the line at the chord slope is the chord', Math.abs(t.b + 1) < 1e-9);
+
+// 4. the conjugate: g*(m) = sup_x m x - g(x) on a grid, its kink at the chord's slope
+//    (the touching point jumps from -1 to 1), and g** as the supremum of the lines
+let conjOk = true;
+for (let m = -4; m <= 4.0001; m += 0.1) {
+  let best = -Infinity; for (const x of xs) best = Math.max(best, m * x - g(x));
+  if (Math.abs(best - conjugate(m)) > 1e-6) conjOk = false;
+}
+check('conjugate(m) = sup_x m x - g(x)', conjOk);
+const below04 = support(0.4 - 1e-6).touch; const above04 = support(0.4 + 1e-6).touch;
+check('the touching point jumps from -1 to 1 at the chord slope', below04.length === 1 && Math.abs(below04[0] + 1) < 1e-4
+  && above04.length === 1 && Math.abs(above04[0] - 1) < 1e-4, JSON.stringify([below04, above04]));
+let supOk = true;
+const ms = []; for (let k = 0; k <= 4000; k++) ms.push(-25 + (50 * k) / 4000);
+const conj = ms.map((m) => { let best = -Infinity; for (let i = 0; i < xs.length; i += 10) best = Math.max(best, m * xs[i] - g(xs[i])); return best; });
+for (let i = 0; i < xs.length; i += 50) {
+  const x = xs[i]; if (Math.abs(x) > 1.5) continue;
+  let sup = -Infinity; for (let k = 0; k < ms.length; k++) sup = Math.max(sup, ms[k] * x - conj[k]);
+  if (Math.abs(sup - envelope(x)) > 2e-3) supOk = false;
+}
+check('the supremum of the lines y = m x - g*(m) is the envelope', supOk);
 
 console.log(failures ? `${failures} of ${checks} checks failed` : `all ${checks} checks passed`);
 process.exit(failures ? 1 : 0);

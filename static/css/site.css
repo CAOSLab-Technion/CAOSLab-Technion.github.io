@@ -554,6 +554,18 @@ button.pub-link[aria-expanded="true"] { color: var(--ink); }
 .demo-frame { display: block; width: 100%; height: calc(100svh - 9.5rem); min-height: 30rem;
   border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
 
+/* ---------------------------------------------------------- lecture films */
+/* a film's own page: the film at 16:9, as large as the window below the menu allows */
+.film-frame { display: block; width: min(100%, calc((100svh - 9.5rem) * 16 / 9)); aspect-ratio: 16 / 9; margin: 0 auto;
+  border: 0; border-radius: 8px; background: #0c0e0d; }
+.film-keys { margin: .8rem auto 0; max-width: 52rem; text-align: center; font-family: var(--sans); font-size: .8125rem;
+  line-height: 1.8; color: var(--ink-3); }
+.film-keys kbd { font-family: var(--sans); font-size: .75rem; color: var(--ink-2); white-space: nowrap;
+  padding: .05rem .35rem; border: 1px solid var(--rule-strong); border-radius: 4px; }
+.film-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; margin-top: 1.25rem;
+  padding-top: .75rem; border-top: 1px solid var(--rule); font-family: var(--sans); font-size: .875rem; }
+.film-next { margin-left: auto; text-align: right; }
+
 /* --------------------------------------------------------------- interactive figures */
 .visual { position: relative; width: 100%; }
 .visual canvas { display: block; width: 100%; touch-action: none; }

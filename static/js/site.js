@@ -198,4 +198,17 @@ if (cites.length) {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
 }
+
+// ---------------------------------------------------------------- lecture films
+// A film's page hands the keyboard to the film once it has loaded, so that Space
+// plays it at once, unless the visitor has already moved the focus elsewhere.
+const filmFrame = document.querySelector('iframe.film-frame');
+if (filmFrame) {
+  const focusFilm = () => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    try { filmFrame.contentWindow.focus(); } catch { /* not allowed here */ }
+  };
+  filmFrame.addEventListener('load', focusFilm);
+  try { if (filmFrame.contentDocument?.readyState === 'complete') focusFilm(); } catch { /* another origin */ }
+}
 })();

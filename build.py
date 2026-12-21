@@ -94,6 +94,7 @@ class Site:
         self.software = self.load_toml(CONTENT / "software.toml").get("package", [])
         self.teaching = self.load_toml(CONTENT / "teaching.toml")
         self.demos = self.load_toml(CONTENT / "demos.toml").get("demo", [])
+        self.films = self.load_toml(CONTENT / "films.toml").get("film", [])
         self.news = self.load_toml(CONTENT / "news.toml").get("item", [])
 
         # LaTeX macros shared by every page
@@ -1006,6 +1007,7 @@ class Site:
 
     def build_teaching(self):
         counts = self.demo_counts()
+        film_counts = self.film_counts()
         lect = []
         for y in self.teaching.get("lecturer", []):
             courses = []
@@ -1017,7 +1019,10 @@ class Site:
                 n_demos = counts.get(c.get("number", ""), 0) if c.get("number") else 0
                 demos = (f' <a class="t-demos" href="demos/index.html#c-{attr(c["number"])}">'
                          f'{n_demos} interactive demo{"s" if n_demos != 1 else ""}</a>' if n_demos else "")
-                courses.append(f'<li>{num}{title} <span class="term">{esc(c.get("term", ""))}</span>{demos}</li>')
+                n_films = film_counts.get(c.get("number", ""), 0) if c.get("number") else 0
+                films = (f' <a class="t-demos" href="films/index.html#c-{attr(c["number"])}">'
+                         f'{n_films} lecture film{"s" if n_films != 1 else ""}</a>' if n_films else "")
+                courses.append(f'<li>{num}{title} <span class="term">{esc(c.get("term", ""))}</span>{demos}{films}</li>')
             lect.append(f'<li class="t-year"><span class="t-y">{esc(y["year"])}</span><ul>{"".join(courses)}</ul></li>')
         ta_items = []
         for a in self.teaching.get("assistant", []):
@@ -1065,11 +1070,14 @@ class Site:
         return counts
 
     def teaching_subnav(self, root: str, current: str) -> str:
-        """Sub-menu shared by the Teaching page and the demos page (only when there are demos)."""
-        if not self.valid_demos():
+        """Sub-menu shared by the Teaching page, the demos page and the films page (only when there are demos or films)."""
+        links = [("courses", f"{root}teaching.html", "Courses")]
+        if self.valid_demos():
+            links.append(("demos", f"{root}demos/index.html", "Interactive demos"))
+        if self.valid_films():
+            links.append(("films", f"{root}films/index.html", "Lecture films"))
+        if len(links) == 1:
             return ""
-        links = [("courses", f"{root}teaching.html", "Courses"),
-                 ("demos", f"{root}demos/index.html", "Interactive demos")]
         cur = ' aria-current="page"'
         items = "".join(f'<li><a href="{href}"{cur if key == current else ""}>{label}</a></li>'
                         for key, href, label in links)
@@ -1128,6 +1136,93 @@ references point to the lecture notes.</p></header>
             self.write_page(f"demos/{d['slug']}.html", d["title"], content, active="teaching.html",
                             description=d.get("blurb", ""), body_class="demo-page")
 
+    # ------------------------------------------------------------------ lecture films
+    def film_ok(self, f: dict) -> bool:
+        if not f.get("slug") or not f.get("title"):
+            self.warn("films.toml: every film needs a slug and a title")
+            return False
+        if not (STATIC / "films" / f"{f['slug']}.html").exists():
+            self.warn(f"films.toml: static/films/{f['slug']}.html not found")
+            return False
+        return True
+
+    def valid_films(self) -> list:
+        return [f for f in self.films if self.film_ok(f)]
+
+    def film_counts(self) -> dict:
+        counts: dict[str, int] = {}
+        for f in self.valid_films():
+            counts[f.get("course", "")] = counts.get(f.get("course", ""), 0) + 1
+        return counts
+
+    def films_list_html(self, root: str) -> str:
+        """The films grouped by course, for the films page."""
+        titles = self.course_titles()
+        groups: dict[str, list] = {}
+        for f in self.valid_films():
+            groups.setdefault(f.get("course", ""), []).append(f)
+        blocks = []
+        for num, fs in groups.items():
+            if num and num not in titles:
+                self.warn(f"films.toml: course {num} is not in teaching.toml")
+            cid = f"c-{num or 'other'}"
+            head = (f'<span class="c-num">{esc(num)}</span> ' if num else "") + esc(titles.get(num, "Other films"))
+            items = []
+            for f in fs:
+                length = (f' <span class="demo-ref"><span class="visually-hidden">length </span>{esc(f["length"])}</span>'
+                          if f.get("length") else "")
+                blurb = f'<p class="demo-blurb">{esc(f["blurb"])}</p>' if f.get("blurb") else ""
+                items.append(f'<li><a class="demo-link" href="{root}films/{attr(f["slug"])}.html">'
+                             f'{esc(f["title"])}</a>{length}{blurb}</li>')
+            blocks.append(f'<section aria-labelledby="{cid}"><h2 id="{cid}">{head}</h2>'
+                          f'<ul class="demo-list">{"".join(items)}</ul></section>')
+        return f'<div class="demo-courses">{"".join(blocks)}</div>'
+
+    FILM_KEYS = ('<kbd>Space</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> 5 seconds back or forward · '
+                 '<kbd>Page Up</kbd> <kbd>Page Down</kbd> previous or next scene · '
+                 '<kbd>L</kbd> lecture mode, which stops at the end of each scene · '
+                 '<kbd>M</kbd> sound on or off · <kbd>F</kbd> full screen')
+
+    def build_films(self):
+        films = self.valid_films()
+        if not films:
+            return
+        # the list of all films, a sub-page of Teaching
+        content = f"""
+<header class="page-head"><h1>Lecture films</h1>
+<p class="lede">Short animated films that sum up the lectures, three and a half to five minutes
+each, with music. Each opens on its own page and plays in the browser.</p></header>
+{self.teaching_subnav("../", "films")}
+{self.films_list_html("../")}"""
+        self.write_page("films/index.html", "Lecture films", content, active="teaching.html",
+                        description="Short animated films that sum up the lectures of the lab's courses, playing in the browser.")
+        # one page per film, with the previous and next film of its course
+        titles = self.course_titles()
+        for f in films:
+            root = "../"
+            src = f"{root}static/films/{attr(f['slug'])}.html"
+            num = f.get("course", "")
+            course = (f' <span aria-hidden="true">›</span> <a href="index.html#c-{attr(num)}">'
+                      f'<span class="c-num">{esc(num)}</span> {esc(titles[num])}</a>' if num in titles else "")
+            same = [g for g in films if g.get("course", "") == num]
+            i = same.index(f)
+            prev = (f'<a class="film-prev" rel="prev" href="{attr(same[i - 1]["slug"])}.html">'
+                    f'<span aria-hidden="true">← </span>{esc(same[i - 1]["title"])}</a>' if i > 0 else "<span></span>")
+            nxt = (f'<a class="film-next" rel="next" href="{attr(same[i + 1]["slug"])}.html">'
+                   f'{esc(same[i + 1]["title"])}<span aria-hidden="true"> →</span></a>' if i + 1 < len(same) else "")
+            content = f"""
+<header class="demo-head">
+  <p class="crumb"><a href="{root}teaching.html">Teaching</a> <span aria-hidden="true">›</span> <a href="index.html">Lecture films</a>{course}</p>
+  <h1 class="visually-hidden">{esc(f['title'])}</h1>
+  <a class="demo-full" href="{src}">Open full screen</a>
+</header>
+<iframe class="film-frame" src="{src}" title="{attr(f['title'])} (lecture film)" allowfullscreen></iframe>
+<p class="film-keys">{self.FILM_KEYS}</p>
+<nav class="film-nav" aria-label="Previous and next film">{prev}{nxt}</nav>"""
+            page_title = f"{titles[num]}, {f['title']}" if num in titles else f["title"]
+            self.write_page(f"films/{f['slug']}.html", page_title, content, active="teaching.html",
+                            description=f.get("blurb", ""), body_class="film-page")
+
     def build_404(self):
         content = """
 <header class="page-head"><h1>Page not found</h1>
@@ -1176,6 +1271,7 @@ the <a href="publications.html">publication list</a> has all papers.</p></header
         self.build_people()
         self.build_teaching()
         self.build_demos()
+        self.build_films()
         self.build_tex_pages()
         self.build_404()
         self.write_meta()

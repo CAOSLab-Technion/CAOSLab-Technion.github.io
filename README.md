@@ -32,6 +32,7 @@ Pushing to `main` rebuilds and deploys the site automatically (see Deployment).
 | Software packages | `content/software.toml` |
 | Courses | `content/teaching.toml` |
 | Interactive course demos (Teaching page) | `content/demos.toml`, files in `static/demos/` |
+| Lecture films (Teaching page) | `content/films.toml`, files in `static/films/` |
 | News on the home page | `content/news.toml` |
 | LaTeX macros shared by all pages and MathJax | `content/macros.tex` |
 | Page layout | `templates/base.html` |
@@ -304,6 +305,23 @@ The entries appear in the order of the file. To update a demo, replace its HTML
 file. Demos from claude.ai that save a CSV through claude.ai fall back to the
 clipboard elsewhere, so the copies here save the file in the browser instead
 (marked "website copy" in their `exportText` function).
+
+## Lecture films
+
+The lecture films (short animated summaries of the lectures) have their own page,
+`films/index.html`, another sub-page of Teaching (Courses | Interactive demos |
+Lecture films), and each course on the Teaching page links to its films. The page
+lists them by course; every film gets its own page, `films/<slug>.html`, which shows
+it at 16:9 below the menu with its keys, the previous and next film of the course,
+and a link to open it full screen. The page hands the keyboard to the film once it
+has loaded (in `static/js/site.js`), so Space plays it at once.
+
+Each film is one self-contained HTML file, `static/films/<slug>.html` (about 0.8 MB,
+fonts included), built from the code of a Motion film on claude.ai with a player of
+its own that also synthesizes the film's music. They are website copies: they do
+not look for a soundtrack next to the file. To add or update a film, put its file
+there and give it a `[[film]]` entry in `content/films.toml` with `slug`, `title`,
+`course`, and optionally `length` and `blurb`, in the order the films should appear.
 
 ## Deployment on GitHub Pages
 

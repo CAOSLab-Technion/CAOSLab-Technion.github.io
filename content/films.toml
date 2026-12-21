@@ -1,0 +1,136 @@
+# ---------------------------------------------------------------------------
+# Lecture films: short animated summaries of the lectures, listed on the page
+# "Lecture films" (a sub-page of Teaching) under their course (`course` = a
+# course number from teaching.toml), in the order given here.
+# Each film is one self-contained HTML file, static/films/<slug>.html, built
+# from the code of Christian's Motion film on claude.ai (`film`) with a player
+# of its own, which also plays the film's score; the site gives it its own
+# page, films/<slug>.html. To update a film, replace its file.
+# `title` and `blurb` are the film's title card (Lecture 1 and the sliding mode
+# derivations have no list of topics there, so theirs names their scenes);
+# `length` is the running time.
+# ---------------------------------------------------------------------------
+
+# Nonlinear Control (00860312)
+
+[[film]]
+slug   = "nonlinear-control-01"
+title  = "Lecture 1: Models, nonlinear phenomena, linearization"
+course = "00860312"
+length = "4:23"
+blurb  = "Finite escape · state space and Lur’e form · equilibria and phase portraits · limit cycles · linearization along a trajectory"
+film   = "https://claude.ai/artifact/WzEtw9fEQG5D4r8WUwPiDc"
+
+[[film]]
+slug   = "nonlinear-control-02"
+title  = "Lecture 2: Stability of equilibria and Lyapunov’s methods"
+course = "00860312"
+length = "4:05"
+blurb  = "Linearization method · local controllability · phase portraits · Lyapunov’s theorem"
+film   = "https://claude.ai/artifact/DijVetL6YYFEEs3iWxM5Pd"
+
+[[film]]
+slug   = "nonlinear-control-03"
+title  = "Lecture 3: Global stability, LaSalle and limit cycles"
+course = "00860312"
+length = "4:00"
+blurb  = "Lyapunov equation · LaSalle’s theorem · Poincaré–Bendixson · Poincaré maps"
+film   = "https://claude.ai/artifact/QWxDrvxH9JyPEDPCdbEEho"
+
+[[film]]
+slug   = "nonlinear-control-04"
+title  = "Lecture 4: Poincaré maps in action and time-varying systems"
+course = "00860312"
+length = "3:34"
+blurb  = "Jigsaw pendulum · Lyapunov functions for A(t) · Barbalat’s lemma"
+film   = "https://claude.ai/artifact/VP4bEC6FM2MuJM9DK7q2yJ"
+
+[[film]]
+slug   = "nonlinear-control-05"
+title  = "Lecture 5: Numerical Lyapunov methods and sliding mode control"
+course = "00860312"
+length = "4:37"
+blurb  = "SDPs · S-procedure · sums of squares · sliding surfaces · chattering"
+film   = "https://claude.ai/artifact/3BLHtjdeU1PwGNWCZ31SXR"
+
+[[film]]
+slug   = "nonlinear-control-06"
+title  = "Lecture 6: Adaptive sliding control and input–output stability"
+course = "00860312"
+length = "4:14"
+blurb  = "Time-varying boundary layers · adaptation laws · persistent excitation · Nyquist · norms and inner products"
+film   = "https://claude.ai/artifact/CRCpE7GbuzNUVwAcfkzKya"
+
+[[film]]
+slug   = "nonlinear-control-sliding-mode-derivations"
+title  = "Sliding mode control: every derivation, step by step"
+course = "00860312"
+length = "4:59"
+blurb  = "Derivations for Lecture 6: sliding surface · reaching in finite time · robust gain · boundary layer · adaptive control"
+film   = "https://claude.ai/artifact/887vnzAyNpucwCG1uhNdAe"
+
+[[film]]
+slug   = "nonlinear-control-07"
+title  = "Lecture 7: Input–output stability"
+course = "00860312"
+length = "4:37"
+blurb  = "Induced norms · small-gain theorem · circle criterion · passivity"
+film   = "https://claude.ai/artifact/6Q4evv4M3qEUgcuKfu8Dy8"
+
+[[film]]
+slug   = "nonlinear-control-08"
+title  = "Lecture 8: Passivity and the Popov criterion"
+course = "00860312"
+length = "4:59"
+blurb  = "Passivity theorem · KYP lemma · positive realness · Popov criterion"
+film   = "https://claude.ai/artifact/2HDgyLVzQJ6xRJn253A1Ey"
+
+# Mathematical Foundations — Analysis and Algebra (00860170)
+
+[[film]]
+slug   = "mathematical-foundations-01"
+title  = "Lecture 1: Sets, numbers and sequences"
+course = "00860170"
+length = "4:20"
+blurb  = "Sets · complex numbers · mappings · induction · convergence · completeness"
+film   = "https://claude.ai/artifact/P74pcKs39Cgfkcup3kKT9j"
+
+[[film]]
+slug   = "mathematical-foundations-02"
+title  = "Lecture 2: Supremum, series and continuity"
+course = "00860170"
+length = "4:22"
+blurb  = "Supremum · limit superior · convergence tests · continuity · fixed points"
+film   = "https://claude.ai/artifact/UnUCv6Q6cYwexigyqRTcuL"
+
+[[film]]
+slug   = "mathematical-foundations-03"
+title  = "Lecture 3: Derivatives and the mean value theorem"
+course = "00860170"
+length = "4:23"
+blurb  = "Fixed-point proof · Landau symbols · rules · extrema · mean value theorem"
+film   = "https://claude.ai/artifact/BV8bq6M5Cjj4jEaRNyGJR2"
+
+[[film]]
+slug   = "mathematical-foundations-04"
+title  = "Lecture 4: Uniform convergence, power series and Taylor"
+course = "00860170"
+length = "3:44"
+blurb  = "Pointwise vs. uniform · M-test · power series · Taylor formula"
+film   = "https://claude.ai/artifact/VapVq1AGzwZZnSouUUJTuF"
+
+[[film]]
+slug   = "mathematical-foundations-05"
+title  = "Lecture 5: Linear and normed spaces"
+course = "00860170"
+length = "4:06"
+blurb  = "Vector spaces · norms · Hölder and Minkowski · Banach spaces"
+film   = "https://claude.ai/artifact/1thhKM8dypapnAVJnurWth"
+
+[[film]]
+slug   = "mathematical-foundations-06"
+title  = "Lecture 6: Continuity, compactness and Picard–Lindelöf"
+course = "00860170"
+length = "4:57"
+blurb  = "Closed sets · continuous and linear maps · compact sets · fixed points and ODEs"
+film   = "https://claude.ai/artifact/UH5MtcDPP81cMtupNnvm9s"

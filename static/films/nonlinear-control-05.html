@@ -2232,10 +2232,12 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
@@ -2256,7 +2258,7 @@ window.W = (function () {
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, anchor:'c'|'l'|'r'}
@@ -2927,7 +2929,7 @@ kit.scene('uncertain', {
     pl.lbl(22, pl.Y(1.8) - 34, '±(Δ_F + μ)', { c: 'a', at: 15.6, size: 26, a: 'l' });
     pl.lbl(pl.X(0.15), pl.Y(-1.5), '±Δ_F', { c: 't', at: 13.0, size: 26, a: 'l' });
     pl.lbl(pl.X(6.3), pl.Y(-1.5), 'F − !hat{F}', { at: 14.4, size: 26, a: 'l' });
-    this.parts = W.put(kit, [W.Head(kit, 'Robust control', 'Sliding controller with uncertainty in F'), pl,
+    this.parts = W.put(kit, [W.Head(kit, 'Robust control', 'Sliding controller with uncertainty in $F$'), pl,
       W.Eq(kit, { x: 620, y: 220, size: 30, at: [0.4, 4.6, 8.8, 12.0],
         steps: ['|F − !hat{F}| ≤ Δ_F: u = !hat{u} := !frac{−μ~sign(σ) + p^{!t{T}}(!dot{x}_d − !hat{f}(x,t))}{p^{!t{T}}g(x,t)} // ⇒ !dot{σ} = −μ~sign(σ) + p_n(F(x,t) − !hat{F}(x,t))',
           'u = !hat{u} − !frac{η(x,t)}{p^{!t{T}}g(x,t)}sign(σ), η(x,t) ≥ p_nΔ_F // !dot{V} = sign(σ)!dot{σ} = −μ − η + sign(σ)p_n(F − !hat{F}) ≤ −μ',

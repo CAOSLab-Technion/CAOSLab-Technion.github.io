@@ -2271,10 +2271,12 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
@@ -2295,7 +2297,7 @@ window.W = (function () {
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, a:'c'|'l'|'r'}
@@ -2777,7 +2779,7 @@ kit.scene('epsdelta', {
     pl.dot(a, fa, { c: 'w', r: 9, at: 1.2 }); pl.dot(a, fa + 0.9, { c: 'a', r: 10, ring: true, at: 11.4 });
     this.le = pl.lbl(0, 0, '2ε', { c: 'a', at: 1.8, size: 30, a: 'l' }); this.ld = pl.lbl(0, -26, '2δ', { c: 't', at: 2.4, size: 30 });
     Object.assign(this, { pl, a, fa, dl, D: [0.7, 0.4, 0.2].map(dl) });
-    this.parts = W.put(kit, [W.Head(kit, 'Continuity', 'The ε-δ criterion'), pl,
+    this.parts = W.put(kit, [W.Head(kit, 'Continuity', 'The $ε$-$δ$ criterion'), pl,
       W.Eq(kit, { x: 110, y: 290, size: 38, align: 'left', at: [0.4, 6.0, 10.6],
         steps: ['∀ε>0 ~ ∃δ>0: // |x−a|<δ@t ⟹ |f(x)−f(a)|<ε@a', 'f(x) = |x|: // !vl |x|−|a| !vl ≤ |x−a| < δ := ε', '!t{jump:} ~ ∃ε>0 ~ ∀δ>0 ~ ∃x: // |x−a|<δ, ~ |f(x)−f(a)| ≥ ε@a'] }),
       W.Say(kit, [[0.5, 'Every $ε$-band around $f(a)$ is met by some $δ$-interval around $a$.'], [6.1, 'For $|x|$, the reverse triangle inequality gives $δ = ε$.'], [10.7, 'At a jump, no $δ$ works once $ε$ is smaller than the jump.'], [14.2, 'The criterion is equivalent to continuity along sequences.']])]);
@@ -2933,7 +2935,7 @@ kit.scene('recap', {
     this.w = kit.h('<div class="words recap-w" style="left:130px;top:270px;width:680px"><p class="kick">Lecture 2</p><h2 class="big" style="font-size:112px">In one board</h2><p class="sub" style="color:var(--main)">Next: derivatives and the mean value theorem</p></div>');
     kit.stage.append(this.w); this.ws = [...this.w.children];
     const rows = [['Supremum', 'sup S = !t{least upper bound}'], ['Limit superior', 'limsup x_k = lim_{k→∞} sup_{n≥k} x_n'], ['Geometric series', '!sum x^k = !frac{1}{1−x}, ~ |x|<1'], ['Harmonic series', '!sum !frac{1}{k} = ∞, ~ !sum !frac{1}{k^2} ≤ 2'],
-      ['Ratio test', 'limsup !lv !frac{x_{k+1}}{x_k} !rv < 1'], ['ε-δ continuity', '|x−a|<δ ⟹ |f(x)−f(a)|<ε'], ['Lipschitz', '|f(x)−f(x′)| ≤ L|x−x′|'], ['Fixed-point theorem', 'x_k = f(x_{k−1}) → ξ = f(ξ)']];
+      ['Ratio test', 'limsup !lv !frac{x_{k+1}}{x_k} !rv < 1'], ['$ε$-$δ$ continuity', '|x−a|<δ ⟹ |f(x)−f(a)|<ε'], ['Lipschitz', '|f(x)−f(x′)| ≤ L|x−x′|'], ['Fixed-point theorem', 'x_k = f(x_{k−1}) → ξ = f(ξ)']];
     this.parts = W.put(kit, rows.flatMap(([s, f], i) => [W.Note(kit, 860, 150 + i * 94, s, 0.6 + i * 0.4, { c: 'w', w: 400 }), W.Lbl(1270, 171 + i * 94, f, { c: i === 7 ? 'a' : 't', at: 0.9 + i * 0.4, size: 30, a: 'l' })]));
   },
   render(t, kit) {

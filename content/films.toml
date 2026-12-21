@@ -8,7 +8,7 @@
 # page, films/<slug>.html. To update a film, replace its file.
 # `title` and `blurb` are the film's title card (Lecture 1 and the sliding mode
 # derivations have no list of topics there, so theirs names their scenes);
-# `length` is the running time.
+# `length` is the running time. Maths in a blurb is written as \( ... \), as on the project pages.
 # ---------------------------------------------------------------------------
 
 # Nonlinear Control (00860312)
@@ -42,7 +42,7 @@ slug   = "nonlinear-control-04"
 title  = "Lecture 4: Poincaré maps in action and time-varying systems"
 course = "00860312"
 length = "3:34"
-blurb  = "Jigsaw pendulum · Lyapunov functions for A(t) · Barbalat’s lemma"
+blurb  = 'Jigsaw pendulum · Lyapunov functions for \(A(t)\) · Barbalat’s lemma'
 film   = "https://claude.ai/artifact/VP4bEC6FM2MuJM9DK7q2yJ"
 
 [[film]]

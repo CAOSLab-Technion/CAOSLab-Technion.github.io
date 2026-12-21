@@ -2100,7 +2100,7 @@ window.W = (function () {
       case 'lp': case 'lb': return Object.assign(delim(n === 'lp' ? '(' : '[', 2.4), { cL: 'inner' }); case 'rp': case 'rb': return Object.assign(delim(n === 'rp' ? ')' : ']', 2.4), { cR: 'inner' });
       case 'lc': return { h: '<span class="mr">{</span>', c: 'open', H: 0.75, D: 0.25 }; case 'rc': return { h: '<span class="mr">}</span>', c: 'close', H: 0.75, D: 0.25 };
       case 'nl': return { h: '<span class="ms1">∥</span>', c: 'ord', H: 0.85, D: 0.35 }; case 'vl': return { h: '<span class="ms1">∣</span>', c: 'ord', H: 0.85, D: 0.35 };
-      case 'int': return { h: '<span class="ms2">∫</span>', c: 'op', H: 1.36, D: 0.862, ic: 0.444 };
+      case 'int': return { h: '<span class="ms2">∫</span>', c: 'op', H: 1.36, D: 0.862, ic: 0.444 }; case 'inti': return { h: '<span class="ms1">∫</span>', c: 'op', H: 0.806, D: 0.306, ic: 0.194 };
       case 'sum': return { h: '<span class="ms2">∑</span>', c: 'op', H: 1.05, D: 0.55, lim: 1 };
       case 'sp': return { c: 'sp', w: 3 / 18 }; case 'qq': return { c: 'sp', w: 1 };
       default: return { h: esc(n), c: 'ord', H: 0.7, D: 0 };
@@ -2232,24 +2232,33 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
     o = Object.assign({ x: 120, b: 56, w: 1600, end: null }, o);
-    const els = items.map((it) => { const g = mk('div', 'words say'); g.style.cssText = 'left:' + o.x + 'px;bottom:' + o.b + 'px;width:' + o.w + 'px'; const p = mk('p', 'say-l'); p.textContent = it[1]; g.append(p); return { g, p, t: it[0] }; });
+    // a caption may hold $...$ pieces, typeset like the equations; such a caption fades in word by word here
+    const els = items.map((it) => { const g = mk('div', 'words say'); g.style.cssText = 'left:' + o.x + 'px;bottom:' + o.b + 'px;width:' + o.w + 'px'; const p = mk('p', 'say-l'); g.append(p); let ws = null;
+      if (it[1].indexOf('$') < 0) p.textContent = it[1];
+      else { ws = []; it[1].split(/(\$[^$]+\$)/).forEach((s) => { if (!s) return;
+        if (s[0] === '$') { const e = mk('span', 'sw sm', P(s.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; p.append(e); ws.push(e); return; }
+        s.split(/(\s+)/).forEach((w) => { if (!w) return; if (/^\s+$/.test(w)) { p.append(document.createTextNode(' ')); return; } const e = mk('span', 'sw'); e.textContent = w; e.style.display = 'inline-block'; p.append(e); ws.push(e); }); }); }
+      return { g, p, t: it[0], ws }; });
     return { els, mount(stage) { els.forEach((e) => stage.append(e.g)); },
       render(t) { els.forEach((e, i) => { const nx = els[i + 1] ? els[i + 1].t - 0.3 : o.end != null ? o.end : 1e9;
         e.g.style.opacity = t < e.t - 0.05 ? 0 : t < nx ? 1 : 1 - eo(sg(t, nx, nx + 0.3));
-        kit.TextFx.fadeFromRight(e.p, t, e.t, { stagger: 0.045, dur: 0.45, dx: 26 }); }); } };
+        if (e.ws) e.ws.forEach((w, j) => { const a = e.t + j * 0.045, q = eo(sg(t, a, a + 0.45)); w.style.opacity = q.toFixed(3); w.style.transform = 'translateX(' + ((1 - q) * 26).toFixed(1) + 'px)'; });
+        else kit.TextFx.fadeFromRight(e.p, t, e.t, { stagger: 0.045, dur: 0.45, dx: 26 }); }); } };
   };
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, a:'c'|'l'|'r'}
@@ -2483,7 +2492,7 @@ kit.scene('escape', {
       W.Eq(kit, { x: 525, y: 225, size: 58, at: [0.4, 2.8, 5.0], steps: ['!dot{y} = y^2 + u', '!dot{y} = y^2 −ky#u', '!dot{y} = y(y−k)#u'], marks: [{ k: ['u'], s: 2, at: 5.9, kind: 'under' }] }),
       W.Eq(kit, { x: 525, y: 545, size: 46, at: [9.8, 13.6, 17.0], steps: ['!t{linearization at y = 0:} !dot{y} = −ky', 'y(t) = !frac{k~y(0)}{e^{kt}(k−y(0)) + y(0)}', 'y(t) = !frac{k~y(0)}{e^{kt}(k−y(0)) + y(0)} // 0 ≤ t < t_e = !frac{1}{k}~log!lp!frac{y(0)}{y(0)−k}!rp'] }),
       pl, W.Lbl(X(0), 472, '0', { at: 6.2, c: 't' }), W.Lbl(X(1), 472, 'k', { at: 6.3, c: 'a' }), W.Lbl(920, 420, 'y', { at: 6.0, a: 'l' }),
-      W.Say(kit, [[0.5, 'Close the loop around ẏ = y² + u with the linear feedback u = −ky.'], [5.4, 'Below y = k the right-hand side pushes every solution to zero.'], [9.9, 'Its linearization ẏ = −ky claims that all solutions converge.'], [13.7, 'Above y = k the solution escapes to infinity in finite time.'], [17.9, 'Linear models give local answers. We need global guarantees.']])]);
+      W.Say(kit, [[0.5, 'Close the loop around $!dot{y} = y^2 + u$ with the linear feedback $u = −ky$.'], [5.4, 'Below $y = k$ the right-hand side pushes every solution to zero.'], [9.9, 'Its linearization $!dot{y} = −ky$ claims that all solutions converge.'], [13.7, 'Above $y = k$ the solution escapes to infinity in finite time.'], [17.9, 'Linear models give local answers. We need global guarantees.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2516,7 +2525,7 @@ kit.scene('amplitude', {
           '(y^*,z^*) = (r,−r^2) // !tilde{A} = !mat{2r−1 & 1 ; −1 & 0}',
           '!tilde{A} = !mat{2r−1 & 1 ; −1 & 0} // !t{stable} ⇔ 2r−1 < 0 ⇔ r < !frac{1}{2}'],
         marks: [{ k: ['r', '<|1', '!frac{1}{2}'], s: 3, at: 15.0, kind: 'box' }] }),
-      W.Say(kit, [[0.5, 'PI control of ẏ = y² + u: integral action forces any equilibrium to y* = r.'], [5.2, 'Same loop, different constant references: converging, ringing, diverging.'], [9.2, 'With z = ∫e dt, the closed loop has the equilibrium (r, −r²).'], [13.4, 'Its linearization is stable only for r < ½: the amplitude decides stability.']])]);
+      W.Say(kit, [[0.5, 'PI control of $!dot{y} = y^2 + u$: integral action forces any equilibrium to $y^* = r$.'], [5.2, 'Same loop, different constant references: converging, ringing, diverging.'], [9.2, 'With $z = !inti e~dt$, the closed loop has the equilibrium $(r, −r^2)$.'], [13.4, 'Its linearization is stable only for $r < 1/2$: the amplitude decides stability.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2542,7 +2551,7 @@ kit.scene('frequency', {
     this.parts = W.put(kit, [W.Head(kit, 'Nonlinear phenomena', 'Frequency dependence'), top, bot,
       W.Eq(kit, { x: 540, y: 250, size: 50, at: [0.4], steps: ['!dot{y} = y^2 + e + !int e~dt, // e = r − y'] }),
       W.Note(kit, 130, 520, 'Mean value zero: bounded output', 3.8, { c: 't', w: 780 }), W.Note(kit, 130, 590, 'Frequency zero: unstable, the output escapes', 8.6, { c: 'a', w: 780 }),
-      W.Say(kit, [[0.5, 'The same PI loop also depends on the frequency of the reference.'], [3.6, 'r(t) = sin(5t) keeps the output bounded: its mean value is zero.'], [7.8, 'r ≡ 1 = cos(0⋅t) has the same amplitude but frequency zero: the output escapes.']])]);
+      W.Say(kit, [[0.5, 'The same PI loop also depends on the frequency of the reference.'], [3.6, '$r(t) = sin(5t)$ keeps the output bounded: its mean value is zero.'], [7.8, '$r ≡ 1 = cos(0⋅t)$ has the same amplitude but frequency zero: the output escapes.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2569,7 +2578,7 @@ kit.scene('statespace', {
           'x = !mat{x_1 ; x_2} := !mat{θ ; !dot{θ}} // !ddot{θ}#dd = −!frac{b}{ml}!dot{θ}#b − !frac{g}{l}sin(θ)#g + !frac{u}{ml}#u',
           '!dot{x}_1 = x_2 // !dot{x}_2#dd = −!frac{b}{ml}x_2#b − !frac{g}{l}sin(x_1)#g + !frac{u}{ml}#u',
           '!dot{x}_1 = x_2 // !dot{x}_2#dd = −!frac{b}{ml}x_2#b − !frac{g}{l}sin(x_1)#g + !frac{u}{ml}#u // !dot{x} = f(x,u)@a'] }),
-      W.Say(kit, [[0.5, 'The pendulum in signal space: one second-order equation for the angle θ.'], [3.8, 'Solve for the highest derivative.'], [7.2, 'Choose the angle and the angular velocity as the states x₁ and x₂.'], [10.0, 'Two first-order equations: the state-space form ẋ = f(x, u), affine in u.']])]);
+      W.Say(kit, [[0.5, 'The pendulum in signal space: one second-order equation for the angle $θ$.'], [3.8, 'Solve for the highest derivative.'], [7.2, 'Choose the angle and the angular velocity as the states $x_1$ and $x_2$.'], [10.0, 'Two first-order equations: the state-space form $!dot{x} = f(x, u)$, affine in $u$.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2603,7 +2612,7 @@ kit.scene('lure', {
       W.Eq(kit, { x: 910, y: 480, size: 44, vmid: true, at: [1.9, 8.2], steps: ['G(s)@t', '!frac{mg}{mls^2+bs}@t'] }),
       W.Eq(kit, { x: 910, y: 710, size: 50, vmid: true, at: [2.3, 8.2], steps: ['ψ(·)@a', 'sin(·)@a'] }),
       W.Lbl(690, 446, 'u', { at: 2.6 }), W.Lbl(1240, 446, 'y', { at: 2.8 }), W.Lbl(566, 540, '−', { at: 2.9, size: 44 }),
-      W.Say(kit, [[0.5, 'Many systems split into a linear system G and a static nonlinearity ψ in feedback.'], [5.6, 'The unforced pendulum is one: gravity enters only through sin(θ).'], [9.6, 'Linear tools apply to G; ψ needs only coarse bounds.']])]);
+      W.Say(kit, [[0.5, 'Many systems split into a linear system $G$ and a static nonlinearity $ψ$ in feedback.'], [5.6, 'The unforced pendulum is one: gravity enters only through $sin(θ)$.'], [9.6, 'Linear tools apply to $G$; $ψ$ needs only coarse bounds.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2634,8 +2643,8 @@ kit.scene('equilibria', {
           '!dot{θ} = !ddot{θ} = 0: // mg~sin(θ^*) = u^*',
           'u^* = 0: // sin(θ^*) = 0 ⇒ θ^* = kπ@a, k ∈ ℤ',
           'u^* = mg: // mg~sin(θ^*) = mg ⇒ θ^* = (2k+!frac{1}{2})π@a'] }),
-      W.Note(kit, 1075, 640, 'k even: hanging', 9.0, { w: 280, c: 't' }), W.Note(kit, 1365, 640, 'k odd: inverted', 9.3, { w: 260, c: 'a' }), W.Note(kit, 1635, 640, 'u* = mg', 12.3, { w: 260, c: 'w' }),
-      W.Say(kit, [[0.5, 'At an equilibrium nothing changes: all derivatives vanish.'], [3.6, 'For the pendulum, zero velocity and acceleration leave a torque balance.'], [8.8, 'Without torque: θ* = kπ, hanging for even k, inverted for odd k.'], [12.2, 'With u* = mg it rests horizontally; for |u*| > mg it never rests.']])]);
+      W.Note(kit, 1075, 640, '$k$ even: hanging', 9.0, { w: 280, c: 't' }), W.Note(kit, 1365, 640, '$k$ odd: inverted', 9.3, { w: 260, c: 'a' }), W.Note(kit, 1635, 640, '$u^* = mg$', 12.3, { w: 260, c: 'w' }),
+      W.Say(kit, [[0.5, 'At an equilibrium nothing changes: all derivatives vanish.'], [3.6, 'For the pendulum, zero velocity and acceleration leave a torque balance.'], [8.8, 'Without torque: $θ^* = kπ$, hanging for even $k$, inverted for odd $k$.'], [12.2, 'With $u^* = mg$ it rests horizontally; for $|u^*| > mg$ it never rests.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2662,7 +2671,7 @@ kit.scene('portrait', {
     [-P, P, 3 * P].forEach((x) => ph.dot(x, 0, { c: 't', ring: true, at: 8.2, r: 14 }));
     this.parts = W.put(kit, [W.Head(kit, 'Phase portrait', 'The damped pendulum'), ph,
       W.Lbl(1500, 215, '!ddot{θ} = −!dot{θ} − sin(θ)', { at: 0.6, size: 44 }),
-      W.Say(kit, [[0.5, 'Each arrow shows where the state of the damped pendulum moves next.'], [4.3, 'Solutions settle at the hanging equilibria θ* = 2kπ.'], [8.2, 'The inverted equilibria (2k+1)π repel: only exceptional solutions reach them.'], [11.8, 'Why? That is the subject of stability theory, next lecture.']])]);
+      W.Say(kit, [[0.5, 'Each arrow shows where the state of the damped pendulum moves next.'], [4.3, 'Solutions settle at the hanging equilibria $θ^* = 2kπ$.'], [8.2, 'The inverted equilibria $(2k+1)π$ repel: only exceptional solutions reach them.'], [11.8, 'Why? That is the subject of stability theory, next lecture.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2692,7 +2701,7 @@ kit.scene('cycles', {
       W.Eq(kit, { x: 1200, y: 190, size: 50, at: [0.4], steps: ['x(t+T) = x(t), T > 0'] }),
       W.Note(kit, 150, 268, 'Linear oscillator', 5.3, { c: 't', w: 420 }), W.Note(kit, 750, 268, 'Undamped pendulum', 10.5, { c: 'g', w: 420 }), W.Note(kit, 1350, 268, 'Van der Pol', 14.9, { c: 'a', w: 420 }),
       W.Lbl(360, 760, '!dot{x} = !mat{0 & −α ; α & 0} x', { at: 5.6, size: 36 }), W.Lbl(960, 760, '!ddot{θ} = −10 sin(θ)', { at: 10.8, size: 36 }), W.Lbl(1560, 760, '!ddot{y} = (1−y^2)!dot{y} − y', { at: 15.1, size: 36 }),
-      W.Say(kit, [[0.5, 'A limit cycle is a nonconstant periodic solution: x(t + T) = x(t).'], [5.6, 'Linear oscillator: a continuum of circles; the initial condition sets the amplitude.'], [10.8, 'Undamped pendulum: also a continuum, but large swings take longer.'], [15.2, 'Van der Pol: one isolated cycle attracts solutions from inside and outside.']])]);
+      W.Say(kit, [[0.5, 'A limit cycle is a nonconstant periodic solution: $x(t + T) = x(t)$.'], [5.6, 'Linear oscillator: a continuum of circles; the initial condition sets the amplitude.'], [10.8, 'Undamped pendulum: also a continuum, but large swings take longer.'], [15.2, 'Van der Pol: one isolated cycle attracts solutions from inside and outside.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2713,7 +2722,7 @@ kit.scene('taylor', {
     this.parts = W.put(kit, [W.Head(kit, 'Local analysis', 'Linearization: Taylor expansion'), pl,
       W.Eq(kit, { x: 960, y: 215, size: 46, at: [0.4], steps: ['F(x) = F(x^*) + !frac{∂F}{∂x}(x^*)@t (x − x^*) + !under{𝒪(‖x − x^*‖^2)}{!t{H.O.T.}}@d'] }),
       W.Eq(kit, { x: 960, y: 395, size: 38, at: [4.2], out: 8.3, steps: ['!frac{∂F}{∂x}(x^*)@t = !mat{!frac{∂F_1}{∂x_1}(x^*) & ⋯ & !frac{∂F_1}{∂x_n}(x^*) ; ⋮ & & ⋮ ; !frac{∂F_m}{∂x_1}(x^*) & ⋯ & !frac{∂F_m}{∂x_n}(x^*)}'] }),
-      W.Say(kit, [[0.5, 'Near x*, a differentiable F is its tangent plus higher-order terms.'], [4.4, 'The Jacobian collects all first partial derivatives, evaluated at x*.'], [8.8, 'Pendulum: near θ* = kπ, sin(θ) is replaced by a line of slope (−1)^k.'], [14.2, 'Excellent close to the equilibrium, useless far from it.']])]);
+      W.Say(kit, [[0.5, 'Near $x^*$, a differentiable $F$ is its tangent plus higher-order terms.'], [4.4, 'The Jacobian collects all first partial derivatives, evaluated at $x^*$.'], [8.8, 'Pendulum: near $θ^* = kπ$, $sin(θ)$ is replaced by a line of slope $(−1)^k$.'], [14.2, 'Excellent close to the equilibrium, useless far from it.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2731,7 +2740,7 @@ kit.scene('lineq', {
       '<path class="lq-v" style="fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round"/><circle cx="960" cy="640" r="13" style="fill:var(--main)"/><circle class="lq-x" r="11" style="fill:var(--second)"/></g>', 'lq-art');
     this.g = this.art.querySelector('.lq-g'); this.v = this.art.querySelector('.lq-v'); this.x = this.art.querySelector('.lq-x');
     this.lx = W.Lbl(0, 0, 'x', { at: 3.6 }); this.lt = W.Lbl(0, 0, '!tilde{x}', { at: 3.8, c: 't' });
-    this.parts = W.put(kit, [W.Head(kit, 'Linearization', 'Around an equilibrium (x*, u*)'), W.Lbl(960, 690, 'x^*', { c: 'a', at: 3.5 }), this.lx, this.lt,
+    this.parts = W.put(kit, [W.Head(kit, 'Linearization', 'Around an equilibrium $(x^*, u^*)$'), W.Lbl(960, 690, 'x^*', { c: 'a', at: 3.5 }), this.lx, this.lt,
       W.Eq(kit, { x: 960, y: 250, size: 56, at: [0.4, 3.4, 6.6, 9.8, 13.4],
         steps: ['!dot{x} = f(x,u), 0 = f(x^*,u^*)#fs',
           '!tilde{x} = x − x^*, !tilde{u} = u − u^*',
@@ -2739,7 +2748,7 @@ kit.scene('lineq', {
           '!dot{!tilde{x}} ≈ !under{!frac{∂f}{∂x}(x^*,u^*)}{=:!tilde{A}}#A@t !tilde{x} + !under{!frac{∂f}{∂u}(x^*,u^*)}{=:!tilde{B}}#B@g !tilde{u}',
           '!dot{!tilde{x}} = !tilde{A}#A@t !tilde{x} + !tilde{B}#B@g !tilde{u}'],
         marks: [{ k: ['fs'], s: 2, at: 7.4, kind: 'box', c: 'a' }, { k: ['all'], s: 4, at: 14.3, kind: 'box', c: 'a', pad: 18 }].map((m) => m.k[0] === 'all' ? Object.assign(m, { k: 'all' }) : m) }),
-      W.Say(kit, [[0.5, 'Pick an equilibrium (x*, u*) of ẋ = f(x, u).'], [3.6, 'Track the deviations of state and input from it.'], [6.8, 'Since x* is constant, the deviation moves with the full dynamics.'], [10.0, 'Taylor: keep the Jacobians, drop the higher-order terms.'], [13.6, 'An LTI model of small deviations: the linearization around (x*, u*).']])]);
+      W.Say(kit, [[0.5, 'Pick an equilibrium $(x^*, u^*)$ of $!dot{x} = f(x, u)$.'], [3.6, 'Track the deviations of state and input from it.'], [6.8, 'Since $x^*$ is constant, the deviation moves with the full dynamics.'], [10.0, 'Taylor: keep the Jacobians, drop the higher-order terms.'], [13.6, 'An LTI model of small deviations: the linearization around $(x^*, u^*)$.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2775,8 +2784,8 @@ kit.scene('linpend', {
         steps: ['sin(kπ+!tilde{θ}) = sin(kπ)cos(!tilde{θ})#a + cos(kπ)sin(!tilde{θ})#b',
           'sin(kπ+!tilde{θ}) = !under{sin(kπ)}{=0}cos(!tilde{θ})#a + !under{cos(kπ)}{=(−1)^k}sin(!tilde{θ})#b',
           'sin(kπ+!tilde{θ}) ≈ (−1)^k!tilde{θ}#b@t'] }),
-      W.Note(kit, 1180, 640, 'even k: damped oscillator', 9.6, { c: 't', w: 300 }), W.Note(kit, 1530, 640, 'odd k: gravity pushes away', 13.0, { c: 'a', w: 300 }),
-      W.Say(kit, [[0.5, 'Linearize the unforced pendulum at its equilibria θ* = kπ.'], [3.6, 'Expand the sine around kπ with the addition theorem.'], [7.6, 'For small deviations only the linear term with slope (−1)^k survives.'], [10.6, 'Even k: a damped oscillator. Odd k: negative stiffness, an unstable eigenvalue.'], [15.0, 'Close to θ* the linear model is faithful; it knows nothing about the other equilibria.']])]);
+      W.Note(kit, 1180, 640, 'even $k$: damped oscillator', 9.6, { c: 't', w: 300 }), W.Note(kit, 1530, 640, 'odd $k$: gravity pushes away', 13.0, { c: 'a', w: 300 }),
+      W.Say(kit, [[0.5, 'Linearize the unforced pendulum at its equilibria $θ^* = kπ$.'], [3.6, 'Expand the sine around $kπ$ with the addition theorem.'], [7.6, 'For small deviations only the linear term with slope $(−1)^k$ survives.'], [10.6, 'Even $k$: a damped oscillator. Odd $k$: negative stiffness, an unstable eigenvalue.'], [15.0, 'Close to $θ^*$ the linear model is faithful; it knows nothing about the other equilibria.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2809,7 +2818,7 @@ kit.scene('trajectory', {
       W.Eq(kit, { x: 960, y: 215, size: 44, at: [0.4, 5.0],
         steps: ['!tilde{x}(t) = x(t) − x^*(t), !tilde{u}(t) = u(t) − u^*(t)',
           '!dot{!tilde{x}}(t) ≈ !under{!frac{∂f}{∂x}(x^*(t),u^*(t))}{=:!tilde{A}(t)}@t !tilde{x}(t) + !under{!frac{∂f}{∂u}(x^*(t),u^*(t))}{=:!tilde{B}(t)}@g !tilde{u}(t)'] }),
-      W.Say(kit, [[0.5, 'Now linearize along a nominal solution instead of around a point.'], [5.2, 'The Jacobians are evaluated along the path, so they depend on time.'], [10.2, 'Result: a linear time-varying system, even if f is time-invariant.']])]);
+      W.Say(kit, [[0.5, 'Now linearize along a nominal solution instead of around a point.'], [5.2, 'The Jacobians are evaluated along the path, so they depend on time.'], [10.2, 'Result: a linear time-varying system, even if $f$ is time-invariant.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2852,7 +2861,7 @@ kit.scene('satellite', {
           'u ≡ 0, !dot{r} ≡ 0 ⇒ r ≡ r(0) // r!dot{θ}^2 &= !frac{β}{r^2} // !dot{θ} &≡ ω_0 = !sqrt{!frac{β}{r(0)^3}}@a',
           '!ddot{!tilde{r}} &= 3ω_0^2!tilde{r} + 2r^*(0)ω_0!dot{!tilde{θ}} + !tilde{u}_1 // !ddot{!tilde{θ}} &= −!frac{2ω_0!dot{!tilde{r}}}{r^*(0)} + !frac{!tilde{u}_2}{r^*(0)}',
           'β = ω_0 = r^*(0) = 1: // !ddot{!tilde{r}} &= 3!tilde{r} + 2!dot{!tilde{θ}} + !tilde{u}_1 // !ddot{!tilde{θ}} &= −2!dot{!tilde{r}} + !tilde{u}_2'] }),
-      W.Say(kit, [[0.5, 'A satellite in a plane orbit, with radial thrust u₁ and tangential thrust u₂.'], [5.2, 'Without thrust, a circular orbit balances centrifugal force and gravity.'], [10.6, 'Along this orbit θ*(t) drops out: the linearization is LTI, but only by chance.'], [15.9, 'With β = ω₀ = r*(0) = 1 the model becomes simple.']])]);
+      W.Say(kit, [[0.5, 'A satellite in a plane orbit, with radial thrust $u_1$ and tangential thrust $u_2$.'], [5.2, 'Without thrust, a circular orbit balances centrifugal force and gravity.'], [10.6, 'Along this orbit $θ^*(t)$ drops out: the linearization is LTI, but only by chance.'], [15.9, 'With $β = ω_0 = r^*(0) = 1$ the model becomes simple.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2903,7 +2912,7 @@ kit.scene('tracking', {
         steps: ['u = u^*(t) + K(t)(x − x^*(t))', '!tilde{u} = −K~!mat{!tilde{r} & !dot{!tilde{r}} & !tilde{θ} & !dot{!tilde{θ}}}^{!t{T}}', 'u(t) = −K~!mat{r(t)−1 & !dot{r}(t) & θ(t)−t & !dot{θ}(t)−1}^{!t{T}}'] }),
       W.Note(kit, 130, 670, 'Aggressive LQR design for the linearized model', 6.0, { c: 'w', w: 760, out: 11.0 }),
       W.Note(kit, 130, 560, 'Not globally stabilizing', 13.2, { c: 'a', w: 760 }),
-      W.Say(kit, [[0.5, 'Recipe: compute a nominal solution, linearize along it, design a controller, apply it.'], [5.6, 'For the satellite: an aggressive LQR gain K on the linearized model.'], [9.4, 'Started close enough, the satellite returns to the orbit r = 1.'], [12.8, 'Started too low, it crashes: the design is not globally stabilizing.']])]);
+      W.Say(kit, [[0.5, 'Recipe: compute a nominal solution, linearize along it, design a controller, apply it.'], [5.6, 'For the satellite: an aggressive LQR gain $K$ on the linearized model.'], [9.4, 'Started close enough, the satellite returns to the orbit $r = 1$.'], [12.8, 'Started too low, it crashes: the design is not globally stabilizing.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },

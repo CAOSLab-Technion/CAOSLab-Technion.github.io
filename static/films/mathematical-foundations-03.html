@@ -2271,10 +2271,12 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
@@ -2295,7 +2297,7 @@ window.W = (function () {
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, a:'c'|'l'|'r'}
@@ -2630,11 +2632,11 @@ kit.scene('littleo', {
       z1: p1.rect(-0.8, -0.08, 0.8, 1.0, { at: 2.2 }), z2: p2.rect(1, 0, 4.6, 4.6, { at: 10.2 }),
       l1: p1.lbl(0, 0, 'ε|x|', { c: 'a', at: 2.4, size: 30, a: 'l' }), d1: p1.lbl(0, 0, 'δ', { c: 'a', at: 2.6, size: 30 }), d0: p1.lbl(0, 0, '−δ', { c: 'a', at: 2.6, size: 30 }),
       l2: p2.lbl(0, 0, 'εx^2', { c: 'a', at: 10.4, size: 30, a: 'l' }), r2: p2.lbl(0, 0, 'R', { c: 'a', at: 10.6, size: 30 }) });
-    this.parts = W.put(kit, [W.Head(kit, 'Landau symbols', 'Little o'), p1, p2,
+    this.parts = W.put(kit, [W.Head(kit, 'Landau symbols', 'Little $o$'), p1, p2,
       W.Eq(kit, { x: 110, y: 280, size: 34, align: 'left', at: [0.4, 4.6, 9.0, 12.2],
         steps: ['f(x) = o(g(x)) ~ (x→a): // ∀ε>0 ~ ∃δ>0: ~ |x−a|<δ ⟹ |f(x)| ≤ ε|g(x)|', 'x^2 = o(x) ~ (x→0): // |x^2| ≤ ε|x| ~ !t{for} ~ |x| < δ := ε@a',
           'x = o(x^2) ~ (x→∞): // |x| ≤ ε|x^2| ~ !t{for} ~ |x| > R := !frac{1}{ε}@a', 'f(x) = f(p) + c(x−p) + o(|x−p|)@a ~ (x→p)'] }),
-      W.Say(kit, [[0.5, 'Little o: near $a$, $f$ is small compared to $g$.'], [4.7, 'Near 0, $x^2$ is small compared to $x$: choose $δ = ε$.'], [9.1, 'The limit point matters: at infinity, $x$ is small compared to $x^2$.'], [12.3, 'Differentiability in Landau notation: a line plus $o(|x−p|)$.']])]);
+      W.Say(kit, [[0.5, 'Little $o$: near $a$, $f$ is small compared to $g$.'], [4.7, 'Near 0, $x^2$ is small compared to $x$: choose $δ = ε$.'], [9.1, 'The limit point matters: at infinity, $x$ is small compared to $x^2$.'], [12.3, 'Differentiability in Landau notation: a line plus $o(|x−p|)$.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2669,12 +2671,12 @@ kit.scene('bigo', {
     pl.lbl(pl.X(2.6) + 14, pl.Y(f(2.6)), 'f(x)', { c: 't', at: 1.2, size: 30, a: 'l' });
     pl.lbl(pl.X(Math.sqrt(100 / 17)) - 12, pl.Y(100) + 18, '17x^2', { c: 'a', at: 2.4, size: 30, a: 'r' });
     pl.lbl(pl.X(2.6) + 14, pl.Y(67.6), '10x^2', { c: 'd', at: 9.2, size: 30, a: 'l' });
-    this.parts = W.put(kit, [W.Head(kit, 'Landau symbols', 'Big O'), pl,
+    this.parts = W.put(kit, [W.Head(kit, 'Landau symbols', 'Big $O$'), pl,
       W.Eq(kit, { x: 110, y: 280, size: 34, align: 'left', at: [0.4, 4.4, 8.6],
         steps: ['f(x) = O(g(x)) ~ (x→∞): // ∃K,R>0: ~ |x|>R ⟹ |f(x)| ≤ K|g(x)|',
           '|10x^2+5x+2| ≤ 10x^2+5|x|+2 // ≤ 10x^2+5x^2+2x^2 = 17x^2@a ~ (|x|>1)',
           '10x^2+5x+2 = O(x^2)@a ~ (x→∞) // limsup_{x→∞} !lv !frac{10x^2+5x+2}{x^2} !rv = 10 < ∞'] }),
-      W.Say(kit, [[0.5, 'Big O: up to a constant, $f$ is at most as large as $g$.'], [4.5, 'For $|x| > 1$ every term is at most a multiple of $x^2$, so $K = 17$ works.'], [8.7, 'Equivalently $|f/g|$ stays bounded. Big O is the language of algorithmic complexity.']])]);
+      W.Say(kit, [[0.5, 'Big $O$: up to a constant, $f$ is at most as large as $g$.'], [4.5, 'For $|x| > 1$ every term is at most a multiple of $x^2$, so $K = 17$ works.'], [8.7, 'Equivalently $|f/g|$ stays bounded. Big $O$ is the language of algorithmic complexity.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },

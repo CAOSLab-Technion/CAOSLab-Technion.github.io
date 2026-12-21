@@ -2238,10 +2238,12 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
@@ -2262,7 +2264,7 @@ window.W = (function () {
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, a:'c'|'l'|'r'}
@@ -2589,7 +2591,7 @@ kit.scene('parseval', {
     fp.lbl(fp.X(4.3), fp.Y(1.6), '|G(jω)|^2', { c: 'a', at: 9.6, size: 26, a: 'l' });
     fp.lbl(fp.X(w0) + 30, fp.Y(0.92), '|U(jω)|^2', { c: 't', at: 1.8, size: 26, a: 'l' });
     Object.assign(this, { tp, fp, g2, w0 });
-    this.parts = W.put(kit, [W.Head(kit, 'Norms and gains', 'Parseval and the H∞ norm'), tp, fp,
+    this.parts = W.put(kit, [W.Head(kit, 'Norms and gains', 'Parseval and the $H_∞$ norm'), tp, fp,
       W.Eq(kit, { x: 560, y: 220, size: 27, at: [0.4, 4.4, 8.4, 12.0],
         steps: ['⟨x,y⟩ = !int_{−∞}^{∞}x(t)!ol{y(t)}~dt // = !frac{1}{2π}!int_{−∞}^{∞}X(jω)!ol{Y(jω)}~dω // ‖x‖_2^2 = !frac{1}{2π}!int_{−∞}^{∞}|X(jω)|^2~dω',
           '!t{T-periodic:} ‖x‖_2^2 = !frac{1}{T}!int_{−T/2}^{T/2}|x(t)|^2~dt // = !sum_{k=−∞}^{∞}|X(k)|^2',
@@ -2714,7 +2716,7 @@ kit.scene('bias', {
     const ser = W.arrow(1180, 380, 1258, 380, 14) + W.arrow(1420, 380, 1498, 380, 14) + W.arrow(1660, 380, 1760, 380, 14);
     const par = 'M1160 620H1240M1240 560V680' + W.arrow(1240, 560, 1298, 560, 14) + W.arrow(1240, 680, 1298, 680, 14) + 'M1462 560H1580' + W.arrow(1580, 560, 1580, 594, 14) + 'M1462 680H1580' + W.arrow(1580, 680, 1580, 646, 14) + W.arrow(1606, 620, 1720, 620, 14);
     this.bl = W.art(kit, '<g class="bias-blocks"><path d="' + ser + par + '" style="' + st + '"/>' + W.box(1340, 380, 160, 84) + W.box(1580, 380, 160, 84) + W.box(1380, 560, 160, 76) + W.box(1380, 680, 160, 76) + W.sum(1580, 620) + '</g>', 'bias-art');
-    this.parts = W.put(kit, [W.Head(kit, 'Input–output stability', 'BIBO and the bias b'), pl,
+    this.parts = W.put(kit, [W.Head(kit, 'Input–output stability', 'BIBO and the bias $b$'), pl,
       W.Lbl(1340, 380, '𝒮_1', { at: 8.5, size: 34 }), W.Lbl(1580, 380, '𝒮_2', { at: 8.6, size: 34 }), W.Lbl(1380, 560, '𝒮_1', { at: 9.0, size: 34 }), W.Lbl(1380, 680, '𝒮_2', { at: 9.1, size: 34 }), W.Lbl(1580, 621, '+', { at: 9.1, size: 30 }),
       W.Note(kit, 1180, 296, 'In series', 8.4, { c: 'd', w: 400 }), W.Note(kit, 1180, 480, 'In parallel', 8.9, { c: 'd', w: 400 }),
       W.Eq(kit, { x: 560, y: 240, size: 30, at: [0.4, 4.2, 8.2],
@@ -3273,7 +3275,7 @@ kit.scene('recap', {
     W.scaffold(kit, { tag: 'Nonlinear Control Systems', band: false, ledge: true });
     this.w = kit.h('<div class="words recap-w" style="left:130px;top:270px;width:700px"><p class="kick">Lecture 7</p><h2 class="big" style="font-size:112px">In one board</h2><p class="sub" style="color:var(--main)">Next: passivity theorem, KYP lemma and positive realness</p></div>');
     kit.stage.append(this.w); this.ws = [...this.w.children];
-    const rows = [['Induced norm', '‖𝒮‖ = sup_{u≠0} !frac{‖𝒮(u)‖}{‖u‖}'], ['H∞ norm', '‖G‖_{ℋ_∞} = sup_{ω}|G(jω)|'], ['Finite gain', '‖(𝒮(u))_T‖ ≤ γ‖u_T‖ + b'],
+    const rows = [['Induced norm', '‖𝒮‖ = sup_{u≠0} !frac{‖𝒮(u)‖}{‖u‖}'], ['$H_∞$ norm', '‖G‖_{ℋ_∞} = sup_{ω}|G(jω)|'], ['Finite gain', '‖(𝒮(u))_T‖ ≤ γ‖u_T‖ + b'],
       ['Small gain', 'γ(𝒮_1)γ(𝒮_2) < 1'], ['Circle criterion', '!t{avoid the circle through} −!frac{1}{k_1}, −!frac{1}{k_2}'], ['Passivity', '⟨u_T,y_T⟩ ≥ ε‖y_T‖^2 + δ‖u_T‖^2']];
     this.parts = W.put(kit, rows.flatMap(([s, f], i) => [W.Note(kit, 860, 196 + i * 112, s, 0.6 + i * 0.45, { c: 'w', w: 420 }), W.Lbl(1280, 218 + i * 112, f, { c: i === 5 ? 'a' : 't', at: 0.9 + i * 0.45, size: 32, a: 'l' })]));
   },

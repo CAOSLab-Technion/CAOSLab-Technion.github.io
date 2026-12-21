@@ -2232,10 +2232,12 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
@@ -2256,7 +2258,7 @@ window.W = (function () {
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, anchor:'c'|'l'|'r'}
@@ -2531,8 +2533,8 @@ kit.scene('gesex', {
           '!dot{V}(x)#V = −x_1^2#p − x_2^2#q + x_1g(x_2)#g + x_2h(x_1)#h',
           '!dot{V}(x)#V ≤ −x_1^2#p − x_2^2#q + |x_1x_2|#g',
           '!dot{V}(x)#V ≤ −!frac{1}{2}(x_1^2+x_2^2)#p = −V(x)@a'] }),
-      W.Note(kit, 130, 610, '|x₁g(x₂)| + |x₂h(x₁)| ≤ ½|x₁||x₂| + ½|x₂||x₁|', 8.2, { c: 'd', w: 900, out: 10.2 }),
-      W.Note(kit, 130, 610, '|x₁x₂| ≤ ½(x₁² + x₂²)', 10.6, { c: 'd', w: 900 }),
+      W.Note(kit, 130, 610, '$|x_1g(x_2)| + |x_2h(x_1)| ≤ !frac{1}{2}|x_1||x_2| + !frac{1}{2}|x_2||x_1|$', 8.2, { c: 'd', w: 900, out: 10.2 }),
+      W.Note(kit, 130, 610, '$|x_1x_2| ≤ !frac{1}{2}(x_1^2 + x_2^2)$', 10.6, { c: 'd', w: 900 }),
       W.Lbl(560, 720, 'V(x(t)) ≤ e^{−t}V(x(0))', { c: 't', at: 12.6, size: 40 }),
       W.Say(kit, [[0.5, 'Two first-order systems coupled through nonlinearities with gain at most ½.'], [3.8, 'Try $V = (x_1^2 + x_2^2)/2$ and differentiate along solutions.'], [8.2, 'Each coupling term is bounded by $|x_1||x_2|/2$.'], [10.6, 'And $|x_1x_2| ≤ ‖x‖^2/2$, so $!dot{V} ≤ −V$: globally exponentially stable.'], [13.2, 'Here $g(u) = sin(u)/2$ and $h(u) = −u/2$: solutions cross the circles inward.']])]);
     await W.ready(this.parts);
@@ -2746,7 +2748,7 @@ kit.scene('polar', {
           '!mat{!dot{r} ; !dot{θ}} = !frac{1}{r}!mat{r~cos(θ) & r~sin(θ) ; −sin(θ) & cos(θ)}!mat{!dot{x}_1 ; !dot{x}_2}',
           '!dot{x}_1 = r(1−r^2)cos(θ) − r~sin(θ) // !dot{x}_2 = r(1−r^2)sin(θ) + r~cos(θ)',
           '!dot{r} = r(1 − r^2)@a, !dot{θ} = 1'] }),
-      W.Note(kit, 1180, 740, 'r* = 0: unstable', 11.4, { c: 'g', w: 300 }), W.Note(kit, 1500, 740, 'r* = 1: stable', 11.8, { c: 'a', w: 320 }),
+      W.Note(kit, 1180, 740, '$r^* = 0$: unstable', 11.4, { c: 'g', w: 300 }), W.Note(kit, 1500, 740, '$r^* = 1$: stable', 11.8, { c: 'a', w: 320 }),
       W.Say(kit, [[0.5, 'Back to the example, now in polar coordinates $x = r(cos(θ),sin(θ))$.'], [3.8, 'Invert the coordinate change to get $!dot{r}$ and $!dot{θ}$.'], [7.2, 'In polar form the right-hand side separates ...'], [9.8, '... into $!dot{r} = r(1 − r^2)$ and $!dot{θ} = 1$: $r^* = 0$ is unstable, $r^* = 1$ is stable.']])]);
     await W.ready(this.parts);
   },
@@ -2796,7 +2798,7 @@ kit.scene('dtstab', {
   async init(kit) {
     W.scaffold(kit, { tag: 'Lecture 3' });
     const th = 0.9, Rot = (x, a) => [Math.cos(a) * x[0] - Math.sin(a) * x[1], Math.sin(a) * x[0] + Math.cos(a) * x[1]];
-    const maps = [['L < 1: contraction', (x) => Rot(x, th).map((v) => 0.82 * v), 't'], ['L = 1: non-expansive', (x) => Rot(x, th), 'a'], ['averaged: ½x + ½g(x)', (x) => { const r = Rot(x, th); return [0.5 * x[0] + 0.5 * r[0], 0.5 * x[1] + 0.5 * r[1]]; }, 'g']];
+    const maps = [['$L < 1$: contraction', (x) => Rot(x, th).map((v) => 0.82 * v), 't'], ['$L = 1$: non-expansive', (x) => Rot(x, th), 'a'], ['averaged: $(x + g(x))/2$', (x) => { const r = Rot(x, th); return [0.5 * x[0] + 0.5 * r[0], 0.5 * x[1] + 0.5 * r[1]]; }, 'g']];
     const parts = [W.Head(kit, 'Limit cycles', 'Stability of the Poincaré map')];
     maps.forEach(([name, m, c], k) => {
       const x0 = 200 + k * 560, at = 7.6 + k * 0.8, pl = W.Plot(kit, { x: x0, y: 480, w: 420, h: 380, xr: [-2.1, 2.1], yr: [-1.9, 1.9], at });

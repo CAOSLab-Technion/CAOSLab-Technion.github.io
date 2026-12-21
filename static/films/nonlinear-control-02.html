@@ -2232,10 +2232,12 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
@@ -2256,7 +2258,7 @@ window.W = (function () {
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, a:'c'|'l'|'r'}
@@ -2474,7 +2476,7 @@ kit.scene('stable', {
         steps: ['!dot{x} = f(x), f(x^*) = 0',
           '∀R > 0~∃r > 0: // ‖x(0) − x^*‖ ≤ r@a ⇒ ‖x(t) − x^*‖ ≤ R@t // ∀t ≥ 0',
           '∀R > 0~∃r > 0: // ‖x(0) − x^*‖ ≤ r@a ⇒ ‖x(t) − x^*‖ ≤ R@t // ∀t ≥ 0 // ℬ_R(x^*)~:=~!lc{x:‖x−x^*‖≤R}!rc@d'] }),
-      W.Say(kit, [[0.5, 'An equilibrium x* of ẋ = f(x): when do nearby solutions stay nearby?'], [3.4, 'Stable: for every ball of radius R there is a ball of radius r whose solutions never leave the first.'], [9.6, 'A smaller R needs a smaller r, but some r always works.'], [14.0, 'Stability bounds the transients and keeps the model valid. Convergence is not required.']])]);
+      W.Say(kit, [[0.5, 'An equilibrium $x^*$ of $!dot{x} = f(x)$: when do nearby solutions stay nearby?'], [3.4, 'Stable: for every ball of radius $R$ there is a ball of radius $r$ whose solutions never leave the first.'], [9.6, 'A smaller $R$ needs a smaller $r$, but some $r$ always works.'], [14.0, 'Stability bounds the transients and keeps the model valid. Convergence is not required.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2513,7 +2515,7 @@ kit.scene('asym', {
       W.Eq(kit, { x: 1420, y: 300, size: 44, at: [0.4, 8.6],
         steps: ['1.~x^* !t{is stable} // 2.~∃r > 0: ‖x(0) − x^*‖ ≤ r ⇒ lim_{t→∞} x(t) = x^*',
           '1.~x^* !t{is stable} // 2.~∃r > 0: ‖x(0) − x^*‖ ≤ r ⇒ lim_{t→∞} x(t) = x^* // !t{globally:}~r = ∞@a ⇒ !t{unique equilibrium}@a'] }),
-      W.Say(kit, [[0.5, 'Asymptotic stability adds attractivity: nearby solutions converge to x*.'], [5.4, 'Both properties are needed; attractivity alone does not imply stability.'], [8.8, 'Globally asymptotically stable if r = ∞; then x* is the only equilibrium.']])]);
+      W.Say(kit, [[0.5, 'Asymptotic stability adds attractivity: nearby solutions converge to $x^*$.'], [5.4, 'Both properties are needed; attractivity alone does not imply stability.'], [8.8, 'Globally asymptotically stable if $r = ∞$; then $x^*$ is the only equilibrium.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2543,8 +2545,8 @@ kit.scene('expo', {
         steps: ['‖x(t) − x^*‖ ≤ γe^{−βt}‖x(0) − x^*‖',
           '!dot{y} = −sign(y) // y(t) = y(0) − t~sign(y(0)) // y(t) = 0 !t{for} t ≥ T(y(0)) = |y(0)|'] }),
       W.Note(kit, 130, 470, 'LTI: asymptotic = exponential, local = global', 5.6, { c: 'w', w: 780, out: 9.0 }),
-      W.Note(kit, 130, 620, 'Reaches x* in finite time and stays there', 13.0, { c: 'a', w: 780 }),
-      W.Say(kit, [[0.5, 'Exponential stability: an exponential envelope with rate β and overshoot bound γ.'], [5.4, 'For LTI systems asymptotic and exponential stability coincide, and local means global.'], [9.6, 'Finite-time stability: the equilibrium is reached in finite time and kept.'], [13.8, 'ẏ = −sign(y) gets there at t = |y(0)|; ẏ = −y never does.']])]);
+      W.Note(kit, 130, 620, 'Reaches $x^*$ in finite time and stays there', 13.0, { c: 'a', w: 780 }),
+      W.Say(kit, [[0.5, 'Exponential stability: an exponential envelope with rate $β$ and overshoot bound $γ$.'], [5.4, 'For LTI systems asymptotic and exponential stability coincide, and local means global.'], [9.6, 'Finite-time stability: the equilibrium is reached in finite time and kept.'], [13.8, '$!dot{y} = −sign(y)$ gets there at $t = |y(0)|$; $!dot{y} = −y$ never does.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2580,7 +2582,7 @@ kit.scene('energy', {
           '!frac{d}{dt}E(θ,!dot{θ}) = −10~sin(θ)#dd !dot{θ} + 10~sin(θ)!dot{θ}#s = 0@t',
           '!ddot{θ} = −!dot{θ} − sin(θ): // E = !frac{!dot{θ}^2}{2} + (1 − cos(θ)) // !frac{d}{dt}E = !dot{θ}(!ddot{θ} + sin(θ)) = −!dot{θ}^2 ≤ 0@a'],
         marks: [{ k: ['dd', '!dot{θ}', '+|0', 's'], s: 3, at: 9.8, kind: 'under', c: 't' }] }),
-      W.Say(kit, [[0.5, 'Undamped pendulum: the energy E is constant along every solution.'], [6.8, 'Differentiate along solutions and substitute the dynamics: the two terms cancel.'], [12.4, 'With damping, the energy can only decrease along solutions.'], [15.6, 'Solutions cross the energy levels inward: stability without solving the ODE.']])]);
+      W.Say(kit, [[0.5, 'Undamped pendulum: the energy $E$ is constant along every solution.'], [6.8, 'Differentiate along solutions and substitute the dynamics: the two terms cancel.'], [12.4, 'With damping, the energy can only decrease along solutions.'], [15.6, 'Solutions cross the energy levels inward: stability without solving the ODE.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2607,11 +2609,11 @@ kit.scene('linmethod', {
       W.Eq(kit, { x: 960, y: 205, size: 44, at: [0.4, 3.0],
         steps: ['!dot{!tilde{x}} = !tilde{A}!tilde{x}, !tilde{A} = !frac{∂f}{∂x}(x^*), !tilde{x} = x − x^*',
           '!dot{!tilde{x}} = !tilde{A}!tilde{x}, !tilde{A} = !frac{∂f}{∂x}(x^*), !tilde{x} = x − x^* // α(!tilde{A}) := max~Re(λ(!tilde{A}))@a'] }),
-      W.Note(kit, 1100, 430, 'α < 0: locally exponentially stable', 3.8, { c: 't', w: 760 }),
-      W.Note(kit, 1100, 510, 'α > 0: unstable', 8.0, { c: 'a', w: 760 }),
-      W.Note(kit, 1100, 590, 'α = 0: no conclusion', 13.0, { c: 'w', w: 760 }),
+      W.Note(kit, 1100, 430, '$α < 0$: locally exponentially stable', 3.8, { c: 't', w: 760 }),
+      W.Note(kit, 1100, 510, '$α > 0$: unstable', 8.0, { c: 'a', w: 760 }),
+      W.Note(kit, 1100, 590, '$α = 0$: no conclusion', 13.0, { c: 'w', w: 760 }),
       W.Eq(kit, { x: 1100, y: 680, size: 38, align: 'left', at: [14.0], steps: ['!dot{x} = −x^3, !dot{x} = x^3, !dot{x} = 0'] }),
-      W.Say(kit, [[0.5, 'Lyapunov’s linearization method: look at the eigenvalues of the Jacobian Ã.'], [3.6, 'All eigenvalues in the open left half-plane: x* is locally exponentially stable.'], [7.8, 'One eigenvalue in the right half-plane: x* is unstable.'], [11.8, 'On the imaginary axis it cannot decide: ẋ = −x³, x³ and 0 all linearize to ẋ = 0.']])]);
+      W.Say(kit, [[0.5, 'Lyapunov’s linearization method: look at the eigenvalues of the Jacobian $!tilde{A}$.'], [3.6, 'All eigenvalues in the open left half-plane: $x^*$ is locally exponentially stable.'], [7.8, 'One eigenvalue in the right half-plane: $x^*$ is unstable.'], [11.8, 'On the imaginary axis it cannot decide: $!dot{x} = −x^3$, $x^3$ and $0$ all linearize to $!dot{x} = 0$.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2645,7 +2647,7 @@ kit.scene('linpend', {
           '(θ^*,!dot{θ}^*) = (2kπ,0): // !ddot{!tilde{θ}} = −!dot{!tilde{θ}} − !tilde{θ} // s^2 + s + 1 = 0 ⇒ s_{1/2} = !frac{−1 ± i!sqrt{3}}{2}@t',
           '(θ^*,!dot{θ}^*) = (±π,0): // λ_{1/2}(!tilde{A}) = !frac{−1 ± !sqrt{5}}{2}@a',
           '!ddot{θ} = −10~sin(θ): // 2kπ: s^2 = −10 ⇒ !t{no conclusion} // (2k+1)π: s^2 = 10 ⇒ !t{unstable}@a'] }),
-      W.Say(kit, [[0.5, 'Damped pendulum at θ* = 2kπ: both eigenvalues in the left half-plane, stable.'], [6.8, 'At (±π, 0) one eigenvalue is positive: a saddle, unstable.'], [11.0, 'Without damping the eigenvalues ±i√10 sit on the imaginary axis: no conclusion.'], [15.0, 'The energy argument still proves stability: a job for Lyapunov functions.']])]);
+      W.Say(kit, [[0.5, 'Damped pendulum at $θ^* = 2kπ$: both eigenvalues in the left half-plane, stable.'], [6.8, 'At $(±π, 0)$ one eigenvalue is positive: a saddle, unstable.'], [11.0, 'Without damping the eigenvalues $±i!sqrt{10}$ sit on the imaginary axis: no conclusion.'], [15.0, 'The energy argument still proves stability: a job for Lyapunov functions.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2676,7 +2678,7 @@ kit.scene('localctrb', {
           '∀T,R > 0~∃r > 0: // ‖x(0) − x^*‖ < r, ‖x_T − x^*‖ < r // ⇒ ∃u: x(T) = x_T, ‖u(t) − u^*‖ < R, ‖x(t) − x^*‖ < R',
           'x^* = p_0, θ^* = 0, u^* = mgp_0 // !ddot{!tilde{x}} = −!frac{mg}{!frac{J_b}{r^2}+m}!tilde{θ} // !ddot{!tilde{θ}} = −!frac{mg}{mp_0^2+J}!tilde{x} + !frac{1}{mp_0^2+J}!tilde{u}',
           'B, AB, A^2B, A^3B ∝ e_4, e_3, e_2, e_1 // rank!lb B~AB~A^2B~A^3B !rb = 4@a'] }),
-      W.Say(kit, [[0.5, 'If the linearization is controllable, the nonlinear system is locally controllable.'], [4.2, 'States near x* can be steered to each other with small inputs, staying near x*.'], [9.8, 'Ball and beam: the beam holds the ball at any p₀ with the torque u* = mg p₀.'], [13.8, 'Torque moves the angle, the angle moves the ball: full rank, locally controllable.']])]);
+      W.Say(kit, [[0.5, 'If the linearization is controllable, the nonlinear system is locally controllable.'], [4.2, 'States near $x^*$ can be steered to each other with small inputs, staying near $x^*$.'], [9.8, 'Ball and beam: the beam holds the ball at any $p_0$ with the torque $u^* = mg~p_0$.'], [13.8, 'Torque moves the angle, the angle moves the ball: full rank, locally controllable.']])]);
     await W.ready(this.parts);
   },
   render(t) {
@@ -2711,7 +2713,7 @@ kit.scene('secondorder', {
           'A = V!mat{λ_1(A) & 0 ; 0 & λ_2(A)}V^{−1} ⇒ e^{At} = V!mat{e^{λ_1t} & 0 ; 0 & e^{λ_2t}}V^{−1}',
           'x(t) = α_1e^{λ_1(A)t}v_1@g + α_2e^{λ_2(A)t}v_2@a, α = V^{−1}x(0)',
           'A = !mat{−1 & 1 ; 0 & −2}: // v_1 = !mat{1 ; 0}, λ_1(A) = −1@g // v_2 = !mat{−1 ; 1}, λ_2(A) = −2@a'] }),
-      W.Say(kit, [[0.5, 'Linear second-order systems: the solution is the matrix exponential applied to x(0).'], [3.2, 'Diagonalize A: the exponential acts on each eigenvector separately.'], [6.8, 'Each mode moves along its eigenvector at its own speed.'], [10.6, 'Example: the fast mode λ₂ = −2 dies first; then solutions slide in along v₁.'], [16.2, 'Fast transient along v₂, slow approach along v₁: a stable node.']])]);
+      W.Say(kit, [[0.5, 'Linear second-order systems: the solution is the matrix exponential applied to $x(0)$.'], [3.2, 'Diagonalize $A$: the exponential acts on each eigenvector separately.'], [6.8, 'Each mode moves along its eigenvector at its own speed.'], [10.6, 'Example: the fast mode $λ_2 = −2$ dies first; then solutions slide in along $v_1$.'], [16.2, 'Fast transient along $v_2$, slow approach along $v_1$: a stable node.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2736,7 +2738,7 @@ kit.scene('focus', {
         steps: ['λ_{1/2}(A) = σ ± iω, ω ≠ 0',
           'λ_{1/2}(A) = σ ± iω, ω ≠ 0 // x_1 = r~cos(θ), x_2 = r~sin(θ)',
           '!dot{r} = σr ⇒ r(t) = r(0)e^{σt} // !dot{θ} = ω ⇒ θ(t) = ωt + θ(0)'] }),
-      W.Say(kit, [[0.5, 'Complex eigenvalues σ ± iω: in polar coordinates the motion separates.'], [5.8, 'The radius grows or decays with σ, the angle turns with ω.'], [9.6, 'Stable focus for σ < 0, unstable focus for σ > 0, center for σ = 0.']])]);
+      W.Say(kit, [[0.5, 'Complex eigenvalues $σ ± iω$: in polar coordinates the motion separates.'], [5.8, 'The radius grows or decays with $σ$, the angle turns with $ω$.'], [9.6, 'Stable focus for $σ < 0$, unstable focus for $σ > 0$, center for $σ = 0$.']])]);
     await W.ready(this.parts);
   },
   render(t) { W.all(this.parts, t); },
@@ -2796,7 +2798,7 @@ kit.scene('pll', {
         steps: ['s_{!t{in}} = A~sin(ωt + θ_{!t{in}}(t)) // !dot{x}_1 = x_2 // !dot{x}_2 = −T^{−1}x_2 + KT^{−1}sin(θ_{!t{in}} − x_1)',
           '!dot{x}_1 = x_2 // !dot{x}_2 = −T^{−1}x_2 + KT^{−1}sin(θ_{!t{in}} − x_1) // x_2 = 0, x_1 = θ_{!t{in}}+nπ@a, n ∈ ℤ'] }),
       W.Lbl(520, 500, 'x_1 = θ_{!t{out}}, x_2 = !dot{x}_1, K,T > 0', { at: 1.2, out: 5.6, size: 34, c: 'd' }),
-      W.Note(kit, 1060, 690, 'n even: in phase', 6.8, { c: 'a', w: 380 }), W.Note(kit, 1440, 690, 'n odd: out of phase', 7.4, { c: 't', w: 400 }),
+      W.Note(kit, 1060, 690, '$n$ even: in phase', 6.8, { c: 'a', w: 380 }), W.Note(kit, 1440, 690, '$n$ odd: out of phase', 7.4, { c: 't', w: 400 }),
       W.Say(kit, [[0.5, 'Phase-locked loop: the output phase $x_1 = θ_{!t{out}}$ tracks the input phase $θ_{!t{in}}$.'], [3.4, 'For constant $θ_{!t{in}}$ and $K = T = 1$, it is the damped pendulum again.'], [6.2, 'Equilibria $x_1 = θ_{!t{in}} + nπ$: in phase for even $n$, out of phase for odd $n$.'], [10.4, 'Solutions lock in phase; the out-of-phase equilibria are saddles.']])]);
     await W.ready(this.parts);
   },
@@ -2838,10 +2840,10 @@ kit.scene('invariant', {
         steps: ['ℳ ⊂ ℝ^n !t{invariant under} f: x(0) ∈ ℳ ⇒ x(t) ∈ ℳ, t ≥ 0',
           'ℳ := !lc{x:V(x) ≤ c}!rc !t{invariant} ⇔ // !dot{V}(x) = !frac{∂V}{∂x}(x)!dot{x} = !sum_{i=1}^n !frac{∂V}{∂x_i}(x)f_i(x) ≤ 0 // !t{for all} x ∈ !lc{x:V(x) = c}!rc@a'] }),
       W.Lbl(1000, 490, 'V(θ,!dot{θ}) = !frac{!dot{θ}^2}{2} + 1 − cos(θ)', { at: 5.6, size: 36, a: 'l' }),
-      W.Note(kit, 1000, 548, 'The gradient points out of ℳ,', 6.6, { c: 'w', w: 860 }),
-      W.Note(kit, 1000, 604, 'f(x) points inward or along the boundary:', 7.2, { c: 'a', w: 860 }),
+      W.Note(kit, 1000, 548, 'The gradient points out of $ℳ$,', 6.6, { c: 'w', w: 860 }),
+      W.Note(kit, 1000, 604, '$f(x)$ points inward or along the boundary:', 7.2, { c: 'a', w: 860 }),
       W.Lbl(1000, 700, '!dot{V}(x) = !frac{∂V}{∂x}(x)f(x) = −!dot{θ}^2 ≤ 0', { at: 9.4, size: 38, a: 'l', c: 't' }),
-      W.Note(kit, 1000, 762, 'Solutions cannot leave ℳ.', 10.6, { c: 't', w: 860 }),
+      W.Note(kit, 1000, 762, 'Solutions cannot leave $ℳ$.', 10.6, { c: 't', w: 860 }),
       W.Say(kit, [[0.5, 'A set $ℳ$ is invariant if solutions starting in $ℳ$ never leave it.'], [4.8, 'A sublevel set of $V$ is invariant exactly when $!dot{V} ≤ 0$ on its boundary.'], [9.0, 'Damped pendulum: on the energy level, $f(x)$ never points outward.'], [12.8, 'Question: what more is needed for stability?']])]);
     await W.ready(this.parts);
   },

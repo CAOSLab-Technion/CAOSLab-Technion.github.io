@@ -2236,10 +2236,12 @@ window.W = (function () {
   W.plen = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return s; };
 
   // ---------- words ----------
+  // a title or note may hold $...$ pieces, typeset like the captions (added for the HTML versions)
+  W.mathText = function (el, s) { if (s.indexOf('$') < 0) { el.textContent = s; return; } s.split(/([$][^$]+[$])/).forEach((x) => { if (!x) return; if (x[0] === '$') { const e = mk('span', 'sm', P(x.slice(1, -1))); e.style.cssText = 'display:inline-block;white-space:nowrap'; el.append(e); } else el.append(document.createTextNode(x)); }); };
   W.Head = function (kit, kick, title, o) {
     o = Object.assign({ x: 110, y: 62, t0: 0.1 }, o);
     const g = mk('div', 'words head'); g.style.cssText = 'left:' + o.x + 'px;top:' + o.y + 'px';
-    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); h.textContent = title; g.append(k, h);
+    const k = mk('p', 'kick'); k.textContent = kick; const h = mk('h2', 'title'); W.mathText(h, title); g.append(k, h);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(k, t, o.t0, { stagger: 0.06 }); kit.TextFx.fadeFromRight(h, t, o.t0 + 0.15, { stagger: 0.08 }); g.style.transform = 'translateX(' + (t * 1.5).toFixed(1) + 'px)'; } };
   };
   W.Say = function (kit, items, o) {
@@ -2260,7 +2262,7 @@ window.W = (function () {
   W.Note = function (kit, x, y, text, at, o) {
     o = Object.assign({ c: 'a', out: null, w: 520, cls: '' }, o);
     const g = mk('div', 'words note-w ' + o.cls); g.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + o.w + 'px';
-    const p = mk('p', 'note'); p.textContent = text; p.style.color = W.col(o.c); g.append(p);
+    const p = mk('p', 'note'); W.mathText(p, text); p.style.color = W.col(o.c); g.append(p);
     return { el: g, render(t) { kit.TextFx.fadeFromRight(p, t, at, { stagger: 0.05 }); g.style.opacity = o.out != null ? 1 - eo(sg(t, o.out, o.out + 0.4)) : 1; } };
   };
   // a math label at a point; o: {c, at, out, size, anchor:'c'|'l'|'r'}
@@ -2477,7 +2479,7 @@ kit.scene('whynot', {
     pl.lbl(pl.X(7.55), pl.Y(-0.62), 'a(t)', { c: 'd', at: 1.8, size: 28 });
     pl.lbl(pl.X(4.6), pl.Y(0.85), 'u = −μσ', { at: 5.2, size: 28, a: 'l' });
     pl.lbl(pl.X(0.3), pl.Y(2.0), 'u = −k~sign(σ)', { c: 'a', at: 9.2, size: 28, a: 'l' });
-    this.parts = W.put(kit, [W.Head(kit, 'Sliding mode control', 'Why not exponential convergence to S(t)?'), pl,
+    this.parts = W.put(kit, [W.Head(kit, 'Sliding mode control', 'Why not exponential convergence to $S(t)$?'), pl,
       W.Eq(kit, { x: 580, y: 230, size: 32, at: [0.4, 4.0, 8.0],
         steps: ['!dot{y} = a(t) + u, |a(t)| ≤ 1 !t{unknown}, σ = y',
           'V = |σ|: !dot{V} = sign(σ)(a + u) ≤ −μ|σ| // u = −μσ + !t{term against} a(t)? // σ → 0 !t{needs} u → −a(t)',
@@ -2513,7 +2515,7 @@ kit.scene('tvrelax', {
     pl.lbl(pl.X(3.25), pl.Y(-0.82), '−Φ(t)', { c: 'g', at: 2.2, size: 28 });
     pl.lbl(pl.X(1.0), pl.Y(0.88), 'k(x_d,t)/λ', { c: 'a', at: 9.4, size: 28 });
     pl.lbl(pl.X(0.42), pl.Y(0.98), 'σ', { at: 5.2, size: 30, a: 'l' });
-    this.parts = W.put(kit, [W.Head(kit, 'Robust control', 'Time-varying relaxation: adaptive Φ'), pl,
+    this.parts = W.put(kit, [W.Head(kit, 'Robust control', 'Time-varying relaxation: adaptive $Φ$'), pl,
       W.Eq(kit, { x: 590, y: 220, size: 28, at: [0.4, 4.4, 8.4, 12.4],
         steps: ['k(x,t) ≥ p_nΔ_F + μ !t{varies} ⇒ Φ = Φ(t) // D = |σ| − Φ > 0: !dot{D} = sign(σ)!dot{σ} − !dot{Φ} ≤ −μ',
           'u = !frac{(−k + !dot{Φ})sat(!frac{σ}{Φ}) + p^{!t{T}}(!dot{x}_d − !hat{f}(x,t))}{p^{!t{T}}g(x,t)}',
@@ -2583,7 +2585,7 @@ kit.scene('uncert-g', {
     this.parts = [W.Lbl(lg(gmin), y0 + 52, 'G_{!t{min}}', { at: 1.4, size: 30 }), W.Lbl(lg(gmax), y0 + 52, 'G_{!t{max}}', { at: 1.4, size: 30 }), W.Lbl(lg(gh), y0 - 56, '!hat{G}', { c: 'a', at: 4.8, size: 32 }),
       W.Lbl((lg(gmin) + lg(gh)) / 2, 438, '×β', { c: 't', at: 5.6, size: 30 }), W.Lbl((lg(gh) + lg(gmax)) / 2, 438, '×β', { c: 't', at: 5.6, size: 30 }),
       W.Lbl(1480, 690, '!frac{1}{β} ≤ !frac{G}{!hat{G}} ≤ β', { c: 't', at: 6.2, size: 34 }), W.Lbl(1480, 770, '!t{logarithmic scale}', { c: 'd', at: 1.4, size: 26 }), this.lG];
-    this.parts = W.put(kit, [W.Head(kit, 'Robust control', 'Uncertainty in G'), ...this.parts,
+    this.parts = W.put(kit, [W.Head(kit, 'Robust control', 'Uncertainty in $G$'), ...this.parts,
       W.Eq(kit, { x: 580, y: 220, size: 28, at: [0.4, 4.4, 8.4, 12.4],
         steps: ['0 < G_{!t{min}} ≤ G ≤ G_{!t{max}}: u = !frac{−k~sign(σ) + p^{!t{T}}(!dot{x}_d − !hat{f})}{p_n!hat{G}} // !dot{σ} = p^{!t{T}}(f − !frac{G}{!hat{G}}!hat{f}) + p^{!t{T}}(!frac{G}{!hat{G}} − 1)!dot{x}_d − k!frac{G}{!hat{G}}sign(σ)',
           '!hat{G} = !sqrt{G_{!t{min}}G_{!t{max}}}, β := !sqrt{!frac{G_{!t{max}}}{G_{!t{min}}}} ≥ !frac{!hat{G}}{G} ≥ !frac{1}{β}',
@@ -2906,7 +2908,7 @@ kit.scene('norms', {
           'x ∈ ℂ^n: // ‖x‖_2^2 = !sum_{i=1}^{n}|x_i|^2 // ‖x‖_∞ = max_{i}|x_i| // ‖x‖_1 = !sum_{i=1}^{n}|x_i|',
           'x:ℝ → ℂ: // ‖x‖_2^2 = !int_{−∞}^{∞}|x(t)|^2dt // ‖x‖_∞ = sup_{t}|x(t)| // ‖x‖_1 = !int_{−∞}^{∞}|x(t)|dt',
           '2π!t{-periodic:} // ‖x‖_2^2 = !frac{1}{2π}!int_{−π}^{π}|x(t)|^2dt'] }),
-      W.Say(kit, [[0.5, 'Gain: the largest amplification from $u$ to $y$. It depends on how signals are measured.'], [5.2, 'Norms measure size. In the plane: the unit balls of the 1-, 2- and ∞-norm.'],
+      W.Say(kit, [[0.5, 'Gain: the largest amplification from $u$ to $y$. It depends on how signals are measured.'], [5.2, 'Norms measure size. In the plane: the unit balls of the $1$-, $2$- and $∞$-norm.'],
         [9.8, 'Signals: energy, peak value, and the area under $|x(t)|$.'], [13.4, 'For periodic signals, average the energy over one period.']])]);
     await W.ready(this.parts);
   },
@@ -3001,7 +3003,7 @@ kit.scene('recap', {
     W.scaffold(kit, { tag: 'Nonlinear Control Systems', band: false, ledge: true });
     this.w = kit.h('<div class="words recap-w" style="left:130px;top:270px;width:700px"><p class="kick">Lecture 6</p><h2 class="big" style="font-size:112px">In one board</h2><p class="sub" style="color:var(--main)">Next: system gains and the small-gain theorem</p></div>');
     kit.stage.append(this.w); this.ws = [...this.w.children];
-    const rows = [['Time-varying layer', '!dot{Φ} + λΦ = k(x_d,t)'], ['Uncertainty in G', 'k ≥ β(p_nΔ_F + μ) + ⋯'], ['Adaptation law', '!dot{!hat{a}} = σPF^{!t{T}}, !dot{V} = −kσ^2'],
+    const rows = [['Time-varying layer', '!dot{Φ} + λΦ = k(x_d,t)'], ['Uncertainty in $G$', 'k ≥ β(p_nΔ_F + μ) + ⋯'], ['Adaptation law', '!dot{!hat{a}} = σPF^{!t{T}}, !dot{V} = −kσ^2'],
       ['Persistent excitation', '!frac{1}{T}!int_{t}^{t+T}F^{!t{T}}F~dτ ⪰ αI'], ['Nyquist criterion', 'Z = N + P'], ['Norms, inner products', '|⟨x, y⟩| ≤ ‖x‖‖y‖']];
     this.parts = W.put(kit, rows.flatMap(([s, f], i) => [W.Note(kit, 880, 236 + i * 102, s, 0.6 + i * 0.45, { c: 'w', w: 450 }), W.Lbl(1340, 258 + i * 102, f, { c: i === 5 ? 'a' : 't', at: 0.9 + i * 0.45, size: 36, a: 'l' })]));
   },

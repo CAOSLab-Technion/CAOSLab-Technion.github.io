@@ -1221,7 +1221,7 @@ each, with music. Each opens on its own page and plays in the browser.</p></head
 <nav class="film-nav" aria-label="Previous and next film">{prev}{nxt}</nav>"""
             page_title = f"{titles[num]}, {f['title']}" if num in titles else f["title"]
             self.write_page(f"films/{f['slug']}.html", page_title, content, active="teaching.html",
-                            description=f.get("blurb", ""), body_class="film-page")
+                            description=re.sub(r"\\\((.+?)\\\)", r"\1", f.get("blurb", "")), body_class="film-page")
 
     def build_404(self):
         content = """

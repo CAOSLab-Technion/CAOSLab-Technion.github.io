@@ -22,7 +22,7 @@ cname       = ""
 # Put the dashboard's address here, e.g. "https://caoslab.goatcounter.com"; "" counts nothing.
 # Only visits to the public address (url, or cname if set) count, not local builds or previews.
 [analytics]
-goatcounter = ""
+goatcounter = "https://caoslab-technion.goatcounter.com"
 
 # The menu, in order.  `href` is relative to the site root.
 [[nav]]

@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="{{ root }}static/css/site.css">
 {{ head_extra }}
 <script defer src="{{ root }}static/js/site.js"></script>
+{{ stats_script }}
 </head>
 <body class="{{ body_class }}">
 <a class="skip" href="#main">Skip to content</a>
@@ -52,6 +53,7 @@
     <div class="footer-meta">
       <p>{{ source_note }}</p>
       <p>Last built {{ built }}.</p>
+      {{ stats_note }}
     </div>
   </div>
 </footer>

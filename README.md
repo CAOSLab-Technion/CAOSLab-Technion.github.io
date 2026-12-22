@@ -323,6 +323,36 @@ not look for a soundtrack next to the file. To add or update a film, put its fil
 there and give it a `[[film]]` entry in `content/films.toml` with `slug`, `title`,
 `course`, and optionally `length` and `blurb`, in the order the films should appear.
 
+## Visit counts
+
+Visits are counted with [GoatCounter](https://www.goatcounter.com), which sets no cookies and
+keeps no personal data. Counting is switched on by the dashboard's address in `config.toml`
+(`""` counts nothing):
+
+```toml
+[analytics]
+goatcounter = "https://caoslab.goatcounter.com"
+```
+
+Every page then loads `static/js/stats.js`, which loads GoatCounter's `count.js`, but only on the
+public address (`url`, or `cname` if set), so local builds and the hosted preview count nothing,
+and only in the top window, so a demo or film shown in the frame of its page is counted once, by
+that page. The build also adds the script to its copies of `static/demos/*.html` and
+`static/films/*.html` (the sources stay as they are), so demos and films opened on their own
+("Open full screen") count too. The dashboard shows
+
+- page views by path: `/research.html` and `/projects/…` for the research pages,
+  `/demos/<slug>.html` for a demo on its page and `/static/demos/<slug>.html` for one opened in
+  full screen, and likewise `/films/<slug>.html` and `/static/films/<slug>.html` for the lecture films;
+- two events per film: `films/<slug>/started`, the first time it plays in a page view, and
+  `films/<slug>/finished`, when it reaches its end after at least 80 % of its running time was
+  played (skipping to the end does not count).
+
+To leave your own visits out, open the site once with `#toggle-goatcounter` at the end of the
+address in each browser you use; GoatCounter confirms it with a message, and doing it again
+counts your visits again. Browsers and extensions that block counting scripts are not counted,
+so the numbers are lower bounds.
+
 ## Deployment on GitHub Pages
 
 The workflow in `.github/workflows/deploy.yml` builds the site and publishes it on

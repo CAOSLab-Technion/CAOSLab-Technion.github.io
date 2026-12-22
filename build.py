@@ -34,6 +34,7 @@ import sys
 import threading
 import time
 import tomllib
+import urllib.parse
 from collections import Counter, OrderedDict
 from pathlib import Path
 
@@ -503,6 +504,10 @@ class Site:
             "email": esc(self.pi.get("email", "")),
             "source_note": source_note,
             "built": esc(self.built),
+            "stats_script": (f'<script defer src="{root}static/js/stats.js" {self.stats_attrs()}></script>'
+                             if self.stats_attrs() else ""),
+            "stats_note": ('<p>Visits are counted with <a href="https://www.goatcounter.com/">GoatCounter</a>, '
+                           'without cookies.</p>' if self.stats_attrs() else ""),
         }
         page = re.sub(r"\{\{\s*(\w+)\s*\}\}", lambda m: values.get(m.group(1), ""), tpl)
         out = self.out / rel
@@ -1236,6 +1241,42 @@ the <a href="publications.html">publication list</a> has all papers.</p></header
         if dest.exists():
             shutil.rmtree(dest)
         shutil.copytree(STATIC, dest)
+        # Demos and films opened on their own ("Open full screen") count their visits too; the
+        # sources in static/ stay as they are, only the built copies get the counting script.
+        attrs = self.stats_attrs()
+        if attrs:
+            tag = f'<script defer src="../js/stats.js" {attrs}></script>\n'.encode("utf-8")
+            for sub in ("demos", "films"):
+                for f in sorted((dest / sub).glob("*.html")):
+                    data = f.read_bytes()
+                    i = data.lower().find(b"</head>")
+                    if i < 0:
+                        self.warn(f"static/{sub}/{f.name}: no </head>, so visits to it on its own are not counted")
+                        continue
+                    f.write_bytes(data[:i] + tag + data[i:])
+
+    # ------------------------------------------------------------------ visit counts
+    def stats_attrs(self) -> str:
+        """The data-* attributes of static/js/stats.js ("" = count nothing), from [analytics] in config.toml."""
+        if hasattr(self, "_stats_attrs"):
+            return self._stats_attrs
+        self._stats_attrs = ""
+        gc = str(self.config.get("analytics", {}).get("goatcounter", "")).strip().rstrip("/")
+        if not gc:
+            return ""
+        if re.fullmatch(r"[a-z0-9-]+", gc):          # just the code, e.g. "caoslab"
+            gc = f"https://{gc}.goatcounter.com"
+        if not re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]{2,}", gc):
+            self.warn("config.toml: [analytics] goatcounter should be the dashboard's address, "
+                      f"e.g. https://caoslab.goatcounter.com, not {gc!r}; visits are not counted")
+            return ""
+        host = (self.site.get("cname", "").strip()
+                or urllib.parse.urlsplit(self.site.get("url", "")).hostname or "")
+        if not host:
+            self.warn("config.toml: counting visits needs the site's public address (url or cname)")
+            return ""
+        self._stats_attrs = f'data-endpoint="{attr(gc)}/count" data-host="{attr(host)}"'
+        return self._stats_attrs
 
     def write_meta(self):
         base = self.site.get("url", "").rstrip("/")

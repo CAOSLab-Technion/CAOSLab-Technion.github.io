@@ -17,6 +17,13 @@ mathjax     = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"
 # Optional custom domain, e.g. "caoslab.technion.ac.il" (writes a CNAME file).
 cname       = ""
 
+# Visit counts with GoatCounter (https://www.goatcounter.com), without cookies: every page
+# view, and when a lecture film is started and played to the end (static/js/stats.js).
+# Put the dashboard's address here, e.g. "https://caoslab.goatcounter.com"; "" counts nothing.
+# Only visits to the public address (url, or cname if set) count, not local builds or previews.
+[analytics]
+goatcounter = ""
+
 # The menu, in order.  `href` is relative to the site root.
 [[nav]]
 label = "Research"

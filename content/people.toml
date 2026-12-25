@@ -192,3 +192,22 @@ year = "2025"
 who  = "Maya V. Marmary"
 what = "IAAC Graduate Students in Systems and Control Award"
 url  = "https://iaac.technion.ac.il/students.html#:~:text=GSC%20Award"   # the list of recipients on the IAAC website
+
+# ---------------------------------------------------------------------------
+# Photos for "Lab life" on the People page.  Photos with the same caption are
+# shown side by side.  `alt` describes the photo for screen readers.
+# ---------------------------------------------------------------------------
+
+[[lab_photo]]
+src     = "static/img/lab/christmas-2026-1.jpg"
+caption = "Christmas 2026"
+alt     = "Four people around a seated Santa Claus in front of the Flight Control Laboratory, two of them giving a thumbs-up"
+width   = 1600
+height  = 1200
+
+[[lab_photo]]
+src     = "static/img/lab/christmas-2026-2.jpg"
+caption = "Christmas 2026"
+alt     = "Santa Claus with his arms around two people giving a thumbs-up, in front of the Philadelphia Flight Control Laboratory sign"
+width   = 1600
+height  = 1200

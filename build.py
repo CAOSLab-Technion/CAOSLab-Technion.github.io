@@ -998,6 +998,15 @@ class Site:
         collab_html = (f'<section aria-labelledby="h-collab"><h2 id="h-collab">Collaborators</h2>'
                        f'<p class="section-note">Co-authors and co-supervisors outside the lab, linked to their websites.</p>'
                        f'<ul class="collaborators">{collaborators}</ul></section>') if collaborators else ""
+        photos = {}
+        for ph in self.people.get("lab_photo", []):      # grouped by caption, in the order of the file
+            photos.setdefault(ph.get("caption", ""), []).append(ph)
+        life = "".join(
+            '<figure class="lab-photos"><div>' + "".join(
+                f'<a href="{root}{attr(ph["src"])}"><img src="{root}{attr(ph["src"])}" alt="{attr(ph["alt"])}" '
+                f'width="{int(ph["width"])}" height="{int(ph["height"])}" loading="lazy"></a>' for ph in group)
+            + f'</div><figcaption>{esc(caption)}</figcaption></figure>' for caption, group in photos.items())
+        life_html = (f'<section aria-labelledby="h-life"><h2 id="h-life">Lab life</h2>{life}</section>' if life else "")
         content = f"""
 <header class="page-head"><h1>People</h1></header>
 {pi_html}
@@ -1006,6 +1015,7 @@ class Site:
   <section aria-labelledby="h-alumni"><h2 id="h-alumni">Alumni</h2><ul class="alumni">{alumni}</ul></section>
   <section aria-labelledby="h-awards"><h2 id="h-awards">Student awards</h2><ul class="awards">{awards}</ul></section>
 </div>
+{life_html}
 {collab_html}"""
         self.write_page("people.html", "People", content, active="people.html",
                         description="The principal investigator, members and alumni of the lab.")

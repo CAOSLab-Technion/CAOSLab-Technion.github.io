@@ -506,6 +506,11 @@ button.pub-link[aria-expanded="true"] { color: var(--ink); }
 .m-bio { font-size: .9375rem; line-height: 1.45; color: var(--ink-2); margin-top: .4rem !important; }
 .m-co, .m-since, .m-email { font-family: var(--sans); font-size: .75rem; color: var(--ink-3); margin-top: .3rem !important; }
 .m-email { overflow-wrap: anywhere; }
+.lab-photos { margin: 0 0 1.5rem; }
+.lab-photos > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: var(--gap); }
+.lab-photos a { display: block; }
+.lab-photos img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.lab-photos figcaption { margin-top: .6rem; font-family: var(--sans); font-size: .875rem; color: var(--ink-3); }
 .people-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0 var(--gap); }
 .alumni, .awards { list-style: none; padding: 0; margin: 0; }
 .alumni li, .awards li { padding: .7rem 0; border-top: 1px solid var(--rule); font-size: 1rem; line-height: 1.45; }

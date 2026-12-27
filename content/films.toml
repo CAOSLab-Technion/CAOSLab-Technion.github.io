@@ -86,6 +86,14 @@ length = "4:59"
 blurb  = "Passivity theorem · KYP lemma · positive realness · Popov criterion"
 film   = "https://claude.ai/artifact/2HDgyLVzQJ6xRJn253A1Ey"
 
+[[film]]
+slug   = "nonlinear-control-09"
+title  = "Lecture 9: Describing functions and feedback linearization"
+course = "00860312"
+length = "4:59"
+blurb  = "Popov proof · limit cycles · PID autotuning · relative degree"
+film   = "https://claude.ai/artifact/78yHyUCHYkxdbuqmgy5CAs"
+
 # Mathematical Foundations — Analysis and Algebra (00860170)
 
 [[film]]

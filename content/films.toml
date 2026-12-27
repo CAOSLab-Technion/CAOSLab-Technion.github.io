@@ -6,8 +6,9 @@
 # from the code of Christian's Motion film on claude.ai (`film`) with a player
 # of its own, which also plays the film's score; the site gives it its own
 # page, films/<slug>.html. To update a film, replace its file.
-# `title` and `blurb` are the film's title card (Lecture 1 and the sliding mode
-# derivations have no list of topics there, so theirs names their scenes);
+# `title` and `blurb` are the film's title card (Lecture 1, the sliding mode
+# derivations and Mathematical Foundations 7 have no list of topics there, so
+# theirs names their scenes);
 # `length` is the running time. Maths in a blurb is written as \( ... \), as on the project pages.
 # ---------------------------------------------------------------------------
 
@@ -134,3 +135,11 @@ course = "00860170"
 length = "4:57"
 blurb  = "Closed sets · continuous and linear maps · compact sets · fixed points and ODEs"
 film   = "https://claude.ai/artifact/UH5MtcDPP81cMtupNnvm9s"
+
+[[film]]
+slug   = "mathematical-foundations-07"
+title  = "Lecture 7: Hilbert spaces, projections and Fourier series"
+course = "00860170"
+length = "4:59"
+blurb  = "Inner products · projection theorem · normal equations · Bessel’s inequality"
+film   = "https://claude.ai/artifact/W593aSqPNzoomgfWLK9fkG"

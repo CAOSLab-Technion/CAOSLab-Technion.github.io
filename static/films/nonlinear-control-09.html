@@ -3206,7 +3206,7 @@ kit.scene('reldeg', {
     ['CB = 0', 'CAB = 0', 'CA^2B = β_2 ≠ 0'].forEach((s, i) => L.push(W.Lbl(1170, cy(i), s, { c: i === 2 ? 'a' : 'w', at: at[i + 1] + 0.2, size: 40, a: 'l' })));
     const eqy = W.Eq(kit, { x: 218, y: cy(3) - 34, size: 44, align: 'left', at: [at[3]], steps: ['y^{(3)} = CA^3x + β_2#b@a u@a'] });
     const A = W.Mat(kit, { x: 1250, y: 330, size: 32, gx: 24, gy: 0, pad: 10, at: 1.4, st: 0.05, pre: '!dot{x} =', rows: [['0', '1', '0', '⋯', '0'], ['0', '0', '1', '⋯', '0'], ['⋮', '⋮', '⋮', '⋱', '⋮'], ['0', '0', '0', '⋯', '1'], ['−α_0', '−α_1', '−α_2', '⋯', '−α_{n−1}']] });
-    const B = W.Mat(kit, { x: 1650, y: 330, size: 32, gx: 0, gy: 0, pad: 14, at: 1.7, st: 0.05, pre: 'x +', post: 'u', rows: [['0'], ['0'], ['⋮'], ['0'], ['1']] });
+    const B = W.Mat(kit, { x: 1603, y: 330, size: 32, gx: 0, gy: 0, pad: 14, at: 1.7, st: 0.05, pre: 'x +', post: 'u', rows: [['0'], ['0'], ['⋮'], ['0'], ['1']] });
     this.parts = W.put(kit, [W.Head(kit, 'Relative degree', 'Linear systems in canonical form'), A, B,
       W.Eq(kit, { x: 130, y: 215, size: 44, align: 'left', at: [0.4], steps: ['G(s) = !frac{β_ms^m + ⋯ + β_0}{s^n + α_{n−1}s^{n−1} + ⋯ + α_0} // y = !mat{β_0 & ⋯ & β_m & 0 & ⋯ & 0}x'] }),
       W.Lbl(1170, cy(3) - 6, '!t{relative degree} n − m = 5 − 2 = 3', { c: 't', at: at[3] + 1.0, size: 42, a: 'l' }), this.last, eqy]

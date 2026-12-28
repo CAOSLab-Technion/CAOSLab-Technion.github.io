@@ -114,3 +114,11 @@ course   = "00860170"
 ref      = "§11.3"
 blurb    = "Keep only the r largest singular values of a photo, yours or the sample: no matrix of rank r is closer (Eckart–Young–Mirsky)."
 artifact = "https://claude.ai/artifact/BWUKsheCuCjuyNAwnmPskm"
+
+[[demo]]
+slug     = "pca-point-clouds"
+title    = "PCA of point clouds"
+course   = "00860170"
+ref      = "§11.3"
+blurb    = "Principal component analysis with the SVD. Drag points and watch the principal directions follow the cloud, then see the best 2D view of 150 Iris flowers with four measurements each."
+artifact = "https://claude.ai/artifact/8syPjFSzScK7DnmGFvMvKv"

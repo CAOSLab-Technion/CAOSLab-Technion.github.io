@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCA of point clouds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=STIX+Two+Text:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a lecture-room instrument, calm and exact
+   IDEA principal component analysis is the SVD of the centered data matrix; the data ellipse is Example 11.3 again
+   PICTURE one big square plot (the point cloud, or the Iris flowers in principal coordinates) beside a panel with the numbers
+   COLOUR as the other MFAA demos: notes blue for the ellipses, red u1, green u2;
+          Iris species blue / orange / purple with three marker shapes; night #0d1220
+   TYPE STIX Two Text for titles and math, Source Sans 3 for text
+   LAYOUT laptop: title with live figures, mode switch, plot | panel, examples and options, key; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1220);--ink:light-dark(#141a26,#e8ecf5);--muted:light-dark(#596173,#9aa4b8);--rule:light-dark(#d8dde8,#2a3350);--panel:light-dark(#f5f7fb,#141b2e);--blue:light-dark(#1e4696,#86a9ff);--red:light-dark(#be1e1e,#ff6f6f);--green:light-dark(#147846,#5fd394);--purple:light-dark(#80288c,#dc93ea);--orange:light-dark(#c75a00,#ff9a4d);--grid:light-dark(#edf0f6,#1c2540);--grey:light-dark(#8a92a3,#7d869b);--dot:light-dark(#3a4256,#c9d0de)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end;padding-bottom:8px}
+.tag{display:inline-block;border:1.5px solid var(--purple);color:var(--purple);background:color-mix(in srgb,var(--purple) 8%,transparent);border-radius:3px;padding:1px 10px;font:700 13px/1.6 "Source Sans 3",sans-serif;margin-bottom:10px}
+h1{font:600 clamp(32px,4.4vw,46px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.lede{margin:0;max-width:66ch;color:var(--muted)}
+.m{font-family:"STIX Two Text",Georgia,serif;font-style:italic}
+.figs{display:flex;gap:26px;flex-wrap:wrap}
+.big b{display:block;font:600 clamp(28px,3.4vw,40px)/1 "STIX Two Text",Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big>span{display:block;font-size:14px;color:var(--muted);margin-top:4px}
+.big.red b{color:var(--red)}.big.green b{color:var(--green)}.big.blue b{color:var(--blue)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 15px "Source Sans 3",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button[aria-pressed=true]{background:var(--blue);color:var(--bg);border-color:var(--blue)}
+button:focus-visible,select:focus-visible,input[type=range]:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+#modes button{min-height:48px;font-size:16px}
+.work{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:16px}
+.fig{position:relative;aspect-ratio:1/1;touch-action:none;user-select:none}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#cloud{cursor:crosshair}
+#cloudSvg *,#irisSvg *{pointer-events:none}   /* the svg itself gets the events (its content is redrawn) */
+svg text{font:13px "Source Sans 3",sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .mt{font:italic 500 16px "STIX Two Text",Georgia,serif}
+svg .ft{font:600 13px "Source Sans 3",sans-serif}
+.panel{display:grid;gap:14px;align-content:start}
+.box{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
+.box h3{font:600 17px/1.3 "STIX Two Text",Georgia,serif;margin:0 0 8px}
+.box p{margin:4px 0;font-size:15px}
+.cm{display:flex;align-items:center;gap:10px;margin:2px 0 8px;font:500 20px "STIX Two Text",Georgia,serif}
+.mat{display:flex;align-items:center;gap:4px}
+.brk{width:8px;height:58px;border:2px solid var(--ink)}
+.brk.l{border-right:0}.brk.r{border-left:0}
+.cells{display:grid;grid-template-columns:repeat(2,auto);gap:2px 16px;text-align:right;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:8.2em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:15px;min-height:36px}
+.row .val{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue);height:30px;margin:0}
+.hint{font-size:14px;color:var(--muted);margin:8px 0 0}
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:14px}
+.opts>b{font-weight:600;color:var(--muted);margin-right:4px}
+.opts label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:6px;cursor:pointer;font-weight:600;font-size:15px;user-select:none}
+.opts label:hover{border-color:var(--blue)}
+.opts label:has(input:not(:checked)){color:var(--muted)}
+.opts input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+.opts label:has(input:focus-visible){outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:2px}
+.sw{display:inline-block;width:20px;height:4px;border-radius:2px}
+.note{margin:10px 0 0;font-size:15px;color:var(--muted);min-height:1.5em;max-width:110ch}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17em,100%),1fr));gap:10px 24px;margin:18px 0 0;padding:16px 20px;background:var(--panel);border:1px solid var(--rule);border-radius:8px}
+.key div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;font-size:15px}
+.key i{display:block;height:3px;border-radius:2px;margin-top:11px}
+.key svg{width:24px;height:16px;margin-top:4px}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19em,100%),1fr));gap:14px 20px;margin-top:18px;align-items:start}
+.explain .box p{margin:6px 0}
+.explain .eq{text-align:center;font:500 17px/1.5 "STIX Two Text",Georgia,serif;margin:8px 0}
+.foot{font-size:14px;color:var(--muted);max-width:100ch}
+select{font:600 15px "Source Sans 3",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:40px;padding:0 8px}
+.sel{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:15px}
+table.ld{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;width:100%}
+table.ld th,table.ld td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--rule)}
+table.ld th{font:italic 500 16px "STIX Two Text",Georgia,serif}
+table.ld th:first-child,table.ld td:first-child{text-align:left;font:15px "Source Sans 3",sans-serif}
+table.ld .on{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:14px;height:14px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:4px 8px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgb(0 0 0/.14);white-space:nowrap;z-index:2}
+@media(max-width:860px){.top{grid-template-columns:1fr}.work{grid-template-columns:1fr}}
+@media(max-width:600px){.figs{gap:16px}.row{grid-template-columns:6.8em minmax(0,1fr) 3.2em}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <div class="tag">§11.3</div>
+    <h1>PCA of point clouds</h1>
+    <p class="lede">Principal component analysis (PCA) with the SVD: center the data points <span class="m">z</span><sub>1</sub>, …, <span class="m">z<sub>n</sub></span>, i.e. subtract their mean <span class="m">z̄</span> = (<span class="m">z</span><sub>1</sub> + ⋯ + <span class="m">z<sub>n</sub></span>)/<span class="m">n</span>, and collect them as the columns of <span class="m">A</span> = (<span class="m">z</span><sub>1</sub> − <span class="m">z̄</span>, …, <span class="m">z<sub>n</sub></span> − <span class="m">z̄</span>). With <span class="m">A</span> = <span class="m">U</span>Σ<span class="m">V</span><sup>T</sup>, the <span class="m">u<sub>i</sub></span> are the principal directions and <span class="m">σ<sub>i</sub></span><sup>2</sup>/(<span class="m">n</span> − 1) the variances along them, the eigenvalues of the covariance matrix <span class="m">C</span> = <span class="m">AA</span><sup>T</sup>/(<span class="m">n</span> − 1).</p>
+  </div>
+  <div class="figs" aria-live="polite">
+    <div class="big" id="b1"><b id="r1"></b><span id="c1"></span></div>
+    <div class="big" id="b2"><b id="r2"></b><span id="c2"></span></div>
+    <div class="big" id="b3"><b id="r3"></b><span id="c3"></span></div>
+  </div>
+</header>
+
+<main class="band" style="padding-top:8px">
+  <div class="seg" id="modes" role="group" aria-label="Data">
+    <button data-mode="A" aria-pressed="true">2D point cloud</button>
+    <button data-mode="B" aria-pressed="false">Iris flowers (4D)</button>
+  </div>
+
+  <!-- ================= 2D point cloud ================= -->
+  <section id="modeA">
+    <div class="work">
+      <div class="fig" id="cloud" role="img" aria-label="Point cloud with its principal axes; click to add a point, drag to move, double-click to remove"><svg id="cloudSvg"></svg></div>
+      <div class="panel">
+        <div class="box">
+          <h3 id="covTitle">Covariance matrix</h3>
+          <div class="cm"><span><span class="m">C</span> =</span><div class="mat"><div class="brk l"></div><div class="cells"><span id="k11"></span><span id="k12"></span><span id="k21"></span><span id="k22"></span></div><div class="brk r"></div></div></div>
+          <p id="eigLine"></p>
+          <p id="corrLine"></p>
+          <p id="fitLine"></p>
+        </div>
+        <div class="box">
+          <h3>Sample</h3>
+          <div class="row"><label for="gN">points <span class="m">n</span></label><input type="range" id="gN" min="5" max="400" step="1"><span class="val" id="vN"></span></div>
+          <div class="row"><label for="gS1">spread 1</label><input type="range" id="gS1" min="0.1" max="3" step="0.05"><span class="val" id="vS1"></span></div>
+          <div class="row"><label for="gS2">spread 2</label><input type="range" id="gS2" min="0.05" max="3" step="0.05"><span class="val" id="vS2"></span></div>
+          <div class="row"><label for="gTh">angle</label><input type="range" id="gTh" min="-90" max="90" step="1"><span class="val" id="vTh"></span></div>
+          <div class="row"><label for="gMx">mean <span class="m">x</span></label><input type="range" id="gMx" min="-4" max="4" step="0.1"><span class="val" id="vMx"></span></div>
+          <div class="row"><label for="gMy">mean <span class="m">y</span></label><input type="range" id="gMy" min="-4" max="4" step="0.1"><span class="val" id="vMy"></span></div>
+          <div style="margin-top:8px"><button id="newSample">New sample</button></div>
+          <p class="hint">Click in the plot to add a point, drag a point to move it, double-click a point to remove it. The sliders draw the sample again.</p>
+        </div>
+      </div>
+    </div>
+    <div class="seg" id="presetsA" role="group" aria-label="Examples" style="margin-top:16px"></div>
+    <p class="note" id="noteA"></p>
+    <div class="opts" role="group" aria-label="Options">
+      <b>Show:</b>
+      <label><input type="checkbox" id="oCentre" checked>Center the data</label>
+      <label><input type="checkbox" id="oEll" checked><i class="sw" style="background:var(--blue)"></i>Ellipses</label>
+      <label><input type="checkbox" id="oPca" checked><i class="sw" style="background:var(--red)"></i>PCA line and distances</label>
+    </div>
+    <section class="key" aria-label="Key">
+      <div><i style="background:var(--blue)"></i><span>Ellipses {<span class="m">z̄</span> + <span class="m">Aξ</span>/√(<span class="m">n</span> − 1) : ‖<span class="m">ξ</span>‖<sub>2</sub> ≤ <span class="m">k</span>}, <span class="m">k</span> = 1 (solid), 2 (dashed): the image of the unit ball as in Example 11.3, with semi-axes <span class="m">s<sub>i</sub>u<sub>i</sub></span>, <span class="m">s<sub>i</sub></span> = <span class="m">σ<sub>i</sub></span>/√(<span class="m">n</span> − 1).</span></div>
+      <div><i style="background:var(--red)"></i><span><span class="m">s</span><sub>1</sub><span class="m">u</span><sub>1</sub>: direction of the largest variance. The PCA line through <span class="m">z̄</span> along <span class="m">u</span><sub>1</sub> minimizes the sum of the squared distances (thin lines); the minimum is <span class="m">σ</span><sub>2</sub><sup>2</sup> (Theorem 11.8 with rank 1).</span></div>
+      <div><i style="background:var(--green)"></i><span><span class="m">s</span><sub>2</sub><span class="m">u</span><sub>2</sub>: second principal direction, orthogonal to <span class="m">u</span><sub>1</sub>.</span></div>
+      <div><i style="background:repeating-linear-gradient(90deg,var(--grey) 0 8px,transparent 8px 12px)"></i><span>PCA line of the sample without the points you added (rings).</span></div>
+    </section>
+    <section class="explain" aria-label="Explanations">
+      <div class="box">
+        <h3>Centering</h3>
+        <p>Centering means subtracting the mean <span class="m">z̄</span> from every point: the cloud is shifted so that its center of mass lies at the origin, and <span class="m">A</span> contains only the deviations <span class="m">z<sub>i</sub></span> − <span class="m">z̄</span>. PCA describes how the points spread around their mean, so its lines pass through <span class="m">z̄</span>.</p>
+        <p>Without centering (switch off “Center the data” or try “Not centered”), the SVD of the points themselves gives the best line through the origin, and <span class="m">u</span><sub>1</sub> points towards <span class="m">z̄</span> instead of along the cloud.</p>
+      </div>
+      <div class="box">
+        <h3>Correlation</h3>
+        <p>The diagonal of <span class="m">C</span> holds the variances of the <span class="m">x</span>- and the <span class="m">y</span>-coordinates, <span class="m">c</span><sub>12</sub> is their covariance: positive for a rising cloud, negative for a falling one. Normalized, it is the correlation</p>
+        <p class="eq">ρ = <span class="m">c</span><sub>12</sub>/√(<span class="m">c</span><sub>11</sub><span class="m">c</span><sub>22</sub>) = ⟨<span class="m">a</span><sub>1</sub>, <span class="m">a</span><sub>2</sub>⟩/(‖<span class="m">a</span><sub>1</sub>‖<sub>2</sub> ‖<span class="m">a</span><sub>2</sub>‖<sub>2</sub>),</p>
+        <p>the cosine of the angle between the rows <span class="m">a</span><sub>1</sub>, <span class="m">a</span><sub>2</sub> of <span class="m">A</span> (the centered <span class="m">x</span>- and <span class="m">y</span>-coordinates of all points). By Cauchy–Schwarz, |ρ| ≤ 1, and |ρ| = 1 exactly when all points lie on one line (neither horizontal nor vertical); ρ = 0 means no linear trend. For standardized coordinates (divided by √<span class="m">c</span><sub>11</sub> and √<span class="m">c</span><sub>22</sub>), <span class="m">C</span> has 1 on the diagonal and ρ off it: the principal directions are (1, ±1)/√2, and <span class="m">σ</span><sub>1</sub><sup>2</sup>/(<span class="m">σ</span><sub>1</sub><sup>2</sup> + <span class="m">σ</span><sub>2</sub><sup>2</sup>) = (1 + |ρ|)/2.</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ================= Iris ================= -->
+  <section id="modeB" hidden>
+    <div class="work">
+      <div class="fig" id="iris" role="img" aria-label="Iris flowers in principal coordinates, colored by species"><svg id="irisSvg"></svg><div class="tip" id="tip" hidden></div></div>
+      <div class="panel">
+        <div class="box">
+          <h3>Explained variance <span class="m">σ<sub>i</sub></span><sup>2</sup>/Σ<span class="m">σ<sub>j</sub></span><sup>2</sup> <span style="font:400 14px 'Source Sans 3',sans-serif;color:var(--muted)">(dashed: cumulative)</span></h3>
+          <svg id="screeSvg" viewBox="0 0 340 150" style="width:100%;height:auto" role="img" aria-label="Explained variance of the four principal components"></svg>
+        </div>
+        <div class="box">
+          <h3>Principal directions (loadings)</h3>
+          <table class="ld" id="ldTable"></table>
+        </div>
+        <div class="box">
+          <h3>View</h3>
+          <div class="sel"><label for="xSel"><span class="m">x</span>-axis</label><select id="xSel"></select><label for="ySel"><span class="m">y</span>-axis</label><select id="ySel"></select></div>
+          <div class="opts" style="margin-top:10px">
+            <label><input type="checkbox" id="oStd">Standardize</label>
+            <label><input type="checkbox" id="oBi" checked>Loadings (biplot)</label>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="noteB"></p>
+    <section class="key" aria-label="Key">
+      <div><svg viewBox="0 0 24 16"><circle cx="12" cy="8" r="5" style="fill:var(--blue)"/></svg><span>Each point is a flower: its four measurements, centered (and standardized), projected onto two principal directions: the coordinates <span class="m">u<sub>i</sub></span><sup>T</sup>(<span class="m">z</span> − <span class="m">z̄</span>), as in the classification with <span class="m">U<sub>k</sub></span><sup>T</sup><span class="m">z</span> in §11.3.</span></div>
+      <div><svg viewBox="0 0 24 16"><line x1="2" y1="12" x2="20" y2="4" style="stroke:var(--ink)" stroke-width="1.6"/></svg><span>Loadings: the components of <span class="m">u<sub>i</sub></span>, <span class="m">u<sub>j</sub></span> for each measurement. Long arrows: the measurement contributes much to the two directions shown.</span></div>
+      <div><i style="background:var(--blue)"></i><span>Best 2D view: by Theorem 11.8, the plane of <span class="m">u</span><sub>1</sub>, <span class="m">u</span><sub>2</sub> keeps the largest possible part of the variance; the rest is (<span class="m">σ</span><sub>3</sub><sup>2</sup> + <span class="m">σ</span><sub>4</sub><sup>2</sup>)/Σ<span class="m">σ<sub>j</sub></span><sup>2</sup>.</span></div>
+    </section>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function fmt(v, n = 2) { const s = (Math.abs(v) < 0.5 * 10 ** -n ? 0 : v).toFixed(n); return s.replace('-', '−'); }   // no −0.00
+const pct = v => (100 * v).toFixed(1) + ' %';
+
+// ---------- reproducible random numbers ----------
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+
+// ---------- a square plot: box = {x0, y0, w} (w = width = height in data units) ----------
+function niceStep(w) { const raw = w / 6, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+function frame(svg, box, marks) {
+  const W = svg.clientWidth, H = svg.clientHeight, S = Math.min(W, H), pad = 30;
+  const k = (S - 2 * pad) / box.w, ox = (W - S) / 2 + pad, oy = (H - S) / 2 + pad;
+  const X = v => ox + (v - box.x0) * k, Y = v => oy + (box.y0 + box.w - v) * k;
+  const inv = (px, py) => [box.x0 + (px - ox) / k, box.y0 + box.w - (py - oy) / k];
+  svg.replaceChildren();
+  const defs = el('defs');
+  for (const [id, col] of marks) {
+    const mk = el('marker', { id: id + svg.id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    mk.append(el('path', { d: 'M0 0L10 5L0 10z', style: 'fill:var(--' + col + ')' })); defs.append(mk);
+  }
+  const cp = el('clipPath', { id: 'clip' + svg.id }); cp.append(el('rect', { x: X(box.x0), y: Y(box.y0 + box.w), width: box.w * k, height: box.w * k })); defs.append(cp);
+  svg.append(defs);
+  const st = niceStep(box.w), dec = st >= 1 ? 0 : st >= 0.1 ? 1 : 2;
+  for (let v = Math.ceil(box.x0 / st) * st; v <= box.x0 + box.w + 1e-9; v += st) {
+    svg.append(el('line', { x1: X(v), x2: X(v), y1: Y(box.y0), y2: Y(box.y0 + box.w), stroke: 'var(--grid)' }));
+    svg.append(el('text', { x: X(v), y: Y(box.y0) + 17, 'text-anchor': 'middle' }, fmt(v, dec)));
+  }
+  for (let v = Math.ceil(box.y0 / st) * st; v <= box.y0 + box.w + 1e-9; v += st) {
+    svg.append(el('line', { x1: X(box.x0), x2: X(box.x0 + box.w), y1: Y(v), y2: Y(v), stroke: 'var(--grid)' }));
+    svg.append(el('text', { x: X(box.x0) - 6, y: Y(v) + 4, 'text-anchor': 'end' }, fmt(v, dec)));
+  }
+  if (box.y0 < 0 && box.y0 + box.w > 0) svg.append(el('line', { x1: X(box.x0), x2: X(box.x0 + box.w), y1: Y(0), y2: Y(0), stroke: 'var(--muted)', opacity: 0.55 }));
+  if (box.x0 < 0 && box.x0 + box.w > 0) svg.append(el('line', { x1: X(0), x2: X(0), y1: Y(box.y0), y2: Y(box.y0 + box.w), stroke: 'var(--muted)', opacity: 0.55 }));
+  const g = el('g', { 'clip-path': 'url(#clip' + svg.id + ')' }); svg.append(g);
+  return { X, Y, inv, k, box, id: svg.id, g };
+}
+function arrow(svg, f, p, q, col, w, mk) { svg.append(el('line', { x1: f.X(p[0]), y1: f.Y(p[1]), x2: f.X(q[0]), y2: f.Y(q[1]), style: 'stroke:var(--' + col + ')', 'stroke-width': w, 'marker-end': mk ? 'url(#' + mk + f.id + ')' : '' })); }
+function label(svg, f, p, d, txt, col, cls = 'mt') {   // beyond the point p in the direction d
+  const n = Math.hypot(d[0], d[1]) || 1, ux = d[0] / n, uy = d[1] / n;
+  svg.append(el('text', { x: f.X(p[0]) + 16 * ux, y: f.Y(p[1]) - 16 * uy + 5, 'text-anchor': ux > 0.3 ? 'start' : ux < -0.3 ? 'end' : 'middle', class: cls, style: 'fill:var(--' + col + ')' }, txt));
+}
+function readouts(list) {   // [[value, caption html, colour class], ...]
+  [1, 2, 3].forEach(i => { const r = list[i - 1]; $('b' + i).hidden = !r; if (!r) return; $('r' + i).textContent = r[0]; $('c' + i).innerHTML = r[1]; $('b' + i).className = 'big ' + (r[2] || ''); });
+}
+
+// =====================================================================
+// 2D point cloud
+// =====================================================================
+const G = { n: 60, s1: 1.6, s2: 0.45, th: 35, mx: 2, my: 1.2, seed: 7 };
+const O = { centre: true, ell: true, pca: true };
+let pts = [], presetA = 0, boxA = null, drag = -1;
+const PRESETS = [
+  { name: 'Correlated', g: { n: 60, s1: 1.6, s2: 0.45, th: 35, mx: 2, my: 1.2, seed: 7 }, o: { centre: true },
+    note: 'The principal directions follow the cloud: u₁ along its longest extent. Drag points or add new ones and watch u₁, u₂ and C.' },
+  { name: 'Nearly round', g: { n: 40, s1: 1, s2: 0.9, th: 0, mx: 1.5, my: 1, seed: 3 }, o: { centre: true },
+    note: 'σ₁ ≈ σ₂: the principal directions are poorly determined. Press “New sample” and watch u₁ turn although the distribution stays the same.' },
+  { name: 'Outlier', g: { n: 24, s1: 1.6, s2: 0.45, th: 35, mx: 2, my: 1.2, seed: 7 }, o: { centre: true }, outlier: true,
+    note: 'A single outlier (ring) turns u₁ away from the PCA line of the other points (gray) and inflates s₂: squared distances give far points a large weight. Drag it around, or double-click it to remove it.' },
+  { name: 'Uncorrelated', g: { n: 80, s1: 1.5, s2: 0.45, th: 90, mx: 1.5, my: 1, seed: 9 }, o: { centre: true }, decor: true,
+    note: 'ρ = 0: no linear trend between x and y. C is diagonal, so the principal directions are the coordinate axes; here u₁ points along the y-axis. A long, thin cloud can be uncorrelated.' },
+  { name: 'Not centered', g: { n: 60, s1: 1.2, s2: 0.35, th: -25, mx: 3, my: 2, seed: 5 }, o: { centre: false },
+    note: 'Without centering, the SVD of the points themselves gives the best line through the origin: u₁ points towards the mean z̄ instead of along the cloud.' }
+];
+
+const cur = () => pts;
+function sample() {
+  const r = rng(G.seed * 7919 + 13), c = Math.cos(G.th * Math.PI / 180), s = Math.sin(G.th * Math.PI / 180);
+  pts = [];
+  for (let i = 0; i < G.n; i++) { const a = G.s1 * gauss(r), b = G.s2 * gauss(r); pts.push([G.mx + c * a - s * b, G.my + s * a + c * b, false]); }
+}
+function statsA(pts = cur()) {
+  const n = pts.length;
+  let mx = 0, my = 0; for (const P of pts) { mx += P[0]; my += P[1]; } mx /= n; my /= n;
+  const c = O.centre ? [mx, my] : [0, 0];
+  let p = 0, q = 0, r = 0;
+  for (const P of pts) { const dx = P[0] - c[0], dy = P[1] - c[1]; p += dx * dx; q += dy * dy; r += dx * dy; }   // A A^T
+  const mean = (p + q) / 2, rad = Math.hypot((p - q) / 2, r);
+  const l1 = mean + rad, l2 = Math.max(mean - rad, 0);                                                            // sigma_i^2
+  const th = 0.5 * Math.atan2(2 * r, p - q);
+  let u1 = [Math.cos(th), Math.sin(th)];
+  if (u1[0] < -1e-9 || (Math.abs(u1[0]) <= 1e-9 && u1[1] < 0)) u1 = [-u1[0], -u1[1]];   // first component >= 0, upwards if vertical
+  const u2 = [-u1[1], u1[0]];
+  let sxx = 0, sxy = 0, syy = 0; for (const P of pts) { const dx = P[0] - mx, dy = P[1] - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+  const d = n - 1;
+  return { n, xbar: [mx, my], c, p, q, r, l1, l2, s1: Math.sqrt(l1 / d), s2: Math.sqrt(l2 / d), u1, u2, corr: sxx * syy > 0 ? sxy / Math.sqrt(sxx * syy) : NaN };
+}
+function rangeA(S) {
+  let x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+  const grow = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  for (const P of pts) grow(P[0], P[1]);
+  const hx = 2 * Math.hypot(S.s1 * S.u1[0], S.s2 * S.u2[0]), hy = 2 * Math.hypot(S.s1 * S.u1[1], S.s2 * S.u2[1]);
+  grow(S.c[0] - hx, S.c[1] - hy); grow(S.c[0] + hx, S.c[1] + hy);
+  const w = Math.max(x1 - x0, y1 - y0, 1) * 1.12;
+  return { x0: (x0 + x1) / 2 - w / 2, y0: (y0 + y1) / 2 - w / 2, w };
+}
+function inside(b) {   // all points (and the origin) still in the plot
+  const m = 0.01 * b.w, ok = (x, y) => x >= b.x0 + m && x <= b.x0 + b.w - m && y >= b.y0 + m && y <= b.y0 + b.w - m;
+  return ok(0, 0) && pts.every(P => ok(P[0], P[1]));
+}
+function drawA(S) {
+  const svg = $('cloudSvg'); if (svg.clientWidth < 80 || svg.clientHeight < 80) return;   // not laid out yet
+  if (!boxA || (drag < 0 && !inside(boxA))) boxA = rangeA(S);   // keep the scale unless something leaves the plot
+  const f = frame(svg, boxA, [['ar', 'red'], ['ag', 'green']]), g = f.g, L = 3 * boxA.w;
+  if (O.ell) for (const k of [2, 1]) {
+    let d = '';
+    for (let i = 0; i <= 120; i++) { const t = 2 * Math.PI * i / 120, a = k * S.s1 * Math.cos(t), b = k * S.s2 * Math.sin(t); d += (i ? 'L' : 'M') + f.X(S.c[0] + a * S.u1[0] + b * S.u2[0]).toFixed(1) + ' ' + f.Y(S.c[1] + a * S.u1[1] + b * S.u2[1]).toFixed(1); }
+    g.append(el('path', { d: d + 'Z', style: k === 1 ? 'fill:color-mix(in srgb,var(--blue) 10%,transparent);stroke:var(--blue)' : 'fill:none;stroke:var(--blue)', 'stroke-width': k === 1 ? 2 : 1.3, 'stroke-dasharray': k === 1 ? '' : '6 5' }));
+  }
+  if (O.pca && pts.some(P => P[2]) && pts.filter(P => !P[2]).length > 1) {   // PCA line of the sample without the added points
+    const R = statsA(pts.filter(P => !P[2]));
+    g.append(el('line', { x1: f.X(R.c[0] - L * R.u1[0]), y1: f.Y(R.c[1] - L * R.u1[1]), x2: f.X(R.c[0] + L * R.u1[0]), y2: f.Y(R.c[1] + L * R.u1[1]), style: 'stroke:var(--grey)', 'stroke-width': 1.8, 'stroke-dasharray': '8 5' }));
+  }
+  if (O.pca) {
+    for (const P of pts) { const t = (P[0] - S.c[0]) * S.u1[0] + (P[1] - S.c[1]) * S.u1[1]; g.append(el('line', { x1: f.X(P[0]), y1: f.Y(P[1]), x2: f.X(S.c[0] + t * S.u1[0]), y2: f.Y(S.c[1] + t * S.u1[1]), style: 'stroke:var(--red)', 'stroke-width': 1, opacity: 0.5 })); }
+    g.append(el('line', { x1: f.X(S.c[0] - L * S.u1[0]), y1: f.Y(S.c[1] - L * S.u1[1]), x2: f.X(S.c[0] + L * S.u1[0]), y2: f.Y(S.c[1] + L * S.u1[1]), style: 'stroke:var(--red)', 'stroke-width': 1.6, 'stroke-dasharray': '2 4', opacity: 0.9 }));
+  }
+  for (const P of pts) g.append(el('circle', { cx: f.X(P[0]), cy: f.Y(P[1]), r: P[2] ? 5 : 3.6, style: P[2] ? 'fill:var(--bg);stroke:var(--dot)' : 'fill:var(--dot)', 'stroke-width': 2 }));
+  // mean and principal axes
+  const xb = S.xbar, cr = 7;
+  svg.append(el('path', { d: `M${f.X(xb[0]) - cr} ${f.Y(xb[1])}H${f.X(xb[0]) + cr}M${f.X(xb[0])} ${f.Y(xb[1]) - cr}V${f.Y(xb[1]) + cr}`, style: 'stroke:var(--ink)', 'stroke-width': 2.4 }));
+  svg.append(el('text', { x: f.X(xb[0]) - 9, y: f.Y(xb[1]) + 18, 'text-anchor': 'end', class: 'mt', style: 'fill:var(--ink)' }, 'z̄'));
+  svg.append(el('text', { x: f.X(boxA.x0 + boxA.w) - 6, y: f.Y(boxA.y0) - 9, 'text-anchor': 'end', class: 'mt' }, 'x →'));
+  svg.append(el('text', { x: f.X(boxA.x0) + 8, y: f.Y(boxA.y0 + boxA.w) + 20, 'text-anchor': 'start', class: 'mt' }, '↑ y'));
+  const a1 = [S.c[0] + S.s1 * S.u1[0], S.c[1] + S.s1 * S.u1[1]], a2 = [S.c[0] + S.s2 * S.u2[0], S.c[1] + S.s2 * S.u2[1]];
+  arrow(svg, f, S.c, a1, 'red', 3, 'ar'); label(svg, f, a1, S.u1, 's₁u₁', 'red');
+  if (S.s2 * f.k > 6) { arrow(svg, f, S.c, a2, 'green', 3, 'ag'); label(svg, f, a2, S.u2, 's₂u₂', 'green'); }
+  if (!O.centre) svg.append(el('circle', { cx: f.X(0), cy: f.Y(0), r: 4, style: 'fill:var(--ink)' }));
+  drawA.f = f;
+}
+function updateA() {
+  if (pts.length < 2) return;
+  const S = statsA(), d = S.n - 1;
+  readouts([[fmt(S.s1), '<span class="m">s</span><sub>1</sub> = <span class="m">σ</span><sub>1</sub>/√(<span class="m">n</span> − 1)', 'red'],
+            [fmt(S.s2), '<span class="m">s</span><sub>2</sub>', 'green'],
+            [pct(S.l1 / (S.l1 + S.l2 || 1)), '<span class="m">σ</span><sub>1</sub><sup>2</sup>/(<span class="m">σ</span><sub>1</sub><sup>2</sup> + <span class="m">σ</span><sub>2</sub><sup>2</sup>)' + (O.centre ? '' : ' (not centered)'), 'blue']]);
+  $('covTitle').innerHTML = O.centre ? 'Covariance matrix <span class="m">C</span> = <span class="m">AA</span><sup>T</sup>/(<span class="m">n</span> − 1)' : 'Not centered: <span class="m">C</span> = <span class="m">AA</span><sup>T</sup>/(<span class="m">n</span> − 1) with the points themselves as columns';
+  $('k11').textContent = fmt(S.p / d); $('k12').textContent = fmt(S.r / d); $('k21').textContent = fmt(S.r / d); $('k22').textContent = fmt(S.q / d);
+  $('eigLine').innerHTML = 'Eigenvalues <span class="m">s</span><sub>1</sub><sup>2</sup> = ' + fmt(S.s1 * S.s1) + ', <span class="m">s</span><sub>2</sub><sup>2</sup> = ' + fmt(S.s2 * S.s2) + ', eigenvectors <span class="m">u</span><sub>1</sub>, <span class="m">u</span><sub>2</sub>; <span class="m">n</span> = ' + S.n + ' points.';
+  $('corrLine').innerHTML = 'Correlation <span class="m">ρ</span> = <span class="m">c</span><sub>12</sub>/√(<span class="m">c</span><sub>11</sub><span class="m">c</span><sub>22</sub>) = ' + (isFinite(S.corr) ? fmt(S.corr) : '–') + (O.centre ? '' : ' (of the centered data)') + '.';
+  $('fitLine').innerHTML = 'PCA line ' + (O.centre ? '<span class="m">z̄</span> + ' : '') + '<span class="m">tu</span><sub>1</sub>' + (O.centre ? '' : ' (through 0)') + ', <span class="m">u</span><sub>1</sub> = (' + fmt(S.u1[0]) + ', ' + fmt(S.u1[1]) + '): squared distances Σ = <span class="m">σ</span><sub>2</sub><sup>2</sup> = ' + fmt(S.l2) + '.';
+  document.querySelectorAll('#presetsA button').forEach((bt, i) => bt.setAttribute('aria-pressed', i === presetA));
+  $('noteA').textContent = presetA >= 0 ? PRESETS[presetA].note : '';
+  drawA(S);
+}
+// sliders
+const SL = [['gN', 'n', v => v.toFixed(0)], ['gS1', 's1', v => v.toFixed(2)], ['gS2', 's2', v => v.toFixed(2)], ['gTh', 'th', v => v.toFixed(0) + '°'], ['gMx', 'mx', v => fmt(v, 1)], ['gMy', 'my', v => fmt(v, 1)]];
+function showSliders() { for (const [id, key, f] of SL) { $(id).value = G[key]; $('v' + id.slice(1)).textContent = f(G[key]); } }
+for (const [id, key, f] of SL) $(id).addEventListener('input', e => { G[key] = +e.target.value; $('v' + id.slice(1)).textContent = f(G[key]); presetA = -1; sample(); boxA = null; updateA(); });
+$('newSample').addEventListener('click', () => { G.seed++; sample(); boxA = null; updateA(); });
+function setPresetA(i) {
+  const P = PRESETS[i]; Object.assign(G, P.g); Object.assign(O, P.o); presetA = i;
+  sample();
+  if (P.outlier) { const c = Math.cos(G.th * Math.PI / 180), s = Math.sin(G.th * Math.PI / 180); pts.push([G.mx + 3 * c - 3.4 * s, G.my + 3 * s + 3.4 * c, true]); }
+  if (P.decor) {   // remove the sample correlation: y_i -= b (x_i - xbar), so that c12 = 0 exactly
+    const n = pts.length, mx = pts.reduce((t, Q) => t + Q[0], 0) / n, my = pts.reduce((t, Q) => t + Q[1], 0) / n;
+    let sxy = 0, sxx = 0; for (const Q of pts) { sxy += (Q[0] - mx) * (Q[1] - my); sxx += (Q[0] - mx) ** 2; }
+    for (const Q of pts) Q[1] -= sxy / sxx * (Q[0] - mx);
+  }
+  $('oCentre').checked = O.centre;
+  showSliders(); boxA = null; updateA();
+}
+$('presetsA').replaceChildren(...PRESETS.map((p, i) => { const bt = document.createElement('button'); bt.textContent = p.name; bt.addEventListener('click', () => setPresetA(i)); return bt; }));
+for (const [id, key] of [['oCentre', 'centre'], ['oEll', 'ell'], ['oPca', 'pca']]) $(id).addEventListener('change', e => { O[key] = e.target.checked; boxA = null; updateA(); });
+// pointer: add, drag, remove
+const cloudSvg = $('cloudSvg');
+function plane(e) { const r = cloudSvg.getBoundingClientRect(); return drawA.f.inv(e.clientX - r.left, e.clientY - r.top); }
+function nearest(P, px) { let best = -1, bd = px / drawA.f.k; pts.forEach((Q, i) => { const d = Math.hypot(Q[0] - P[0], Q[1] - P[1]); if (d < bd) { bd = d; best = i; } }); return best; }
+cloudSvg.addEventListener('pointerdown', e => {
+  if (!drawA.f) return;
+  const P = plane(e); let i = nearest(P, 12);
+  if (i < 0) { pts.push([P[0], P[1], true]); i = pts.length - 1; }
+  drag = i; cloudSvg.setPointerCapture(e.pointerId); updateA();
+});
+cloudSvg.addEventListener('pointermove', e => { if (drag < 0) return; const P = plane(e); pts[drag][0] = P[0]; pts[drag][1] = P[1]; updateA(); });
+const endDrag = () => { if (drag < 0) return; drag = -1; updateA(); };
+cloudSvg.addEventListener('pointerup', endDrag); cloudSvg.addEventListener('pointercancel', endDrag);
+cloudSvg.addEventListener('dblclick', e => { const i = nearest(plane(e), 12); if (i >= 0 && pts.length > 3) { pts.splice(i, 1); updateA(); } });
+
+// =====================================================================
+// Iris flowers: R. A. Fisher (1936), 150 flowers, 50 per species; sepal length, sepal width, petal length, petal width in cm
+// =====================================================================
+const IRIS = '513514024930140247321302463115025036140254391704463414035034150244291402493115015437150248341602483014014330110158401202574415045439130451351403573817035138150354341702513715044636100251331705483419025030160250341604523515025234140247321602483116025434150452411501554214024931150250321202553513024936140144301302513415025035130345231303443213025035160651381904483014035138160246321402533715025033140270324714643245156931491555234013652846155728451363334716492433106629461352273914502035105930421560224010612947145629361367314414563045155827411062224515562539115932481861284013632549156128471264294313663044146828481467305017602945155726351055243811552437105827391260275116543045156034451667314715632344135630411355254013552644126130461458264012502333105627421357304212572942136229431351253011572841136333602558275119713059216329561865305822763066214925451773296318672558187236612565325120642753196830552157255020582851246432532365305518773867227726692360225015693257235628492077286720632749186733572172326018622848186130491864285621723058167428611979386420642856226328511561265614773061236334562464315518603048186931542167315624693151235827511968325923673357256730522363255019653052206234542359305118';
+const FEAT = ['sepal length', 'sepal width', 'petal length', 'petal width'];
+const SPECIES = [['setosa', 'blue', 'circle'], ['versicolor', 'orange', 'square'], ['virginica', 'purple', 'triangle']];
+const XI = []; for (let i = 0; i < 150; i++) XI.push([0, 1, 2, 3].map(j => +IRIS.substr((4 * i + j) * 2, 2) / 10));
+const spec = i => (i / 50) | 0;
+const B = { std: false, bi: true, x: 'pc0', y: 'pc1' };
+
+function jacobi(M) {   // eigenvalues and eigenvectors of a symmetric matrix (cyclic Jacobi)
+  const n = M.length, A = M.map(r => r.slice()), V = A.map((r, i) => r.map((_, j) => +(i === j)));
+  for (let sweep = 0; sweep < 60; sweep++) {
+    let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] * A[i][j];
+    if (off < 1e-26) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-300) continue;
+      const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
+      for (let k = 0; k < n; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
+      for (let k = 0; k < n; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; }
+    }
+  }
+  const idx = [...Array(n).keys()].sort((a, b) => A[b][b] - A[a][a]);
+  return { lam: idx.map(i => Math.max(A[i][i], 0)), U: idx.map(i => V.map(r => r[i])) };   // U[i] = i-th eigenvector
+}
+function irisPCA() {
+  const n = 150, mean = [0, 1, 2, 3].map(j => XI.reduce((s, x) => s + x[j], 0) / n);
+  const sd = [0, 1, 2, 3].map(j => Math.sqrt(XI.reduce((s, x) => s + (x[j] - mean[j]) ** 2, 0) / (n - 1)));
+  const A = [0, 1, 2, 3].map(j => XI.map(x => (x[j] - mean[j]) / (B.std ? sd[j] : 1)));       // 4 x 150, columns = flowers
+  const C = A.map(a => A.map(b => a.reduce((s, v, k) => s + v * b[k], 0)));                    // A A^T
+  const { lam, U } = jacobi(C);
+  for (const u of U) { let m = 0; for (const v of u) if (Math.abs(v) > Math.abs(m)) m = v; if (m < 0) for (let k = 0; k < 4; k++) u[k] = -u[k]; }   // largest component > 0
+  const scores = U.map(u => A[0].map((_, i) => u.reduce((s, v, k) => s + v * A[k][i], 0)));  // u_i^T (x - xbar)
+  const tot = lam.reduce((s, v) => s + v, 0);
+  return { A, U, lam, sig: lam.map(Math.sqrt), ev: lam.map(v => v / tot), scores, mean, sd };
+}
+const axisName = k => k.startsWith('pc') ? 'PC' + (+k[2] + 1) : FEAT[+k[1]] + (B.std ? ' (standardized)' : ' − mean (cm)');
+function coord(P, k) { return k.startsWith('pc') ? P.scores[+k[2]] : P.A[+k[1]]; }
+function marker(g, x, y, s, col, r) {
+  if (s === 'circle') return g.append(el('circle', { cx: x, cy: y, r, style: 'fill:color-mix(in srgb,var(--' + col + ') 75%,transparent);stroke:var(--' + col + ')', 'stroke-width': 1 }));
+  if (s === 'square') return g.append(el('rect', { x: x - r * 0.9, y: y - r * 0.9, width: 1.8 * r, height: 1.8 * r, style: 'fill:color-mix(in srgb,var(--' + col + ') 75%,transparent);stroke:var(--' + col + ')', 'stroke-width': 1 }));
+  g.append(el('path', { d: `M${x} ${y - 1.15 * r}L${x + r} ${y + 0.75 * r}L${x - r} ${y + 0.75 * r}Z`, style: 'fill:color-mix(in srgb,var(--' + col + ') 75%,transparent);stroke:var(--' + col + ')', 'stroke-width': 1 }));
+}
+let irisP = null, irisF = null, cx = [], cy = [];
+function drawB() {
+  const svg = $('irisSvg'); if (svg.clientWidth < 80 || svg.clientHeight < 80) return;
+  const P = irisP; cx = coord(P, B.x); cy = coord(P, B.y);
+  let m = 0; for (let i = 0; i < 150; i++) m = Math.max(m, Math.abs(cx[i]), Math.abs(cy[i]));
+  m *= 1.15;
+  const f = frame(svg, { x0: -m, y0: -m, w: 2 * m }, [['ak', 'ink']]), g = f.g;
+  for (let i = 0; i < 150; i++) { const [, col, sh] = SPECIES[spec(i)]; marker(g, f.X(cx[i]), f.Y(cy[i]), sh, col, 4.2); }
+  if (B.bi && B.x.startsWith('pc') && B.y.startsWith('pc') && B.x !== B.y) {
+    const ix = +B.x[2], iy = +B.y[2], vec = [0, 1, 2, 3].map(k => [P.U[ix][k], P.U[iy][k]]);
+    const sc = 0.78 * m / Math.max(...vec.map(v => Math.hypot(...v)));
+    const used = [];   // label positions, to keep labels of nearly parallel arrows apart
+    vec.forEach((v, k) => {
+      if (Math.hypot(...v) * sc * f.k < 10) return;
+      const q = [v[0] * sc, v[1] * sc], n = Math.hypot(...v), ux = v[0] / n, uy = v[1] / n;
+      arrow(svg, f, [0, 0], q, 'ink', 1.8, 'ak');
+      let x = f.X(q[0]) + 14 * ux, y = f.Y(q[1]) - 14 * uy + 5;
+      for (let t = 0; t < 6 && used.some(u => Math.abs(u[0] - x) < 70 && Math.abs(u[1] - y) < 15); t++) y += uy > 0 ? -15 : 15;
+      used.push([x, y]);
+      svg.append(el('text', { x, y, 'text-anchor': ux > 0.3 ? 'start' : ux < -0.3 ? 'end' : 'middle', class: 'ft', style: 'fill:var(--ink)' }, FEAT[k]));
+    });
+  }
+  svg.append(el('text', { x: f.X(m) - 4, y: f.Y(-m) - 8, 'text-anchor': 'end', class: 'ft' }, axisName(B.x) + ' →'));
+  svg.append(el('text', { x: f.X(-m) + 6, y: f.Y(m) + 16, 'text-anchor': 'start', class: 'ft' }, '↑ ' + axisName(B.y)));
+  irisF = f;
+}
+function drawScree(P) {
+  const svg = $('screeSvg'); svg.replaceChildren();
+  const x0 = 40, w = 280, y0 = 120, h = 96, bw = 46;
+  for (const v of [0, 0.5, 1]) { svg.append(el('line', { x1: x0, x2: x0 + w, y1: y0 - v * h, y2: y0 - v * h, stroke: 'var(--grid)' })); svg.append(el('text', { x: x0 - 6, y: y0 - v * h + 4, 'text-anchor': 'end' }, (100 * v) + ' %')); }
+  let cum = 0, line = '';
+  P.ev.forEach((e, i) => {
+    const xc = x0 + w * (i + 0.5) / 4; cum += e;
+    svg.append(el('rect', { x: xc - bw / 2, y: y0 - e * h, width: bw, height: e * h, style: 'fill:var(--blue)', opacity: i < 2 ? 0.9 : 0.45 }));
+    svg.append(el('text', { x: xc, y: y0 - e * h - 6, 'text-anchor': 'middle', style: 'fill:var(--ink)' }, (100 * e).toFixed(1) + ' %'));
+    svg.append(el('text', { x: xc, y: y0 + 17, 'text-anchor': 'middle' }, 'PC' + (i + 1)));
+    line += (i ? 'L' : 'M') + (xc + bw / 2 + 4) + ' ' + (y0 - cum * h);
+  });
+  svg.append(el('path', { d: line, fill: 'none', style: 'stroke:var(--ink)', 'stroke-width': 1.4, 'stroke-dasharray': '4 3' }));
+}
+function updateB() {
+  irisP = irisPCA(); const P = irisP;
+  readouts([[pct(P.ev[0]), 'PC1: <span class="m">σ</span><sub>1</sub><sup>2</sup>/Σ<span class="m">σ<sub>j</sub></span><sup>2</sup>', ''],
+            [pct(P.ev[0] + P.ev[1]), 'PC1 + PC2', ''],
+            [pct(P.ev[2] + P.ev[3]), 'lost by the best 2D view: (<span class="m">σ</span><sub>3</sub><sup>2</sup> + <span class="m">σ</span><sub>4</sub><sup>2</sup>)/Σ<span class="m">σ<sub>j</sub></span><sup>2</sup>', '']]);
+  drawScree(P);
+  const on = k => (B.x === 'pc' + k || B.y === 'pc' + k) ? ' class="on"' : '';
+  $('ldTable').innerHTML = '<tr><th></th>' + [0, 1, 2, 3].map(k => '<th' + on(k) + '>u<sub>' + (k + 1) + '</sub></th>').join('') + '</tr>'
+    + FEAT.map((name, j) => '<tr><td>' + name + '</td>' + [0, 1, 2, 3].map(k => '<td' + on(k) + '>' + fmt(P.U[k][j]) + '</td>').join('') + '</tr>').join('')
+    + '<tr><td><span class="m">σ<sub>i</sub></span></td>' + [0, 1, 2, 3].map(k => '<td' + on(k) + '>' + fmt(P.sig[k]) + '</td>').join('') + '</tr>';
+  const big = j => FEAT[[0, 1, 2, 3].reduce((a, b) => Math.abs(P.U[j][b]) > Math.abs(P.U[j][a]) ? b : a, 0)];
+  $('noteB').textContent = B.std
+    ? 'Standardized (each measurement divided by its standard deviation, i.e. the PCA of the correlation matrix): PC1 explains ' + pct(P.ev[0]) + ' and is a mix of three measurements; PC2 (' + pct(P.ev[1]) + ') is mostly ' + big(1) + '. Standardize when the measurements have different units or very different spreads.'
+    : 'PC1 explains ' + pct(P.ev[0]) + ' and is mostly ' + big(0) + ', the measurement with the largest spread. In the PC1–PC2 plane setosa is clearly separated, versicolor and virginica overlap a little. The species were not used to compute the PCA, only to color the points.';
+  drawB();
+}
+const OPTS = [['pc0', 'PC1'], ['pc1', 'PC2'], ['pc2', 'PC3'], ['pc3', 'PC4'], ['f0', 'sepal length'], ['f1', 'sepal width'], ['f2', 'petal length'], ['f3', 'petal width']];
+for (const id of ['xSel', 'ySel']) {
+  $(id).replaceChildren(...OPTS.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }));
+  $(id).addEventListener('change', e => { B[id[0]] = e.target.value; updateB(); });
+}
+$('xSel').value = B.x; $('ySel').value = B.y;
+$('oStd').addEventListener('change', e => { B.std = e.target.checked; updateB(); });
+$('oBi').addEventListener('change', e => { B.bi = e.target.checked; drawB(); });
+$('legend').innerHTML = SPECIES.map(([n, col, sh]) => '<span><svg viewBox="0 0 14 14">' + (sh === 'circle' ? '<circle cx="7" cy="7" r="5"' : sh === 'square' ? '<rect x="2.5" y="2.5" width="9" height="9"' : '<path d="M7 1.5L12.5 11.5H1.5Z"') + ' style="fill:var(--' + col + ')"/></svg>' + n + '</span>').join('');
+// tooltip: the flower under the pointer
+const irisSvg = $('irisSvg'), tip = $('tip');
+irisSvg.addEventListener('pointermove', e => {
+  if (!irisF) return;
+  const r = irisSvg.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  let best = -1, bd = 12; for (let i = 0; i < 150; i++) { const d = Math.hypot(irisF.X(cx[i]) - px, irisF.Y(cy[i]) - py); if (d < bd) { bd = d; best = i; } }
+  if (best < 0) { tip.hidden = true; return; }
+  const x = XI[best];
+  tip.innerHTML = '<b>' + SPECIES[spec(best)][0] + '</b> no. ' + (best + 1) + '<br>sepal ' + x[0].toFixed(1) + ' × ' + x[1].toFixed(1) + ' cm, petal ' + x[2].toFixed(1) + ' × ' + x[3].toFixed(1) + ' cm';
+  tip.hidden = false;
+  tip.style.left = Math.min(px + 14, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.max(py - tip.offsetHeight - 10, 4) + 'px';
+});
+irisSvg.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+// =====================================================================
+let mode = 'A';
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  $('modeA').hidden = m !== 'A'; $('modeB').hidden = m !== 'B';
+  $('foot').innerHTML = m === 'A'
+    ? 'The points are drawn from a normal distribution with the given spreads (standard deviations) along the angle, so <span class="m">s</span><sub>1</sub>, <span class="m">s</span><sub>2</sub> and <span class="m">u</span><sub>1</sub> only approximate them. Both <span class="m">C</span> and the SVD use the factor 1/(<span class="m">n</span> − 1) for the sample variance.'
+    : 'Data: R. A. Fisher’s Iris data (1936), 150 flowers of three species, 50 each; sepal and petal length and width in cm. Hover over a point to see the flower.';
+  if (m === 'A') updateA(); else updateB();
+}
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+const ro = new ResizeObserver(() => { if (mode === 'A' && pts.length > 1) drawA(statsA()); else if (mode === 'B' && irisP) drawB(); });
+ro.observe($('cloudSvg')); ro.observe($('irisSvg'));
+setPresetA(0); setMode('A');
+}
+</script>
+</body>
+</html>
